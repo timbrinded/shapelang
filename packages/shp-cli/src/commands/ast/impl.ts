@@ -15,7 +15,7 @@ import {
 } from "@shape/shp-checker";
 import { Glob } from "bun";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rm } from "node:fs/promises";
+import { mkdir, readFile, rm, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import type { CliContext } from "../../context";
 import { CliDiagnosticError, EXIT_FAILURE, EXIT_USAGE, errorMessage } from "../../errors";
@@ -289,8 +289,8 @@ async function extraGeneratedFiles(
  * The files under the output directory that the generator owns: the manifest,
  * every file it lists, and every other `.shape` file that declares a generated
  * AST module. The last group catches a hand-added file in the generator's
- * namespace, which the checker would load as generated. Authored modules in
- * the same tree are left alone.
+ * namespace. Files with other module names are left alone; under
+ * shape/generated/ast the checker still loads them as generated.
  */
 async function existingGeneratedFiles(dir: string, workspaceRoot: string): Promise<string[]> {
   const listed = await manifestGeneratedFiles(dir, workspaceRoot);
@@ -318,23 +318,44 @@ async function manifestGeneratedFiles(dir: string, workspaceRoot: string): Promi
   }
 }
 
+/**
+ * Unlisted `.shape` files under DIR that declare a generated AST module. A
+ * missing DIR has none. A file that cannot be read fails the command, so one
+ * unreadable file cannot hide the others.
+ */
 async function generatedModuleFiles(dir: string, listed: ReadonlySet<string>): Promise<string[]> {
-  const files: string[] = [];
-  try {
-    for await (const relativePath of new Glob("**/*.shape").scan({ cwd: dir, onlyFiles: true })) {
-      const path = resolve(dir, relativePath);
-      if (listed.has(path)) {
-        continue;
-      }
-      const parsed = parseShapeModule(await readFile(path, "utf8"), path);
-      if (parsed.ok && isGeneratedAstModuleName(parsed.module.name ?? "")) {
-        files.push(path);
-      }
-    }
-  } catch {
+  if (!(await isDirectory(dir))) {
     return [];
   }
+  const files: string[] = [];
+  for await (const relativePath of new Glob("**/*.shape").scan({ cwd: dir, onlyFiles: true })) {
+    const path = resolve(dir, relativePath);
+    if (listed.has(path)) {
+      continue;
+    }
+    let source: string;
+    try {
+      source = await readFile(path, "utf8");
+    } catch (error) {
+      throw new CliDiagnosticError(
+        `error: cannot read ${path} in the generated AST directory\n\n${errorMessage(error)}\n`,
+        EXIT_FAILURE
+      );
+    }
+    const parsed = parseShapeModule(source, path);
+    if (parsed.ok && isGeneratedAstModuleName(parsed.module.name ?? "")) {
+      files.push(path);
+    }
+  }
   return files;
+}
+
+async function isDirectory(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 function manifestEntryOutputPath(

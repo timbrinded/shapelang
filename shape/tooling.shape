@@ -462,6 +462,7 @@ component ShpCli {
   grants Append<GeneratedAstTrace>
   grants Append<GeneratedCandidateEffect>
   grants Append<ShapeModelDraft>
+  grants HardDelete<GeneratedAstAnchor>
   grants Read<AuthoringAdvisory>
   grants Read<ChangedFileList>
   grants Read<DiagnosticText>
@@ -551,6 +552,8 @@ component ShpCli {
         evidence ts("packages/shp-cli/src/commands/ast/impl.ts")
       Append<ShapeModelDraft>
         evidence ts("packages/shp-cli/src/commands/author/impl.ts")
+      HardDelete<GeneratedAstAnchor>
+        evidence ts("packages/shp-cli/src/commands/ast/impl.ts")
       Read<AuthoringAdvisory>
         evidence ts("packages/shp-cli/src/commands/author/impl.ts")
       Read<ChangedFileList>
@@ -629,6 +632,8 @@ component ShpCli {
         evidence ts("packages/shp-cli/src/commands/inspect/impl.ts#inspect")
       Read<ShapeSource>
         evidence ts("packages/shp-cli/src/commands/analyze/impl.ts")
+      Read<ShapeSource>
+        evidence ts("packages/shp-cli/src/commands/ast/impl.ts")
       Read<ShapeSource>
         evidence ts("packages/shp-cli/src/commands/author/impl.ts")
       Read<ShapeSource>
@@ -998,7 +1003,7 @@ memory UpdateBinaryIntegrity : RefactorConstraint<fn ShpCli.updateInstalledBinar
 reevaluation AstCheckListsUnlistedGeneratedModules {
   satisfies memory CliCommandDispatchOrder
   outcome Confirmed
-  summary "ast source --out-dir now also treats a .shape file the manifest does not list as stale when it declares a generated AST module name: --check lists it and regeneration removes it. Authored files in the same directory are still left alone, ambiguous output modes are still rejected before any work, and source identity still comes from the workspace root."
+  summary "ast source --out-dir now also treats a .shape file the manifest does not list as stale when it declares a generated AST module name: --check lists it and regeneration removes it. A .shape file in the directory that cannot be read now fails the command instead of hiding the others. Files with other module names are still left alone, ambiguous output modes are still rejected before any work, and source identity still comes from the workspace root."
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence md("docs-site/src/content/docs/guides/ast-drafts.md")

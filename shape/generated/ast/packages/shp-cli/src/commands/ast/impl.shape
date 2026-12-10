@@ -68,12 +68,17 @@ resource ImplModuleFormatAstDiagnosticsAstAnchor : GeneratedAstAnchor {
 
 resource ImplModuleGeneratedModuleFilesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/commands/ast/impl.ts#generatedModuleFiles")
-  fingerprint ast.semantic_subtree_v1("sha256:07975b1bffecda083a5e5b1924b9b32ed5618b84b17c7efc7bc3479f073a8fff")
+  fingerprint ast.semantic_subtree_v1("sha256:28657e7e0e7cd62a528ed235354c51bcbdac55e0458829387b769c76bebc84e7")
 }
 
 resource ImplModuleGeneratedRelativeSourcePathAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/commands/ast/impl.ts#generatedRelativeSourcePath")
   fingerprint ast.semantic_subtree_v1("sha256:754bbb496e28bb73955ad308ba2a9f30ec6defdbb0ee0d97aec3e9dbbdb04ff0")
+}
+
+resource ImplModuleIsDirectoryAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-cli/src/commands/ast/impl.ts#isDirectory")
+  fingerprint ast.semantic_subtree_v1("sha256:efa953098d2cd133157b1355f544fc61b5342142b37e25f031dc84d4c90d1760")
 }
 
 resource ImplModuleManifestEntryOutputPathAstAnchor : GeneratedAstAnchor {
@@ -148,6 +153,9 @@ component ImplModule : GeneratedCandidate {
     effects unknown
   fn generatedRelativeSourcePath
     source ts("packages/shp-cli/src/commands/ast/impl.ts#generatedRelativeSourcePath")
+    effects unknown
+  fn isDirectory
+    source ts("packages/shp-cli/src/commands/ast/impl.ts#isDirectory")
     effects unknown
   fn manifestEntryOutputPath
     source ts("packages/shp-cli/src/commands/ast/impl.ts#manifestEntryOutputPath")
@@ -269,7 +277,7 @@ relation ImplModuleGeneratedModuleFilesGeneratedFromImplModuleGeneratedModuleFil
   kind generated_from
   connects ImplModule -> ImplModuleGeneratedModuleFilesAstAnchor
   roles { ImplModule as generated, ImplModuleGeneratedModuleFilesAstAnchor as syntax }
-  expects ImplModuleGeneratedModuleFilesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:07975b1bffecda083a5e5b1924b9b32ed5618b84b17c7efc7bc3479f073a8fff")
+  expects ImplModuleGeneratedModuleFilesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:28657e7e0e7cd62a528ed235354c51bcbdac55e0458829387b769c76bebc84e7")
   summary "fn ImplModule.generatedModuleFiles generated from typescript function_declaration at packages/shp-cli/src/commands/ast/impl.ts#generatedModuleFiles."
 }
 
@@ -279,6 +287,14 @@ relation ImplModuleGeneratedRelativeSourcePathGeneratedFromImplModuleGeneratedRe
   roles { ImplModule as generated, ImplModuleGeneratedRelativeSourcePathAstAnchor as syntax }
   expects ImplModuleGeneratedRelativeSourcePathAstAnchor fingerprint ast.semantic_subtree_v1("sha256:754bbb496e28bb73955ad308ba2a9f30ec6defdbb0ee0d97aec3e9dbbdb04ff0")
   summary "fn ImplModule.generatedRelativeSourcePath generated from typescript function_declaration at packages/shp-cli/src/commands/ast/impl.ts#generatedRelativeSourcePath."
+}
+
+relation ImplModuleIsDirectoryGeneratedFromImplModuleIsDirectoryAstAnchor {
+  kind generated_from
+  connects ImplModule -> ImplModuleIsDirectoryAstAnchor
+  roles { ImplModule as generated, ImplModuleIsDirectoryAstAnchor as syntax }
+  expects ImplModuleIsDirectoryAstAnchor fingerprint ast.semantic_subtree_v1("sha256:efa953098d2cd133157b1355f544fc61b5342142b37e25f031dc84d4c90d1760")
+  summary "fn ImplModule.isDirectory generated from typescript function_declaration at packages/shp-cli/src/commands/ast/impl.ts#isDirectory."
 }
 
 relation ImplModuleManifestEntryOutputPathGeneratedFromImplModuleManifestEntryOutputPathAstAnchor {

@@ -246,7 +246,7 @@ export async function checkShapeFiles(
     parsedModules.map(({ module, filePath }) => ({
       module,
       filePath,
-      origin: moduleOriginForShapeFile(module, filePath, normalizedOptions.repoRoot)
+      origin: moduleOriginForShapeFile(filePath, normalizedOptions.repoRoot)
     })),
     normalizedOptions
   );

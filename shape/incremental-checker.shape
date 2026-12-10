@@ -104,3 +104,13 @@ reevaluation IncrementalFullCheckOrderRechecked {
   decided_on "2026-07-26"
   evidence test("packages/shp-checker/src/checker/incremental.test.ts")
 }
+
+reevaluation IncrementalOriginFromPathChecked {
+  satisfies memory IncrementalInvalidationContract
+  outcome Confirmed
+  summary "ShapeIncrementalChecker.check still compares each document's implicit origin under the previous and the next root and rebuilds the complete two-pass model when one differs; the origin now depends on the file path alone, so it can change only with the root or the path. Document mutations still rebuild the model, option-only checks still reuse it when origins stay stable, and exact no-ops still reuse diagnostics."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/checker/incremental.test.ts")
+  evidence ts("packages/shp-checker/src/checker/incremental.ts")
+}

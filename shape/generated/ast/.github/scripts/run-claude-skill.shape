@@ -38,7 +38,7 @@ resource RunClaudeSkillModuleBuildSkillsReleasePromptAstAnchor : GeneratedAstAnc
 
 resource RunClaudeSkillModuleChangedAuthoredShapeFilesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor(".github/scripts/run-claude-skill.mjs#changedAuthoredShapeFiles")
-  fingerprint ast.semantic_subtree_v1("sha256:46eb14c0662bf4283f25e49784ebf58b10ed8c8659ecff39c7ab5bac9f61b793")
+  fingerprint ast.semantic_subtree_v1("sha256:856782e7d86382ce5d20ef61a789633dddc9418b2d67d8b7abfcad23eb822df9")
 }
 
 resource RunClaudeSkillModuleClaudeMaxTurnsAstAnchor : GeneratedAstAnchor {
@@ -397,7 +397,7 @@ relation RunClaudeSkillModuleChangedAuthoredShapeFilesGeneratedFromRunClaudeSkil
   kind generated_from
   connects RunClaudeSkillModule -> RunClaudeSkillModuleChangedAuthoredShapeFilesAstAnchor
   roles { RunClaudeSkillModule as generated, RunClaudeSkillModuleChangedAuthoredShapeFilesAstAnchor as syntax }
-  expects RunClaudeSkillModuleChangedAuthoredShapeFilesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:46eb14c0662bf4283f25e49784ebf58b10ed8c8659ecff39c7ab5bac9f61b793")
+  expects RunClaudeSkillModuleChangedAuthoredShapeFilesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:856782e7d86382ce5d20ef61a789633dddc9418b2d67d8b7abfcad23eb822df9")
   summary "fn RunClaudeSkillModule.changedAuthoredShapeFiles generated from javascript function_declaration at .github/scripts/run-claude-skill.mjs#changedAuthoredShapeFiles."
 }
 

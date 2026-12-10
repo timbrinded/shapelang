@@ -171,7 +171,7 @@ A `fn` member summarizes one function. Its members appear in this fixed order, a
 An empty `effects complete { }` is a claim, not a placeholder: it asserts that the function has no effects. While the effects are not known, `effects unknown` is the accurate summary, and `shp check` keeps the gap visible by rejecting it. Two exceptions apply:
 
 - `shp check --allow-unknown-effects` downgrades only unknown effects to warnings. It is for local drafting, never for CI; see [CLI Reference](/shapelang/reference/cli/).
-- A module named `shape.generated.ast` or `shape.generated.ast.*` whose file is under `shape/generated/ast/` may keep `effects unknown` with no diagnostic. Both conditions are required; see [Generate Drafts from Source](/shapelang/guides/ast-drafts/).
+- A module whose file is under `shape/generated/ast/` may keep `effects unknown` with no diagnostic. The path decides, whatever the module name; see [Generate Drafts from Source](/shapelang/guides/ast-drafts/).
 
 A constraint that the team knows about but cannot fully explain yet belongs in design memory, not in `effects unknown`; see [Design Memory](/shapelang/concepts/design-memory/).
 

@@ -33,11 +33,7 @@ import { resolveModuleReference } from "../module-resolution.ts";
 import { KNOWN_PRELUDE_TRAITS, type ContextKind } from "../prelude.ts";
 import { functionKey, splitFunctionTarget, splitQualifiedName } from "./display.ts";
 import { describeProvenance, provenance } from "./provenance.ts";
-import {
-  GENERATED_AST_DIR,
-  isGeneratedAstModuleName,
-  normalizeGeneratedAstPath
-} from "../generated-ast-policy.ts";
+import { GENERATED_AST_DIR, normalizeGeneratedAstPath } from "../generated-ast-policy.ts";
 
 export function emptyDeclarationIndex(): DeclarationIndex {
   return {
@@ -65,24 +61,27 @@ export function moduleContext(input: CheckModuleInput): LoweringContext {
   };
 }
 
+/**
+ * A file under shape/generated/ast is generated whatever module it names.
+ * Reviewers and the CI review jobs skip that directory by path, so the checker
+ * decides by path too: a declaration there that only an authored file may hold
+ * is reported, not applied.
+ */
 export function moduleOriginForShapeFile(
-  module: ShapeModule,
   filePath: string,
   normalizationRoot: string
 ): CheckModuleOrigin {
-  const moduleName = module.name ?? "";
-  const path = normalizeGeneratedAstPath(filePath, normalizationRoot);
-  return isGeneratedAstModuleName(moduleName) && path.startsWith(`${GENERATED_AST_DIR}/`)
+  return normalizeGeneratedAstPath(filePath, normalizationRoot).startsWith(`${GENERATED_AST_DIR}/`)
     ? "generated_ast"
     : "authored";
 }
 
 export function indexModuleDeclarations(
-  module: ShapeModule,
+  declarations: readonly ShapeModule["declarations"][number][],
   context: LoweringContext,
   model: Model
 ): void {
-  for (const declaration of module.declarations) {
+  for (const declaration of declarations) {
     const kind = declarationIndexKind(declaration);
     if (!kind) {
       continue;

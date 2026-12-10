@@ -1277,7 +1277,7 @@ component AuditStore {
     }
   });
 
-  test("[locked-intended] a hand-added file in a generated AST module is stale until regeneration removes it — anchor: docs-site/src/content/docs/guides/ast-drafts.md (manifest)", async () => {
+  test("[locked-intended] a hand-added file in a generated AST module is stale until regeneration removes it — anchor: docs-site/src/content/docs/guides/ast-drafts.md (Commit generated context)", async () => {
     const tempDir = await mkdtemp(join(repoRoot, ".tmp-shp-cli-test-"));
     const outDir = join(tempDir, "shape/generated/ast");
     const authoredShape = join(outDir, "notes.shape");

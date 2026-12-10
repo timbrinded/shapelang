@@ -1266,3 +1266,8 @@ attest no_shape_change {
   source md("plugins/shapelang/skills/shape-contract-preflight/references/change-blocks.md")
   reason "The preflight change-block reference now says to use modify fn rather than add fn for an existing function, and to keep one entry per target, matching the new invalid change and conflicting change errors; the skill's workflow and the claims about it are unchanged."
 }
+
+attest no_shape_change {
+  source ts("packages/shp-checker/src/checker/inspection.test.ts")
+  reason "Adds a test that inspect reports a file under shape/generated/ast as generated_ast when its module name is not in the generated namespace; the inspection schema and the claims about inspectShapeModules are unchanged."
+}
