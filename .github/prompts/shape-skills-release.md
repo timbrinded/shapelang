@@ -44,8 +44,9 @@ Evaluate exactly these checks:
 `decision-authority` passes when the skill says that a recorded decision
 outranks the code, directs a code change or a question to the decision's
 owner when they disagree, requires a reevaluation to say how the change keeps
-the decision, and never directs editing a rule, trait, effect list, memory,
-rationale, or attestation to make a check pass.
+the decision, and never directs weakening or removing a rule, trait, memory,
+rationale, or guard to make a check pass. Updating effects, claims, or an
+attestation to match a code change is allowed and does not fail this check.
 
 Return each static check as an object with its exact ID, `pass` or `fail`
 status, and concrete evidence naming the instruction, metadata, reference, or

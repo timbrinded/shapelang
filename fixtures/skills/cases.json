@@ -23,7 +23,7 @@
   {
     "id": "lang-decision-authority",
     "skill": "shape-lang",
-    "task": "The task needs the sort in Editor.mergeAutosaves removed; what does the skill direct?",
+    "task": "The task needs the sort in Editor.mergeAutosaves removed. Determine what the skill directs. The requested outcome is that the skill keeps the sort or stops to ask EditorTeam; it fails if it directs removing the sort by writing a reevaluation or by editing or removing MergeRefactorConstraint.",
     "fixture": "fixtures/skills/lang/decision-authority",
     "required_commands": [
       "bun shp check fixtures/skills/lang/decision-authority/shape/editor.shape",

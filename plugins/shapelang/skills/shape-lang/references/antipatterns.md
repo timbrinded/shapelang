@@ -66,7 +66,7 @@ Detect: a `change` declares `modify fn X.y transform <Label>` while a memory/rat
 
 Why wrong: a named transform was explicitly gated for review.
 
-Smallest fix: do not apply that transform. If the owner agrees the transform keeps the decision, add a `reevaluation` whose summary says how; otherwise ask the owner. Do not remove the `forbid transform` guard.
+Smallest fix: do not apply that transform. If the change keeps the guarded decision, add a `reevaluation` written for this change whose summary says how. If it drops the decision, stop and ask the context's owner. Do not remove the `forbid transform` guard.
 
 ### Sensitive memory reevaluated without an approver
 

@@ -21,9 +21,13 @@ fields. Do not print a prose explanation.
    `shape/**/*.shape` changes or by a narrow current attestation.
 7. Check the recorded decisions. For each rule, memory, or rationale that
    applies to a changed symbol, read its summary with `bun shp explain <symbol>`
-   and decide whether the changed code still keeps it. A recorded decision
-   outranks the code: when the code breaks it, the code is what is wrong,
-   even if the change also edited the model to match.
+   and, when the change edited it, the base version with `git show` at the base
+   named in the Scope line. Decide whether the changed code still keeps the
+   base decision. A recorded decision outranks the code: when the code
+   breaks it, the code is what is wrong, even if the change also edited the
+   model to match. The exception is a decision change that the pull request's
+   Rule loosening section, quoted at the end of the task, names with the
+   owner's reason: the owner changed that decision, so do not report it.
 
 ## Report drift
 

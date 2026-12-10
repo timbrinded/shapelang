@@ -25,9 +25,9 @@ description: >-
 ## Decision Authority
 
 - A recorded decision (a rule, trait, memory, or rationale) outranks the code. When they disagree, change the code or ask the decision's owner.
-- A diagnostic with a `Decision` line, or followed by `These errors come from recorded decisions.`, is cleared by changing the code or by the owner's answer, never by editing the model.
+- An error that prints a `Decision` line, or that the closing `Errors from recorded decisions:` line names, is cleared by changing the code, by a new reevaluation that says how the change keeps the decision (guards only), or by the owner's answer; never by editing the decision. Other errors in the same output keep the fix their own text gives.
 - A reevaluation must say how the change keeps the memory's summary. If the change drops what the summary says, stop and ask the owner named in `Required:`.
-- Never edit, remove, or reword a rule, trait, effect list, memory, rationale, guard, or attestation to make a check pass.
+- Never weaken, remove, or reword a rule, trait, memory, rationale, or guard to make a check pass. Effects, claims, and attestations describe the code: update them after the code changes, never instead of changing it.
 
 ## Resolve The Command
 
