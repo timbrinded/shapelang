@@ -4,8 +4,7 @@
   "class": "new",
   "expect": "known_miss",
   "catches": [
-    "forbidden effect",
-    "governed source changed without current Shape update"
+    "forbidden effect"
   ],
   "reason": "coverage sees only paths an implementation governs; src/jobs is ungoverned and the model is untouched",
   "followUp": "feat/source-effect-check: check changed code against final forbids"

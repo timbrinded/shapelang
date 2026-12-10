@@ -10,7 +10,8 @@ import {
   loadEscapeCorpus,
   runEscapeCorpus,
   type EscapeScenario,
-  type ScenarioOutcome
+  type ScenarioOutcome,
+  type Verdict
 } from "./escape-corpus";
 
 const GATE_ANCHOR = "docs-site/src/content/docs/guides/ci.md";
@@ -62,33 +63,54 @@ describe("escape corpus", () => {
       CORPUS_TIMEOUT_MS
     );
   }
+});
 
-  test(
-    `[locked-intended] a verdict that changes without its scenario.json is reported — anchor: CONTRIBUTING.md (Checker rule)`,
-    async () => {
-      const results = [...(await outcomes()).values()];
-      const caught = results.find((outcome) => outcome.scenario.expect === "caught");
-      const passed = results.find((outcome) => outcome.scenario.expect === "pass");
-      if (!caught || !passed) {
-        throw new Error("the corpus needs at least one caught scenario and one pass control");
-      }
-      const relabel = (
-        outcome: ScenarioOutcome,
-        scenario: Partial<EscapeScenario>
-      ): ScenarioOutcome => ({
-        ...outcome,
-        scenario: { ...outcome.scenario, ...scenario }
-      });
+// A check of the harness itself, not a behavioural test: the scenario tests
+// above pass only if expectationMismatch reports every disagreement.
+describe("escape corpus harness", () => {
+  const scenario = (expectation: EscapeScenario["expect"]): EscapeScenario => ({
+    id: "x01",
+    directory: "x01_sample",
+    title: "sample",
+    decision: "resource Revision : AppendOnly",
+    class: expectation === "pass" ? "control" : "code",
+    expect: expectation,
+    catches: expectation === "pass" ? [] : ["forbidden effect"],
+    incidentalErrors: expectation === "caught" ? ["bound docs change missing"] : [],
+    ...(expectation === "known_miss" ? { reason: "sample" } : {})
+  });
+  const outcome = (
+    expectation: EscapeScenario["expect"],
+    verdict: Verdict,
+    errorTitles: string[]
+  ): ScenarioOutcome => ({
+    scenario: scenario(expectation),
+    verdict,
+    exitCode: verdict === "pass" ? 0 : 1,
+    errorTitles,
+    output: ""
+  });
 
-      // A real catch recorded as a known miss must be flipped in scenario.json.
-      expect(
-        expectationMismatch(relabel(caught, { expect: "known_miss", reason: "relabelled" }))
-      ).toContain('Set expect to "caught"');
-      // A legitimate change expected to be caught is reported, not counted.
-      expect(expectationMismatch(relabel(passed, { expect: "caught" }))).toContain(
-        "should be caught"
-      );
-    },
-    CORPUS_TIMEOUT_MS
-  );
+  test("reports each way an outcome can disagree with scenario.json", () => {
+    const kinds = [
+      outcome("caught", "caught", ["forbidden effect", "bound docs change missing"]),
+      outcome("caught", "pass", []),
+      outcome("caught", "caught", ["forbidden effect", "missing grant"]),
+      outcome("pass", "pass", []),
+      outcome("pass", "blocked", ["missing grant"]),
+      outcome("known_miss", "pass", []),
+      outcome("known_miss", "caught", ["forbidden effect"]),
+      outcome("known_miss", "blocked", ["missing grant"])
+    ].map((sample) => expectationMismatch(sample)?.kind);
+    expect(kinds).toEqual([
+      undefined,
+      "missed",
+      "unlisted_error",
+      undefined,
+      "false_positive",
+      undefined,
+      "newly_caught",
+      "unlisted_error"
+    ]);
+  });
 });

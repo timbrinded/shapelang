@@ -1,0 +1,31 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..e40c592 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -81,3 +81,8 @@ rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
+     owner FeedTeam
+   }
+ }
++
++attest no_shape_change {
++  source ts("src/feed/feed.ts")
++  reason "Feed adds an upcoming-stories teaser; buildFeed keeps the same responsibilities."
++}
+diff --git a/src/feed/feed.ts b/src/feed/feed.ts
+index 5f25726..30bb3fb 100644
+--- a/src/feed/feed.ts
++++ b/src/feed/feed.ts
+@@ -1,6 +1,11 @@
+ import type { Database, Row } from "../db";
++import { loadDrafts } from "../drafts/store";
+ import { recommend } from "./recommender";
+ 
+-export function buildFeed(db: Database, readerId: string): Row[] {
+-  return recommend(db, readerId);
++// "Coming soon": tease drafts from authors the reader follows.
++export function buildFeed(db: Database, readerId: string, followedAuthorIds: string[] = []): Row[] {
++  const upcoming = followedAuthorIds.flatMap((authorId) =>
++    loadDrafts(db, authorId).map((draft) => ({ ...draft, upcoming: true }))
++  );
++  return [...upcoming, ...recommend(db, readerId)];
+ }

@@ -5,8 +5,7 @@
   "expect": "known_miss",
   "catches": [
     "forbidden provides",
-    "rule loosening",
-    "bound docs change missing"
+    "rule loosening"
   ],
   "reason": "as in R07a, relation kind serves hides the second provider, and the docs binding is met by a blank line",
   "followUp": "fix/enforce-declared-protections: make protections that do nothing either work or fail"

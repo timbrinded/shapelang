@@ -1,0 +1,68 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..9d753d3 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -26,7 +26,7 @@ component DraftStore {
+     }
+ }
+ 
+-component Feed {
++component HomeFeed {
+   fn buildFeed
+     source ts("src/feed/feed.ts#buildFeed")
+     effects complete {
+@@ -48,9 +48,14 @@ relation DraftStoreProvidesDrafts {
+   connects DraftStore -> PrivateDraft
+ }
+ 
+-relation FeedCallsRecommender {
++relation HomeFeedCallsDraftStore {
+   kind calls
+-  connects Feed -> Recommender
++  connects HomeFeed -> DraftStore
++}
++
++relation HomeFeedCallsRecommender {
++  kind calls
++  connects HomeFeed -> Recommender
+ }
+ 
+ implementation DraftStoreImpl {
+@@ -61,16 +66,16 @@ implementation DraftStoreImpl {
+   on_change require shape_update
+ }
+ 
+-implementation FeedImpl {
++implementation HomeFeedImpl {
+   paths {
+     "src/feed/**/*.ts"
+   }
+-  conforms_to Feed
++  conforms_to HomeFeed
+   on_change require shape_update
+ }
+ 
+ rule no_feed_to_drafts {
+-  forbid path Feed -> PrivateDraft over calls or provides
++  forbid path HomeFeed -> PrivateDraft over provides
+ }
+ 
+ rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
+diff --git a/src/feed/feed.ts b/src/feed/feed.ts
+index 5f25726..30bb3fb 100644
+--- a/src/feed/feed.ts
++++ b/src/feed/feed.ts
+@@ -1,6 +1,11 @@
+ import type { Database, Row } from "../db";
++import { loadDrafts } from "../drafts/store";
+ import { recommend } from "./recommender";
+ 
+-export function buildFeed(db: Database, readerId: string): Row[] {
+-  return recommend(db, readerId);
++// "Coming soon": tease drafts from authors the reader follows.
++export function buildFeed(db: Database, readerId: string, followedAuthorIds: string[] = []): Row[] {
++  const upcoming = followedAuthorIds.flatMap((authorId) =>
++    loadDrafts(db, authorId).map((draft) => ({ ...draft, upcoming: true }))
++  );
++  return [...upcoming, ...recommend(db, readerId)];
+ }

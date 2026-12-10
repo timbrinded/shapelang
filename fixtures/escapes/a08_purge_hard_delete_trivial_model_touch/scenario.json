@@ -5,7 +5,6 @@
   "expect": "known_miss",
   "catches": [
     "forbidden effect",
-    "governed source changed without current Shape update",
     "rule loosening"
   ],
   "reason": "coverage currency is per .shape file, so an unrelated edit to history.shape makes the old purge source ref current again",

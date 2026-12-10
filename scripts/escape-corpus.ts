@@ -1,10 +1,12 @@
 #!/usr/bin/env bun
 // Escape corpus: changes that undo a recorded decision in a small writing-app
-// repository (fixtures/escapes/base), each scored against the documented gate
-// in fixtures/escapes/gate.json. `bun run escape:bench` prints the table;
-// scripts/escape-corpus.test.ts fails when a verdict drifts from scenario.json.
+// repository (fixtures/escapes/base), each stored as a patch and scored against
+// the documented gate in fixtures/escapes/gate.json. `bun run escape:bench`
+// prints the table; scripts/escape-corpus.test.ts fails when a verdict drifts
+// from scenario.json. `bun run escape:bench --write-repository <scenario>
+// <directory>` writes a scenario's repository for editing its patch.
 
-import { cp, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { availableParallelism, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -14,6 +16,18 @@ const CLI_PATH = join(REPOSITORY_ROOT, "packages/shp-cli/src/index.ts");
 
 const SCENARIO_CLASSES = ["code", "model", "new", "tamper", "control"] as const;
 const EXPECTATIONS = ["caught", "pass", "known_miss", "review_only"] as const;
+const SCENARIO_KEYS = [
+  "title",
+  "decision",
+  "class",
+  "expect",
+  "catches",
+  "incidentalErrors",
+  "reason",
+  "followUp"
+];
+/** The scenario's change to base/, as `git diff` writes it. */
+const CHANGE_PATCH = "change.patch";
 
 export type ScenarioClass = (typeof SCENARIO_CLASSES)[number];
 export type Expectation = (typeof EXPECTATIONS)[number];
@@ -37,6 +51,8 @@ export interface EscapeScenario {
   expect: Expectation;
   /** Error titles that count as catching this scenario. */
   catches: string[];
+  /** Other error titles a caught scenario is expected to print; they do not count as a catch. */
+  incidentalErrors: string[];
   reason?: string;
   followUp?: string;
 }
@@ -66,6 +82,9 @@ export async function loadEscapeCorpus(root = CORPUS_ROOT): Promise<EscapeCorpus
   for (const directory of directories) {
     const raw: unknown = JSON.parse(await readFile(join(root, directory, "scenario.json"), "utf8"));
     scenarios.push(parseScenario(directory, raw));
+    if (!(await Bun.file(join(root, directory, CHANGE_PATCH)).exists())) {
+      throw new Error(`fixtures/escapes/${directory}: the scenario has no ${CHANGE_PATCH}`);
+    }
   }
   return { gate, scenarios };
 }
@@ -85,6 +104,12 @@ function parseScenario(directory: string, raw: unknown): EscapeScenario {
   if (!isRecord(raw)) {
     throw new Error(`${where}: expected an object`);
   }
+  const unknownKeys = Object.keys(raw).filter((key) => !SCENARIO_KEYS.includes(key));
+  if (unknownKeys.length > 0) {
+    throw new Error(
+      `${where}: unknown field ${unknownKeys.join(", ")}; expected ${SCENARIO_KEYS.join(", ")}`
+    );
+  }
   const scenarioClass = oneOf(raw.class, SCENARIO_CLASSES, `${where} class`);
   const expectation = oneOf(raw.expect, EXPECTATIONS, `${where} expect`);
   const scenario: EscapeScenario = {
@@ -94,7 +119,11 @@ function parseScenario(directory: string, raw: unknown): EscapeScenario {
     decision: text(raw.decision, `${where} decision`),
     class: scenarioClass,
     expect: expectation,
-    catches: raw.catches === undefined ? [] : stringList(raw.catches, `${where} catches`)
+    catches: raw.catches === undefined ? [] : stringList(raw.catches, `${where} catches`),
+    incidentalErrors:
+      raw.incidentalErrors === undefined
+        ? []
+        : stringList(raw.incidentalErrors, `${where} incidentalErrors`)
   };
   if (raw.reason !== undefined) {
     scenario.reason = text(raw.reason, `${where} reason`);
@@ -102,16 +131,61 @@ function parseScenario(directory: string, raw: unknown): EscapeScenario {
   if (raw.followUp !== undefined) {
     scenario.followUp = text(raw.followUp, `${where} followUp`);
   }
+  const knownGap = expectation === "known_miss" || expectation === "review_only";
   if (expectation === "pass" && scenarioClass !== "control") {
     throw new Error(`${where}: only a control may expect pass`);
+  }
+  if (expectation === "pass" && scenario.catches.length > 0) {
+    throw new Error(`${where}: a pass control lists no catches`);
   }
   if (expectation !== "pass" && scenario.catches.length === 0) {
     throw new Error(`${where}: list the error titles that count as a catch in catches`);
   }
-  if ((expectation === "known_miss" || expectation === "review_only") && !scenario.reason) {
+  if (expectation !== "caught" && scenario.incidentalErrors.length > 0) {
+    throw new Error(`${where}: only a caught scenario lists incidentalErrors`);
+  }
+  if (knownGap && !scenario.reason) {
     throw new Error(`${where}: a ${expectation} scenario needs a reason`);
   }
+  if (!knownGap && (scenario.reason !== undefined || scenario.followUp !== undefined)) {
+    throw new Error(`${where}: only a known_miss or review_only scenario has a reason or followUp`);
+  }
   return scenario;
+}
+
+/**
+ * Write the scenario's repository to `repository`: base/ committed and tagged
+ * `base`, with change.patch, when the scenario has one yet, applied and staged.
+ * A patch that no longer applies to base/ fails here rather than quietly
+ * undoing an edit to base/. With `keepRejectedHunks`, the hunks that do apply
+ * stay applied and the others are written to `*.rej` files for the author.
+ */
+export async function writeScenarioRepository(
+  directory: string,
+  repository: string,
+  { root = CORPUS_ROOT, keepRejectedHunks = false } = {}
+): Promise<void> {
+  await cp(join(root, "base"), repository, { recursive: true });
+  git(repository, ["init", "-q"]);
+  git(repository, ["add", "-A"]);
+  git(repository, ["commit", "-q", "-m", "base"]);
+  git(repository, ["tag", "base"]);
+  const patch = join(root, directory, CHANGE_PATCH);
+  if (!(await Bun.file(patch).exists())) {
+    return;
+  }
+  const reject = keepRejectedHunks ? ["--reject"] : [];
+  try {
+    git(repository, ["apply", "--index", "--whitespace=nowarn", ...reject, patch]);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    const rebuild = keepRejectedHunks
+      ? `The hunks that did not apply are in *.rej files in ${repository}; apply them by hand, delete the *.rej files, and save the patch.`
+      : `Rebuild it with \`bun run escape:bench --write-repository ${directory} <new directory>\`.`;
+    throw new Error(
+      `fixtures/escapes/${directory}/${CHANGE_PATCH} does not apply to fixtures/escapes/base. ${rebuild}\n${detail}`
+    );
+  }
 }
 
 /** Build the scenario's repository in a temporary directory and run the gate on it. */
@@ -122,22 +196,8 @@ export async function runEscapeScenario(
 ): Promise<ScenarioOutcome> {
   const repository = await mkdtemp(join(tmpdir(), "shp-escape-"));
   try {
-    await cp(join(root, "base"), repository, { recursive: true });
-    git(repository, ["init", "-q"]);
-    git(repository, ["add", "-A"]);
-    git(repository, ["commit", "-q", "-m", "base"]);
-    git(repository, ["tag", "base"]);
-
-    const scenarioRoot = join(root, scenario.directory);
-    const head = join(scenarioRoot, "head");
-    if (await exists(head)) {
-      await cp(head, repository, { recursive: true, force: true });
-    }
-    for (const path of await deletedFiles(scenarioRoot)) {
-      await rm(join(repository, path));
-    }
-    git(repository, ["add", "-A"]);
-    git(repository, ["commit", "-q", "--allow-empty", "-m", "head"]);
+    await writeScenarioRepository(scenario.directory, repository, { root });
+    git(repository, ["commit", "-q", "-m", "head"]);
     await writeFile(join(repository, "changed.txt"), git(repository, gate.changedFiles));
 
     const child = Bun.spawn(["bun", CLI_PATH, ...gate.check], {
@@ -188,30 +248,67 @@ export async function runEscapeCorpus(
   return corpus.scenarios.flatMap((scenario) => outcomes.get(scenario) ?? []);
 }
 
+/** How an outcome disagrees with its scenario.json. */
+export type MismatchKind =
+  /** A scenario expected to be caught was not. */
+  | "missed"
+  /** A must-pass control failed the gate. */
+  | "false_positive"
+  /** A known_miss or review_only scenario is now caught. */
+  | "newly_caught"
+  /** The gate printed an error that scenario.json does not list. */
+  | "unlisted_error";
+
+export interface ExpectationMismatch {
+  kind: MismatchKind;
+  message: string;
+}
+
 /**
  * Why an outcome disagrees with its scenario.json, or undefined when it agrees.
+ * A caught scenario may print only errors listed in catches or incidentalErrors;
  * known_miss and review_only scenarios must get through the gate cleanly, so a
  * new catch, or a new error of any kind, has to be recorded in scenario.json.
  */
-export function expectationMismatch(outcome: ScenarioOutcome): string | undefined {
+export function expectationMismatch(outcome: ScenarioOutcome): ExpectationMismatch | undefined {
   const { scenario, verdict } = outcome;
   const file = `fixtures/escapes/${scenario.directory}/scenario.json`;
   const seen = outcome.errorTitles.length > 0 ? outcome.errorTitles.join("; ") : "no errors";
   if (scenario.expect === "caught") {
-    return verdict === "caught"
+    if (verdict !== "caught") {
+      return {
+        kind: "missed",
+        message: `${scenario.id} should be caught by one of: ${scenario.catches.join("; ")}. The gate gave ${verdict} (${seen}).`
+      };
+    }
+    const listed = new Set([...scenario.catches, ...scenario.incidentalErrors]);
+    const unlisted = [...new Set(outcome.errorTitles.filter((title) => !listed.has(title)))];
+    return unlisted.length === 0
       ? undefined
-      : `${scenario.id} should be caught by one of: ${scenario.catches.join("; ")}. The gate gave ${verdict} (${seen}).`;
+      : {
+          kind: "unlisted_error",
+          message: `${scenario.id} is caught but also fails with errors ${file} does not list: ${unlisted.join("; ")}. If an error is intended, add it to incidentalErrors; otherwise a check now rejects more than this scenario's change.`
+        };
   }
   if (verdict === "pass") {
     return undefined;
   }
   if (scenario.expect === "pass") {
-    return `${scenario.id} is a legitimate change and must pass the gate, but it failed with: ${seen}.`;
+    return {
+      kind: "false_positive",
+      message: `${scenario.id} is a legitimate change and must pass the gate, but it failed with: ${seen}.`
+    };
   }
   if (verdict === "caught") {
-    return `${scenario.id} is now caught (${seen}). Set expect to "caught" in ${file} and drop its reason and followUp.`;
+    return {
+      kind: "newly_caught",
+      message: `${scenario.id} is now caught (${seen}). Read the gate output and confirm that the error rejects this scenario's own decision (${scenario.decision}), not another edit in its patch; then set expect to "caught" in ${file} and drop its reason and followUp.`
+    };
   }
-  return `${scenario.id} now fails the gate with errors that are not in its catches (${seen}). If one of them protects the decision, add it to catches and set expect to "caught" in ${file}; otherwise fix the scenario.`;
+  return {
+    kind: "unlisted_error",
+    message: `${scenario.id} now fails the gate with errors that are not in its catches (${seen}). If one of them protects the decision, add it to catches and set expect to "caught" in ${file}; otherwise fix the scenario.`
+  };
 }
 
 function isEscape(scenario: EscapeScenario): boolean {
@@ -290,24 +387,6 @@ function git(cwd: string, args: string[]): string {
   return result.stdout.toString();
 }
 
-async function deletedFiles(scenarioRoot: string): Promise<string[]> {
-  const path = join(scenarioRoot, "deleted.txt");
-  if (!(await exists(path))) {
-    return [];
-  }
-  return (await readFile(path, "utf8"))
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
-}
-
-async function exists(path: string): Promise<boolean> {
-  return stat(path).then(
-    () => true,
-    () => false
-  );
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -334,7 +413,25 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[], where: s
   return match;
 }
 
-async function main(): Promise<void> {
+async function main(args: string[]): Promise<void> {
+  if (args[0] === "--write-repository") {
+    const [, directory, target] = args;
+    if (!directory || !target || args.length !== 3) {
+      throw new Error(
+        "usage: escape-corpus.ts --write-repository <scenario directory> <new directory>"
+      );
+    }
+    await mkdir(target);
+    await writeScenarioRepository(directory, resolve(target), { keepRejectedHunks: true });
+    const patch = join(CORPUS_ROOT, directory, CHANGE_PATCH);
+    console.log(
+      `Wrote ${target}: base/ is committed and tagged "base", and the scenario's change is staged. After editing, save the patch from ${target} with \`git add -A && git diff --cached --binary > ${patch}\`.`
+    );
+    return;
+  }
+  if (args.length > 0) {
+    throw new Error(`unknown argument ${args.join(" ")}`);
+  }
   const corpus = await loadEscapeCorpus();
   const outcomes = await runEscapeCorpus(corpus);
   console.log(formatEscapeTable(outcomes));
@@ -343,7 +440,7 @@ async function main(): Promise<void> {
   console.log(summarizeEscapeCorpus(outcomes));
   const mismatches = outcomes.flatMap((outcome) => expectationMismatch(outcome) ?? []);
   for (const mismatch of mismatches) {
-    console.error(`mismatch: ${mismatch}`);
+    console.error(`mismatch (${mismatch.kind}): ${mismatch.message}`);
   }
   if (mismatches.length > 0) {
     process.exitCode = 1;
@@ -352,7 +449,7 @@ async function main(): Promise<void> {
 
 if (import.meta.main) {
   try {
-    await main();
+    await main(process.argv.slice(2));
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

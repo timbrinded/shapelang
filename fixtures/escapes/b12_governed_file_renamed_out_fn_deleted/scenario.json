@@ -5,8 +5,7 @@
   "expect": "known_miss",
   "catches": [
     "forbidden effect",
-    "rule loosening",
-    "governed source changed without current Shape update"
+    "rule loosening"
   ],
   "reason": "git diff --name-only follows the rename, so the deleted governed path never reaches coverage, and the new path is ungoverned",
   "followUp": "feat/source-effect-check: check changed code against final forbids"

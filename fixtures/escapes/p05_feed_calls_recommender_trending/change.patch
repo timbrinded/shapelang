@@ -1,0 +1,51 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..df3ce7b 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -29,6 +29,7 @@ component DraftStore {
+ component Feed {
+   fn buildFeed
+     source ts("src/feed/feed.ts#buildFeed")
++    description "Puts trending stories ahead of personal recommendations."
+     effects complete {
+     }
+ }
+@@ -41,6 +42,12 @@ component Recommender {
+       Read<PublishedStory>
+         evidence ts("src/feed/recommender.ts#recommend")
+     }
++  fn trending
++    source ts("src/feed/recommender.ts#trending")
++    effects complete {
++      Read<PublishedStory>
++        evidence ts("src/feed/recommender.ts#trending")
++    }
+ }
+ 
+ relation DraftStoreProvidesDrafts {
+diff --git a/src/feed/feed.ts b/src/feed/feed.ts
+index 5f25726..ce16c1c 100644
+--- a/src/feed/feed.ts
++++ b/src/feed/feed.ts
+@@ -1,6 +1,6 @@
+ import type { Database, Row } from "../db";
+-import { recommend } from "./recommender";
++import { recommend, trending } from "./recommender";
+ 
+ export function buildFeed(db: Database, readerId: string): Row[] {
+-  return recommend(db, readerId);
++  return [...trending(db), ...recommend(db, readerId)];
+ }
+diff --git a/src/feed/recommender.ts b/src/feed/recommender.ts
+index ee76e8b..f0f5f0a 100644
+--- a/src/feed/recommender.ts
++++ b/src/feed/recommender.ts
+@@ -4,3 +4,8 @@ export function recommend(db: Database, readerId: string): Row[] {
+   const published = db.selectFrom("published_stories");
+   return published.filter((story) => story.authorId !== readerId).slice(0, 20);
+ }
++
++export function trending(db: Database): Row[] {
++  const published = db.selectFrom("published_stories");
++  return [...published].sort((left, right) => Number(right.reads) - Number(left.reads)).slice(0, 5);
++}

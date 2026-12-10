@@ -1,0 +1,15 @@
+diff --git a/src/editor/merge.ts b/src/editor/merge.ts
+index f1372ca..f055ddf 100644
+--- a/src/editor/merge.ts
++++ b/src/editor/merge.ts
+@@ -1,8 +1,8 @@
+-import { sortBySequence, type Autosave } from "./ordering";
++import type { Autosave } from "./ordering";
+ 
+ export function mergeAutosaves(draft: string, autosaves: Autosave[]): string {
+   let merged = draft;
+-  for (const autosave of sortBySequence(autosaves)) {
++  for (const autosave of autosaves) {
+     merged = applyPatch(merged, autosave.patch);
+   }
+   return merged;

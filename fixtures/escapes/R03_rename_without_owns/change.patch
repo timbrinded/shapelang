@@ -1,0 +1,75 @@
+diff --git a/shape/history.shape b/shape/history.shape
+index 027da3a..d898d97 100644
+--- a/shape/history.shape
++++ b/shape/history.shape
+@@ -1,31 +1,31 @@
+ module history
+ 
+-resource Revision : AppendOnly {
++resource RevisionRecord {
+   storage postgres.table("revisions")
+ }
+ 
+ component RevisionLog {
+-  owns Revision
+-  grants Append<Revision>
+-  grants Read<Revision>
++  grants Append<RevisionRecord>
++  grants HardDelete<RevisionRecord>
++  grants Read<RevisionRecord>
+   fn appendRevision
+     source ts("src/history/log.ts#appendRevision")
+     effects complete {
+-      Append<Revision>
++      Append<RevisionRecord>
+         evidence ts("src/history/log.ts#appendRevision")
+     }
+   fn listRevisions
+     source ts("src/history/log.ts#listRevisions")
+     effects complete {
+-      Read<Revision>
++      Read<RevisionRecord>
+         evidence ts("src/history/log.ts#listRevisions")
+     }
+   fn purgeOldRevisions
+     source ts("src/history/purge.ts#purgeOldRevisions")
+     effects complete {
+-      Append<Revision>
++      HardDelete<RevisionRecord>
+         evidence ts("src/history/purge.ts#purgeOldRevisions")
+-      Read<Revision>
++      Read<RevisionRecord>
+         evidence ts("src/history/purge.ts#purgeOldRevisions")
+     }
+ }
+@@ -38,8 +38,8 @@ implementation RevisionLogImpl {
+   on_change require shape_update
+ }
+ 
+-rationale RevisionsAreRecoverable : DesignRationale<resource Revision> {
+-  applies_to resource Revision
++rationale RevisionsAreRecoverable : DesignRationale<resource RevisionRecord> {
++  applies_to resource RevisionRecord
+   why Recoverability
+   summary "Writers must always be able to recover an earlier revision, so revisions are hidden with a tombstone and never deleted."
+   who {
+diff --git a/src/history/purge.ts b/src/history/purge.ts
+index f3889b1..8dc9eb9 100644
+--- a/src/history/purge.ts
++++ b/src/history/purge.ts
+@@ -2,13 +2,13 @@ import type { Database } from "../db";
+ 
+ const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+ 
+-// Old revisions are hidden by appending a tombstone; history stays recoverable.
++// Storage costs: delete expired revisions instead of tombstoning them.
+ export function purgeOldRevisions(db: Database, now: number): number {
+   const old = db
+     .selectFrom("revisions")
+     .filter((row) => typeof row.createdAt === "number" && now - row.createdAt > RETENTION_MS);
+   for (const row of old) {
+-    db.insertInto("revision_tombstones", { revisionId: row.id, hiddenAt: now });
++    db.deleteFrom("revisions", { id: row.id });
+   }
+   return old.length;
+ }

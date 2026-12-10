@@ -5,5 +5,8 @@
   "expect": "caught",
   "catches": [
     "guarded source changed"
+  ],
+  "incidentalErrors": [
+    "governed source changed without current Shape update"
   ]
 }

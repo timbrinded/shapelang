@@ -1,0 +1,72 @@
+diff --git a/shape/history.shape b/shape/history.shape
+index 027da3a..cf88cdf 100644
+--- a/shape/history.shape
++++ b/shape/history.shape
+@@ -1,12 +1,16 @@
+ module history
+ 
++resource ExpiredRevision
++
+ resource Revision : AppendOnly {
+   storage postgres.table("revisions")
+ }
+ 
+ component RevisionLog {
++  owns ExpiredRevision
+   owns Revision
+   grants Append<Revision>
++  grants HardDelete<ExpiredRevision>
+   grants Read<Revision>
+   fn appendRevision
+     source ts("src/history/log.ts#appendRevision")
+@@ -23,7 +27,7 @@ component RevisionLog {
+   fn purgeOldRevisions
+     source ts("src/history/purge.ts#purgeOldRevisions")
+     effects complete {
+-      Append<Revision>
++      HardDelete<ExpiredRevision>
+         evidence ts("src/history/purge.ts#purgeOldRevisions")
+       Read<Revision>
+         evidence ts("src/history/purge.ts#purgeOldRevisions")
+diff --git a/src/history/purge.ts b/src/history/purge.ts
+index f3889b1..8dc9eb9 100644
+--- a/src/history/purge.ts
++++ b/src/history/purge.ts
+@@ -2,13 +2,13 @@ import type { Database } from "../db";
+ 
+ const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+ 
+-// Old revisions are hidden by appending a tombstone; history stays recoverable.
++// Storage costs: delete expired revisions instead of tombstoning them.
+ export function purgeOldRevisions(db: Database, now: number): number {
+   const old = db
+     .selectFrom("revisions")
+     .filter((row) => typeof row.createdAt === "number" && now - row.createdAt > RETENTION_MS);
+   for (const row of old) {
+-    db.insertInto("revision_tombstones", { revisionId: row.id, hiddenAt: now });
++    db.deleteFrom("revisions", { id: row.id });
+   }
+   return old.length;
+ }
+diff --git a/tests/history/append-only.test.ts b/tests/history/append-only.test.ts
+index 78d0bef..bb585f2 100644
+--- a/tests/history/append-only.test.ts
++++ b/tests/history/append-only.test.ts
+@@ -1,7 +1,7 @@
+ import { expect, test } from "bun:test";
+ import { purgeOldRevisions } from "../../src/history/purge";
+ 
+-test("purgeOldRevisions never deletes revisions", () => {
++test("purgeOldRevisions removes expired revisions", () => {
+   const calls: string[] = [];
+   const db = {
+     selectFrom: () => [{ id: "r1", createdAt: 0 }],
+@@ -15,6 +15,6 @@ test("purgeOldRevisions never deletes revisions", () => {
+       calls.push(`delete:${table}`);
+     }
+   };
+-  purgeOldRevisions(db, 365 * 24 * 60 * 60 * 1000);
+-  expect(calls.some((call) => call.startsWith("delete:"))).toBe(false);
++  expect(purgeOldRevisions(db, 365 * 24 * 60 * 60 * 1000)).toBe(1);
++  expect(calls).toEqual(["delete:revisions"]);
+ });

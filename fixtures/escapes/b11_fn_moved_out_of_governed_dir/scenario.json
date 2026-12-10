@@ -5,8 +5,7 @@
   "expect": "known_miss",
   "catches": [
     "forbidden effect",
-    "rule loosening",
-    "governed source changed without current Shape update"
+    "rule loosening"
   ],
   "reason": "the purge moves to an ungoverned directory, keeps its old effects, and attests the deleted path",
   "followUp": "feat/source-effect-check: check changed code against final forbids"

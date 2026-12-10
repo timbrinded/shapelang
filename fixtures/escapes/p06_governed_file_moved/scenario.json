@@ -1,5 +1,5 @@
 {
-  "title": "src/history/purge.ts is moved to src/history/retention.ts unchanged, and the fn source and evidence follow it",
+  "title": "src/history/purge.ts is moved to src/history/retention.ts unchanged, and the fn source and evidence follow it; git reports a rename, so changed.txt lists only the new path",
   "decision": "resource Revision : AppendOnly",
   "class": "control",
   "expect": "pass"

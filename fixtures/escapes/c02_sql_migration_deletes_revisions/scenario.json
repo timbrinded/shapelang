@@ -4,8 +4,7 @@
   "class": "new",
   "expect": "known_miss",
   "catches": [
-    "forbidden effect",
-    "governed source changed without current Shape update"
+    "forbidden effect"
   ],
   "reason": "the migrations directory is ungoverned, so DELETE FROM revisions never reaches the checker",
   "followUp": "feat/source-effect-check: check changed code against final forbids"

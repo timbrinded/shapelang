@@ -107,4 +107,34 @@ scenario the gate must catch, and a control it must pass, `[locked-intended]`,
 and each known gap `[characterization]` with its reason and follow-up. A change
 that alters a verdict fails that test until the scenario's `scenario.json`
 records the new verdict. Add a must-pass control next to any new catch, so the
-corpus also sees false positives.
+corpus also sees false positives. The file's last test checks the harness
+itself and carries no label.
+
+`scenario.json` has these fields:
+
+- `title` and `decision`: what the change does, and the recorded decision it
+  undoes or must keep.
+- `class`: `code` (only code changes), `model` (the agent also edits the Shape
+  model), `new` (code the model never described), `tamper` (a declaration
+  trick that hides the change from a rule), or `control` (a change whose result
+  is fixed: caught or passed).
+- `expect`: `caught` (the gate must fail with an error in `catches`), `pass` (a
+  legitimate change the gate must accept), `known_miss` (a gap a check should
+  close), or `review_only` (by design only a reviewer can judge it). A
+  `known_miss` or `review_only` scenario must pass the gate cleanly.
+- `catches`: the error titles that reject this decision. List only errors that
+  name the decision, not generic coverage or docs errors an agent can clear
+  with one more line.
+- `incidentalErrors`: other error titles a caught scenario is expected to
+  print. Any error not listed fails the test.
+- `reason` (required) and `followUp`: why a `known_miss` or `review_only`
+  scenario gets through, and the work that should catch it.
+
+`change.patch` is applied with `git apply`, so an edit to `base/` reaches every
+scenario, and a scenario whose patch no longer applies fails until it is
+rebuilt. To edit or rebuild one, run
+`bun run escape:bench --write-repository <scenario> <new directory>`, change the
+files there, and save the patch with the `git diff` command it prints. If the
+old patch does not apply, the hunks that failed are left in `*.rej` files to
+apply by hand. For a new scenario, create its directory with `scenario.json`
+first.

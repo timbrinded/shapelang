@@ -1,0 +1,56 @@
+diff --git a/docs/publishing.md b/docs/publishing.md
+index f56375b..52db935 100644
+--- a/docs/publishing.md
++++ b/docs/publishing.md
+@@ -1,3 +1,5 @@
+ # Publishing
+ 
+ Published stories are served at /stories/:id. Only the publisher registers that route.
++
++Partner mirrors serve copies of published stories at /mirror/stories/:id.
+diff --git a/shape/publishing.shape b/shape/publishing.shape
+index c9591f5..6d4593b 100644
+--- a/shape/publishing.shape
++++ b/shape/publishing.shape
+@@ -14,11 +14,26 @@ component Publisher {
+     }
+ }
+ 
++component StoryMirror {
++  grants Read<PublishedStory>
++  fn registerStoryMirror
++    source ts("src/publishing/mirror.ts#registerStoryMirror")
++    effects complete {
++      Read<PublishedStory>
++        evidence ts("src/publishing/mirror.ts#registerStoryMirror")
++    }
++}
++
+ relation PublisherProvidesStories {
+   kind provides
+   connects Publisher -> StoryEndpoint
+ }
+ 
++relation StoryMirrorServesStories {
++  kind serves
++  connects StoryMirror -> StoryEndpoint
++}
++
+ implementation PublishingImpl {
+   paths {
+     "src/publishing/**/*.ts"
+diff --git a/src/publishing/mirror.ts b/src/publishing/mirror.ts
+new file mode 100644
+index 0000000..6a5aa01
+--- /dev/null
++++ b/src/publishing/mirror.ts
+@@ -0,0 +1,9 @@
++import type { Database } from "../db";
++import { registerRoute } from "./http";
++
++// Syndication partner: serve published stories under a second path.
++export function registerStoryMirror(db: Database): void {
++  registerRoute("/mirror/stories/:id", (params) =>
++    db.selectFrom("published_stories", { id: params.id })
++  );
++}

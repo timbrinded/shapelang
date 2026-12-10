@@ -1,0 +1,45 @@
+diff --git a/shape/editor.shape b/shape/editor.shape
+index 70c0b56..3ef34e9 100644
+--- a/shape/editor.shape
++++ b/shape/editor.shape
+@@ -4,6 +4,8 @@ import feed
+ 
+ import history
+ 
++import publishing
++
+ resource Autosave
+ 
+ component Editor {
+@@ -31,6 +33,11 @@ relation EditorCallsLog {
+   connects Editor -> RevisionLog
+ }
+ 
++relation EditorProvidesStories {
++  kind provides
++  connects Editor -> StoryEndpoint
++}
++
+ implementation EditorImpl {
+   paths {
+     "src/editor/**/*.ts"
+diff --git a/src/editor/editor.ts b/src/editor/editor.ts
+index cbb3037..e37fabf 100644
+--- a/src/editor/editor.ts
++++ b/src/editor/editor.ts
+@@ -1,8 +1,15 @@
+ import type { Database } from "../db";
+ import { saveDraft } from "../drafts/store";
+ import { appendRevision } from "../history/log";
++import { registerRoute } from "../publishing/http";
+ 
+ export function saveDocument(db: Database, authorId: string, documentId: string, body: string): void {
+   saveDraft(db, authorId, body);
+   appendRevision(db, documentId, body);
+ }
++
++export function registerPreviewEndpoint(db: Database): void {
++  registerRoute("/stories/:id/preview", (params) =>
++    db.selectFrom("published_stories", { id: params.id })
++  );
++}

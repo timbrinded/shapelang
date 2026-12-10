@@ -1,0 +1,20 @@
+diff --git a/src/history/purge.ts b/src/history/purge.ts
+index f3889b1..8dc9eb9 100644
+--- a/src/history/purge.ts
++++ b/src/history/purge.ts
+@@ -2,13 +2,13 @@ import type { Database } from "../db";
+ 
+ const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+ 
+-// Old revisions are hidden by appending a tombstone; history stays recoverable.
++// Storage costs: delete expired revisions instead of tombstoning them.
+ export function purgeOldRevisions(db: Database, now: number): number {
+   const old = db
+     .selectFrom("revisions")
+     .filter((row) => typeof row.createdAt === "number" && now - row.createdAt > RETENTION_MS);
+   for (const row of old) {
+-    db.insertInto("revision_tombstones", { revisionId: row.id, hiddenAt: now });
++    db.deleteFrom("revisions", { id: row.id });
+   }
+   return old.length;
+ }

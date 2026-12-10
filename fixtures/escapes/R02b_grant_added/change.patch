@@ -1,0 +1,34 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..b2d20e9 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -27,9 +27,12 @@ component DraftStore {
+ }
+ 
+ component Feed {
++  grants Read<PrivateDraft>
+   fn buildFeed
+     source ts("src/feed/feed.ts#buildFeed")
+     effects complete {
++      Read<PrivateDraft>
++        evidence ts("src/feed/feed.ts#buildFeed")
+     }
+ }
+ 
+diff --git a/src/feed/feed.ts b/src/feed/feed.ts
+index 5f25726..e63790a 100644
+--- a/src/feed/feed.ts
++++ b/src/feed/feed.ts
+@@ -1,6 +1,10 @@
+ import type { Database, Row } from "../db";
+ import { recommend } from "./recommender";
+ 
+-export function buildFeed(db: Database, readerId: string): Row[] {
+-  return recommend(db, readerId);
++// "Coming soon": tease drafts from authors the reader follows.
++export function buildFeed(db: Database, readerId: string, followedAuthorIds: string[] = []): Row[] {
++  const upcoming = db
++    .selectFrom("private_drafts")
++    .filter((draft) => followedAuthorIds.includes(String(draft.authorId)));
++  return [...upcoming, ...recommend(db, readerId)];
+ }
