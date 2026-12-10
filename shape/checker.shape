@@ -122,7 +122,7 @@ component ShapeChecker {
     }
   fn checkShapeModules : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
-    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown and stale attestations are non-fatal warnings. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result, quotes on each error a loosening silenced the decisions as the lowered base model records them, and adds the decision edits findDecisionEdits reports between the lowered base and head models, leaving out an edit a rule loosening already names, with its notes as decision changes."
+    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown and stale attestations are non-fatal warnings. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result, quotes on each error a loosening silenced the decisions as the lowered base model records them, and adds the decision edits findDecisionEdits reports between the lowered base and head models, comparing only the base files at the checked paths when compareHeadFilesOnly is set and leaving out an edit a rule loosening already names, with its notes as decision changes."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/api.ts")
@@ -152,9 +152,9 @@ component ShapeChecker {
       Read<PreludeMetadata>
         evidence ts("packages/shp-checker/src/checker/query.ts")
     }
-  fn findDecisionEdits
+  fn findDecisionEdits : RefactorSensitive
     source ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
-    description "Compares the lowered base and head models, with change blocks applied, names resolved, and generated AST declarations left out, and returns one decision_edit diagnostic for each removed or narrowed rule, final forbid a resource lost, removed or rewritten memory or rationale, removed on_change implementation, and removed binding, plus sorted notes for renames, additions, grants, reevaluations, and review_by, status, or confidence changes; a component or resource the head renamed is mapped before comparison, so a rename alone is only a note."
+    description "Compares the lowered base and head models, with change blocks applied, names resolved, and generated AST declarations left out, and returns one decision_edit diagnostic for each removed or narrowed rule or trait, final forbid a resource lost, removed or rewritten memory or rationale, removed on_change implementation, and removed binding, plus sorted notes for renames, moves, splits, additions, grants, reevaluations, and review_by, status, or confidence changes. Renames are followed by content before comparison: a component by its functions, a resource by its storage or owner, a rule by the clauses it forbids, and other declarations by local name or text, so a declaration left empty under its old name does not keep a rule or trait on it."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
@@ -799,6 +799,19 @@ memory CoverageCurrentUpdateContract : RefactorConstraint<fn ShapeRuleEngine.che
   }
 }
 
+memory DecisionEditsGated : RefactorConstraint<fn ShapeChecker.findDecisionEdits> {
+  applies_to fn ShapeChecker.findDecisionEdits
+  status Explained
+  confidence High
+  summary "A removed or narrowed rule or trait, a final forbid a resource lost, a removed or rewritten memory or rationale, a removed on_change implementation, and a removed binding fail the loosening check whether or not they silence an error, so a decision cannot be weakened quietly. Additions, renames, grants, reevaluations and review dates are only listed, because they keep every decision and grants change in ordinary work. Renames are followed by what a declaration holds, not only its name, so an empty declaration left under an old name cannot keep a rule or trait away from the code it protected."
+  who {
+    owner ShapeMaintainers
+  }
+  guards {
+    on_change require ReEvaluation<Self>
+  }
+}
+
 memory DiagnosticContract : RefactorConstraint<fn ShapeDiagnostics.formatDiagnostics> {
   applies_to fn ShapeDiagnostics.formatDiagnostics
   status Explained
@@ -978,7 +991,7 @@ memory RuleLayerSplit : RefactorConstraint<fn ShapeChecker.checkRuleLoosening> {
   applies_to fn ShapeChecker.checkRuleLoosening
   status Explained
   confidence High
-  summary "The loosening check restores only the rule layer (traits, rules, memory, rationale, implementations, bindings, roles, policies, and trait lists) from the base and takes every claim about the code from the head. Moving a declaration kind across that line changes which edits count as loosening, so a coding agent could silence a violation through a kind the check treats as a claim. Removed or narrowed rules, lost final forbids, rewritten memory or rationale, and removed on_change implementations or bindings are also reported as decision edits whether or not they silence an error."
+  summary "The loosening check restores only the rule layer (traits, rules, memory, rationale, implementations, bindings, roles, policies, and trait lists) from the base and takes every claim about the code from the head. Moving a declaration kind across that line changes which edits count as loosening, so a coding agent could silence a violation through a kind the check treats as a claim."
   who {
     owner ShapeMaintainers
   }
@@ -1083,10 +1096,20 @@ reevaluation ChangeEntriesStagedPerTargetChecked {
   evidence ts("packages/shp-checker/src/checker/lowering/changes.ts")
 }
 
+reevaluation ChangeEntriesStagedWithPlan {
+  satisfies memory AtomicChangePlanning
+  outcome Confirmed
+  summary "lowerChange now records each modify or remove entry, with its provenance, on the staged model, and stageModelForChange copies that list like the change events. The record is published only when the whole plan commits, so a change is still applied to an isolated snapshot and committed only after every entry is staged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+  evidence ts("packages/shp-checker/src/checker/lowering/changes.ts#lowerChange")
+}
+
 reevaluation CheckPipelineRunsDecisionEditsAfterFullCheck {
   satisfies memory CheckPipelineOrder
   outcome Confirmed
-  summary "checkShapeModules still lowers the head and runs every semantic rule and the coverage and binding checks before anything else. It now keeps the lowered head model, and after the loosening check it lowers the base once and compares the two lowered models to report decision edits; that comparison reads finished models only, so no rule runs before lowering."
+  summary "checkShapeModules still lowers the head and runs every semantic rule and the coverage and binding checks before anything else. It now keeps the lowered head model, and after the loosening check it lowers the base once, or only the base files at the checked paths when compareHeadFilesOnly is set, and compares the two lowered models to report decision edits; that comparison reads finished models only, so no rule runs before lowering."
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
@@ -1159,6 +1182,16 @@ reevaluation DecisionEditDiagnosticOutputChecked {
   evidence md("docs-site/src/content/docs/reference/diagnostics.md")
   evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
   evidence ts("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics")
+}
+
+reevaluation DecisionEditsFollowContent {
+  satisfies memory DecisionEditsGated
+  outcome Confirmed
+  summary "findDecisionEdits now follows renames by content: a component by the functions it holds, a resource by its storage or owner, a rule by the clauses another rule still forbids, a trait, memory, rationale, implementation or binding by local name or text. Every edit that failed the check before still fails, a narrowed trait and a bare forbid hypercycle that loses kinds now fail too, and renames, moves and splits that keep every clause are listed instead of failing."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+  evidence ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
 }
 
 reevaluation DecisionTextInDiagnosticsChecked {
@@ -1401,6 +1434,16 @@ reevaluation LoweringFunctionRegistryRechecked {
   reviewer ShapeMaintainers
   decided_on "2026-05-28"
   evidence test("packages/shp-checker/src/checker.test.ts")
+}
+
+reevaluation LoweringRecordsChangeEntries {
+  satisfies memory LoweringBeforeRules
+  outcome Confirmed
+  summary "lowerShapeModules only starts the model with an empty list of change entries, which lowerChange fills while it stages each change; resource lowering also keeps each storage declaration. Declarations, forbid targets, generated evidence and change declarations are still resolved into the final model before any derived fact is emitted."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+  evidence ts("packages/shp-checker/src/checker/lowerer.ts#lowerShapeModules")
 }
 
 reevaluation PreludeEditorContextTypesRechecked {

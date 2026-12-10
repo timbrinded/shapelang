@@ -1,0 +1,3 @@
+module archive
+
+resource Revision : AppendOnly

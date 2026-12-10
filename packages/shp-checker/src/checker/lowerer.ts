@@ -75,6 +75,7 @@ export function lowerShapeModules(modules: ShapeModule[] | CheckModuleInput[]): 
     attestations: [],
     shapeUpdatePaths: new Map(),
     changeEvents: [],
+    changeEntries: [],
     facts: [],
     diagnostics: []
   };

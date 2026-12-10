@@ -1,0 +1,29 @@
+module feed
+
+resource PrivateDraft
+
+component Feed {
+  fn buildFeed
+    effects complete {
+    }
+}
+
+component Recommender {
+}
+
+relation RecommenderProvidesDrafts {
+  kind provides
+  connects Recommender -> PrivateDraft
+}
+
+rule feed_never_reaches_drafts {
+  forbid path Feed -> PrivateDraft over calls or provides
+}
+
+rationale DraftsStayPrivate : PrivacyDecision<rule feed_never_reaches_drafts> {
+  why Privacy
+  summary "Readers must never see another author's unpublished drafts."
+  who {
+    owner FeedTeam
+  }
+}
