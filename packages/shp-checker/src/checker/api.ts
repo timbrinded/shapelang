@@ -58,12 +58,20 @@ export function checkShapeModules(
     repositoryFiles: normalizedOptions.repositoryFiles
   });
   const baseModel = lowerShapeModules(baseInputs);
-  const decisionEdits = findDecisionEdits(baseModel, headModel, normalizedOptions.repoRoot);
+  const decisionEdits = findDecisionEdits(
+    options.compareHeadFilesOnly
+      ? lowerShapeModules(headFiles(baseInputs, inputs, normalizedOptions.repoRoot))
+      : baseModel,
+    headModel,
+    normalizedOptions.repoRoot
+  );
   const looseningEdits = loosening.flatMap((diagnostic) =>
     diagnostic.kind === "rule_loosening" ? looseningEditParts(diagnostic.edit) : []
   );
   const edits = decisionEdits.edits
-    .filter(({ declaration }) => !looseningEdits.some((edit) => names(edit, declaration)))
+    .filter(
+      ({ declaration }) => !looseningEdits.some((edit) => editNamesDeclaration(edit, declaration))
+    )
     .map(({ diagnostic }) => diagnostic);
   const diagnostics = [
     ...result.diagnostics,
@@ -86,8 +94,25 @@ function looseningEditParts(edit: string): string[] {
 }
 
 /** Whether a rule loosening edit is about `declaration`, given as `kind Name`. */
-function names(edit: string, declaration: string): boolean {
+function editNamesDeclaration(edit: string, declaration: string): boolean {
   return edit.endsWith(` ${declaration}`) || edit.includes(` ${declaration} (renamed `);
+}
+
+/** The base inputs at the paths of the head inputs. */
+function headFiles(
+  baseInputs: CheckModuleInput[],
+  headInputs: CheckModuleInput[],
+  repoRoot: string
+): CheckModuleInput[] {
+  const paths = new Set(
+    headInputs.flatMap((input) =>
+      input.filePath === undefined ? [] : [normalizeRepoPath(input.filePath, repoRoot)]
+    )
+  );
+  return baseInputs.filter(
+    (input) =>
+      input.filePath !== undefined && paths.has(normalizeRepoPath(input.filePath, repoRoot))
+  );
 }
 
 /**

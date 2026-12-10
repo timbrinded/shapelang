@@ -285,14 +285,15 @@ describe("shp check --check-loosening / library parity over fixtures/loosening",
     .sort();
 
   async function modulesAt(directory: string): Promise<CheckModuleInput[]> {
-    const paths = [...new Bun.Glob("shape/*.shape").scanSync({ cwd: directory })].sort();
+    const paths = [...new Bun.Glob("shape/**/*.shape").scanSync({ cwd: directory })].sort();
     return Promise.all(
       paths.map(async (filePath) => {
         const parsed = parseShapeModule(await Bun.file(join(directory, filePath)).text(), filePath);
         if (!parsed.ok) {
           throw new Error(`fixture ${directory}/${filePath} does not parse`);
         }
-        return { module: parsed.module, filePath, origin: "authored" as const };
+        const origin = filePath.startsWith("shape/generated/ast/") ? "generated_ast" : "authored";
+        return { module: parsed.module, filePath, origin } satisfies CheckModuleInput;
       })
     );
   }
@@ -305,7 +306,7 @@ describe("shp check --check-loosening / library parity over fixtures/loosening",
   for (const fixture of fixtures) {
     test(
       `[locked-intended] ${fixture}: CLI output equals the library's ` +
-        "— anchor: docs-site/src/content/docs/reference/cli.md Rule loosening",
+        "— anchor: docs-site/src/content/docs/reference/cli.md Rule loosening and decision edits",
       async () => {
         const directory = join(fixturesDir, fixture);
         const changedList = Bun.file(join(directory, "changed-files.txt"));

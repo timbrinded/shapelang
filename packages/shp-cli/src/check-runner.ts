@@ -22,7 +22,9 @@ export async function runShapeFileCheck(
   const files = await providedOrDefaultShapeFiles(providedFiles);
   const result = await checkShapeFiles(files, options);
   if (notChecked !== undefined) {
-    const output = result.exitCode === 0 ? "" : `${formatDiagnostics(result)}\n`;
+    // Diagnostics and warnings print as usual, without the pass line.
+    const output =
+      result.diagnostics.length === 0 ? "" : `${formatDiagnostics({ ...result, ok: false })}\n`;
     stderr(context, `${output}${notChecked}`);
     setExitCode(context, result.exitCode === 0 ? 1 : result.exitCode);
     return result;

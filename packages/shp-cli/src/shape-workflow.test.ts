@@ -851,6 +851,60 @@ describe("Shape workflow", () => {
       expect(unexplained.exitCode).toBe(1);
       expect(unexplained.stdout).toContain("add a line naming base-model");
       expect(explained.exitCode).toBe(0);
+
+      // A warning the head raises is still printed before the not-checked line.
+      await cp(
+        resolve(repoRoot, "fixtures/loosening/effects_unknown/head/shape/history.shape"),
+        join(tempDir, "head/shape/history.shape")
+      );
+      const withWarning = await looseningLog(tempDir, ["--allow-unknown-effects"]);
+      expect(withWarning).toContain("warning: unknown effects");
+      expect(withWarning).not.toContain("Shape check passed");
+    } finally {
+      await rm(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  test("authored decisions that name generated declarations compare equal when nothing changed", async () => {
+    expect(await looseningLog("generated_declarations_named")).toBe("Shape check passed.\n");
+
+    // Control: removing the memory on the generated function is still reported.
+    const tempDir = await mkdtemp(join(tmpdir(), "shape-loosening-generated-"));
+    try {
+      await cp(resolve(repoRoot, "fixtures/loosening/generated_declarations_named"), tempDir, {
+        recursive: true
+      });
+      const feed = join(tempDir, "head/shape/feed.shape");
+      const text = await Bun.file(feed).text();
+      await writeFile(feed, text.slice(0, text.indexOf("memory RecommendStaysPublic")));
+      expect(await looseningLog(tempDir)).toContain(
+        "This change removes memory RecommendStaysPublic."
+      );
+    } finally {
+      await rm(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  test("with named files, only the named files are compared for decision edits", async () => {
+    const tempDir = await mkdtemp(join(tmpdir(), "shape-loosening-named-"));
+    try {
+      await cp(resolve(repoRoot, "fixtures/loosening/memory_text_rewritten"), tempDir, {
+        recursive: true
+      });
+      for (const side of ["base", "head"]) {
+        await cp(
+          resolve(repoRoot, "fixtures/loosening/rule_added/base/shape/feed.shape"),
+          join(tempDir, side, "shape/feed.shape")
+        );
+      }
+      // The unchanged feed rules are not reported as removed when only the
+      // edited file is named.
+      const editor = await looseningLog(tempDir, ["shape/editor.shape"]);
+      expect(editor).toContain(
+        "This change rewrites the summary of memory MergeRefactorConstraint."
+      );
+      expect(editor).not.toContain("removes rule");
+      expect(await looseningLog(tempDir, ["shape/feed.shape"])).toBe("Shape check passed.\n");
     } finally {
       await rm(tempDir, { recursive: true, force: true });
     }
@@ -1195,12 +1249,13 @@ async function runSkillGate(
  * or as a directory holding base/ and head/. The exit code is checked against
  * the output: 0 exactly when nothing failed.
  */
-async function looseningLog(fixture: string): Promise<string> {
+async function looseningLog(fixture: string, args: string[] = []): Promise<string> {
   const cli = resolve(repoRoot, "packages/shp-cli/src/index.ts");
   const directory = fixture.startsWith("/")
     ? fixture
     : resolve(repoRoot, "fixtures/loosening", fixture);
-  const child = Bun.spawn(["bun", cli, "check", "--base-model", "../base", "--check-loosening"], {
+  const command = ["bun", cli, "check", "--base-model", "../base", "--check-loosening", ...args];
+  const child = Bun.spawn(command, {
     cwd: join(directory, "head"),
     stdout: "pipe",
     stderr: "pipe"

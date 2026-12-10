@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource IncrementalModuleCheckOptionsKeyAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/incremental.ts#checkOptionsKey")
-  fingerprint ast.semantic_subtree_v1("sha256:f1f6d7565db8785400cc405797dbd0d4968991ba9d97b2d2f9cad21457159a3b")
+  fingerprint ast.semantic_subtree_v1("sha256:a827835e049e4f999fc8c02d6acfb5a7b6be97260da361f35db816b161bfac2c")
 }
 
 resource IncrementalModuleCloneCheckResultAstAnchor : GeneratedAstAnchor {
@@ -85,7 +85,7 @@ relation IncrementalModuleCheckOptionsKeyGeneratedFromIncrementalModuleCheckOpti
   kind generated_from
   connects IncrementalModule -> IncrementalModuleCheckOptionsKeyAstAnchor
   roles { IncrementalModule as generated, IncrementalModuleCheckOptionsKeyAstAnchor as syntax }
-  expects IncrementalModuleCheckOptionsKeyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:f1f6d7565db8785400cc405797dbd0d4968991ba9d97b2d2f9cad21457159a3b")
+  expects IncrementalModuleCheckOptionsKeyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a827835e049e4f999fc8c02d6acfb5a7b6be97260da361f35db816b161bfac2c")
   summary "fn IncrementalModule.checkOptionsKey generated from typescript function_declaration at packages/shp-checker/src/checker/incremental.ts#checkOptionsKey."
 }
 

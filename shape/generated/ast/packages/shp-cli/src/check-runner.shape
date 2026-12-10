@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource CheckRunnerModuleRunShapeFileCheckAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/check-runner.ts#runShapeFileCheck")
-  fingerprint ast.semantic_subtree_v1("sha256:42e5d38512d7f2ea6f2f2d9ebad66fc4aa113eeeecbfef3cc131f0a4f644644c")
+  fingerprint ast.semantic_subtree_v1("sha256:94267712dc2c68da693a3728a67127b7c01b8fe375dc873b4e8d37106d644ea1")
 }
 
 component CheckRunnerModule : GeneratedCandidate {
@@ -21,7 +21,7 @@ relation CheckRunnerModuleRunShapeFileCheckGeneratedFromCheckRunnerModuleRunShap
   kind generated_from
   connects CheckRunnerModule -> CheckRunnerModuleRunShapeFileCheckAstAnchor
   roles { CheckRunnerModule as generated, CheckRunnerModuleRunShapeFileCheckAstAnchor as syntax }
-  expects CheckRunnerModuleRunShapeFileCheckAstAnchor fingerprint ast.semantic_subtree_v1("sha256:42e5d38512d7f2ea6f2f2d9ebad66fc4aa113eeeecbfef3cc131f0a4f644644c")
+  expects CheckRunnerModuleRunShapeFileCheckAstAnchor fingerprint ast.semantic_subtree_v1("sha256:94267712dc2c68da693a3728a67127b7c01b8fe375dc873b4e8d37106d644ea1")
   summary "fn CheckRunnerModule.runShapeFileCheck generated from typescript function_declaration at packages/shp-cli/src/check-runner.ts#runShapeFileCheck."
 }
 

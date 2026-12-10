@@ -12,7 +12,9 @@ export type BaseModelFlags = {
   readonly baseModel?: string;
 };
 
-// Generated AST modules never declare attestations, so the base model skips them.
+// Generated AST modules never declare attestations, so the base model skips
+// them unless decision edits are compared, where authored rules and memories
+// that name a generated declaration must resolve the same way on both sides.
 const GENERATED_AST_PREFIX = "shape/generated/ast/";
 
 /**
@@ -40,11 +42,16 @@ export type LoadedBaseModel = {
   unparsedFile?: string;
 };
 
-/** {@link loadBaseModules}, also naming the base file that did not parse. */
+/**
+ * {@link loadBaseModules}, also naming the base file that did not parse. With
+ * `includeGeneratedAst`, the generated AST modules under `shape/` are loaded
+ * too, as generated modules.
+ */
 export async function loadBaseModel(
   context: CliContext,
   flags: BaseModelFlags,
-  providedFiles: readonly string[]
+  providedFiles: readonly string[],
+  includeGeneratedAst = false
 ): Promise<LoadedBaseModel> {
   if (flags.baseRef !== undefined && flags.baseModel !== undefined) {
     throw new CliDiagnosticError("error: --base-ref and --base-model cannot be combined\n");
@@ -55,7 +62,7 @@ export async function loadBaseModel(
   ];
   const selected = (path: string): boolean =>
     path.endsWith(".shape") &&
-    !path.startsWith(GENERATED_AST_PREFIX) &&
+    (includeGeneratedAst || !path.startsWith(GENERATED_AST_PREFIX)) &&
     selection.some((entry) => path === entry || path.startsWith(`${entry}/`));
 
   let sources: { filePath: string; text: string }[];
@@ -83,7 +90,11 @@ export async function loadBaseModel(
       );
       return { unparsedFile: source.filePath };
     }
-    modules.push({ module: parsed.module, filePath: source.filePath, origin: "authored" });
+    modules.push({
+      module: parsed.module,
+      filePath: source.filePath,
+      origin: source.filePath.startsWith(GENERATED_AST_PREFIX) ? "generated_ast" : "authored"
+    });
   }
   return { modules };
 }

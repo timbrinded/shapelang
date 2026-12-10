@@ -411,6 +411,13 @@ export type CheckOptions = {
    * `checkShapeFiles` read it.
    */
   checkLoosening?: boolean;
+  /**
+   * With `checkLoosening`, compare decision edits only for the base files at
+   * the paths of the checked modules. For a check of named files, so the
+   * decisions in a base file the check does not name are not reported as
+   * removed. Attestations are still compared against every base module.
+   */
+  compareHeadFilesOnly?: boolean;
   changedFiles?: string[];
   enforceBindings?: boolean;
   includeFacts?: boolean;
@@ -789,6 +796,8 @@ export type ResourceInfo = {
   name: string;
   traits: Map<string, Provenance>;
   fingerprints: Map<string, FingerprintInfo>;
+  /** The resource's `storage` declarations, such as `postgres.table("revisions")`. */
+  storage: FingerprintInfo[];
   generatedAstCandidate: boolean;
   provenance: Provenance;
 };
@@ -930,6 +939,12 @@ export type Model = {
   attestations: { kind: string; path: string; reason: string; provenance: Provenance }[];
   shapeUpdatePaths: Map<string, Provenance[]>;
   changeEvents: ChangeEvent[];
+  /**
+   * Each change entry that modified or removed a declaration, by the
+   * declaration's kind and resolved name, so a report about an edited
+   * declaration can name the entry that edited it.
+   */
+  changeEntries: { kind: string; name: string; provenance: Provenance }[];
   facts: Fact[];
   diagnostics: SemanticDiagnostic[];
 };

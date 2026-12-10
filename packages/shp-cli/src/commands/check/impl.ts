@@ -25,7 +25,12 @@ export default async function check(
   }
   const changedFiles =
     flags.changedFiles !== undefined ? await readChangedFiles(flags.changedFiles) : undefined;
-  const { modules: baseModules, unparsedFile } = await loadBaseModel(this, flags, providedFiles);
+  const { modules: baseModules, unparsedFile } = await loadBaseModel(
+    this,
+    flags,
+    providedFiles,
+    flags.checkLoosening === true
+  );
   // Without a readable base the loosening check cannot run, so a run that asked
   // for it fails rather than passing a change it never compared.
   const notChecked =
@@ -39,6 +44,7 @@ export default async function check(
       allowUnknownEffects: flags.allowUnknownEffects,
       baseModules,
       checkLoosening: flags.checkLoosening === true && baseModules !== undefined,
+      compareHeadFilesOnly: providedFiles.length > 0,
       changedFiles,
       enforceBindings: true,
       freshnessDate: resolveFreshnessDate(flags),

@@ -13,7 +13,7 @@ resource ShapeWorkflowTestModuleGuardFindingAstAnchor : GeneratedAstAnchor {
 
 resource ShapeWorkflowTestModuleLooseningLogAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/shape-workflow.test.ts#looseningLog")
-  fingerprint ast.semantic_subtree_v1("sha256:f831721554585331cc8ac9e51e85190634f2d6b15c3471dff841069a1742c381")
+  fingerprint ast.semantic_subtree_v1("sha256:bb433d7ebfbf04ef10a73092f4a79aaa413cbfbab59277848774045ab98f0c7e")
 }
 
 resource ShapeWorkflowTestModuleReviewFindingAstAnchor : GeneratedAstAnchor {
@@ -93,7 +93,7 @@ relation ShapeWorkflowTestModuleLooseningLogGeneratedFromShapeWorkflowTestModule
   kind generated_from
   connects ShapeWorkflowTestModule -> ShapeWorkflowTestModuleLooseningLogAstAnchor
   roles { ShapeWorkflowTestModule as generated, ShapeWorkflowTestModuleLooseningLogAstAnchor as syntax }
-  expects ShapeWorkflowTestModuleLooseningLogAstAnchor fingerprint ast.semantic_subtree_v1("sha256:f831721554585331cc8ac9e51e85190634f2d6b15c3471dff841069a1742c381")
+  expects ShapeWorkflowTestModuleLooseningLogAstAnchor fingerprint ast.semantic_subtree_v1("sha256:bb433d7ebfbf04ef10a73092f4a79aaa413cbfbab59277848774045ab98f0c7e")
   summary "fn ShapeWorkflowTestModule.looseningLog generated from typescript function_declaration at packages/shp-cli/src/shape-workflow.test.ts#looseningLog."
 }
 

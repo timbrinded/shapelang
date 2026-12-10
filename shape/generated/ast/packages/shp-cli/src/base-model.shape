@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource BaseModelModuleLoadBaseModelAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/base-model.ts#loadBaseModel")
-  fingerprint ast.semantic_subtree_v1("sha256:c034023f1e772dfb0f8b1e9bdbef95d3d36d248c991bd3612338f39c1d4f817e")
+  fingerprint ast.semantic_subtree_v1("sha256:687541c85178c0af0d10d7c1b97da3d15d08c833f828ea3a6f831ef6002d47b4")
 }
 
 resource BaseModelModuleLoadBaseModulesAstAnchor : GeneratedAstAnchor {
@@ -45,7 +45,7 @@ relation BaseModelModuleLoadBaseModelGeneratedFromBaseModelModuleLoadBaseModelAs
   kind generated_from
   connects BaseModelModule -> BaseModelModuleLoadBaseModelAstAnchor
   roles { BaseModelModule as generated, BaseModelModuleLoadBaseModelAstAnchor as syntax }
-  expects BaseModelModuleLoadBaseModelAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c034023f1e772dfb0f8b1e9bdbef95d3d36d248c991bd3612338f39c1d4f817e")
+  expects BaseModelModuleLoadBaseModelAstAnchor fingerprint ast.semantic_subtree_v1("sha256:687541c85178c0af0d10d7c1b97da3d15d08c833f828ea3a6f831ef6002d47b4")
   summary "fn BaseModelModule.loadBaseModel generated from typescript function_declaration at packages/shp-cli/src/base-model.ts#loadBaseModel."
 }
 

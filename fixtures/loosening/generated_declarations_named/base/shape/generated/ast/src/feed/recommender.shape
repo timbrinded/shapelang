@@ -1,0 +1,7 @@
+module shape.generated.ast.src.feed.recommender
+
+component Recommender {
+  fn recommend
+    effects complete {
+    }
+}
