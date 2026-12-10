@@ -7,8 +7,9 @@
 // writing-app example, paired with a control that the same mechanism accepts.
 
 import { describe, expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { Glob } from "bun";
 import {
   checkShapeFiles,
@@ -20,6 +21,7 @@ import {
 } from "../index.ts";
 import {
   diagnosticKinds,
+  expectOrderedFragments,
   lockedIntended,
   parseModuleOrThrow,
   render,
@@ -81,8 +83,8 @@ describe("declaration integrity", () => {
             : []
         )
       ).toEqual([
-        ["AppendOnly", "AppendOnly", "Truncate<T>, DropStorage<T>"],
-        ["history::AppendOnly", "AppendOnly", "HardDelete<T>, Truncate<T>, DropStorage<T>"]
+        ["history::AppendOnly", "AppendOnly", "HardDelete<T>, Truncate<T>, DropStorage<T>"],
+        ["AppendOnly", "AppendOnly", "Truncate<T>, DropStorage<T>"]
       ]);
       // The left-out forbids stay in force: HardDelete through the module's
       // own empty trait, Truncate through the module-less redeclaration.
@@ -115,7 +117,7 @@ describe("declaration integrity", () => {
       ]);
       const invalid = requireDiagnostic(result, "invalid_change");
       expect([invalid.change, invalid.reason]).toEqual([
-        "tidy_traits",
+        "TidyTraits",
         "it cannot remove the prelude trait AppendOnly, because prelude traits apply to every module"
       ]);
       requireDiagnostic(result, "final_forbidden_effect");
@@ -140,7 +142,7 @@ describe("declaration integrity", () => {
             "    }",
             "}",
             "",
-            "change tidy_traits {",
+            "change TidyTraits {",
             "  remove trait Archived",
             "}",
             ""
@@ -160,9 +162,18 @@ describe("declaration integrity", () => {
     async () => {
       const result = await check(["duplicate_fn/history.shape"]);
       const duplicate = requireDiagnostic(result, "duplicate_declaration");
-      expect([duplicate.declarationKind, duplicate.name]).toEqual([
+      const fixtureDirectory = `${fixture(".")}/`;
+      expect([
+        duplicate.declarationKind,
+        duplicate.name,
+        duplicate.causedBy.map((line) => line.replace(fixtureDirectory, ""))
+      ]).toEqual([
         "fn",
-        "history::RevisionLog.purgeOldRevisions"
+        "history::RevisionLog.purgeOldRevisions",
+        [
+          "duplicate_fn/history.shape: fn RevisionLog.purgeOldRevisions (kept)",
+          "duplicate_fn/history.shape: fn RevisionLog.purgeOldRevisions (not applied)"
+        ]
       ]);
       expect(effectsOf(result, "history::RevisionLog", "purgeOldRevisions")).toEqual([
         "HardDelete<history::Revision>",
@@ -237,6 +248,14 @@ describe("declaration integrity", () => {
       expect(
         result.diagnostics.filter((diagnostic) => diagnostic.kind === "guarded_shape_changed")
       ).toHaveLength(1);
+      expectOrderedFragments(render(result), [
+        "error: guarded shape changed",
+        "fn Editor.mergeAutosaves is protected by memory MergeRefactorConstraint.",
+        'Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."',
+        "This change modifies the guarded target.",
+        "change MergeInPlace modify component Editor",
+        "memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>"
+      ]);
 
       // Control: restating the guarded function unchanged does not fire it.
       const source = await readFile(
@@ -253,6 +272,53 @@ describe("declaration integrity", () => {
         )
       ]);
       expect(diagnosticKinds(unchanged)).toEqual([]);
+
+      // Control: the same effects listed in another order are the same claims.
+      const twoEffects = (first: string, second: string): string =>
+        `    effects complete {\n      ${first}<Autosave>\n      ${second}<Autosave>\n    }`;
+      const reordered = checkShapeModules([
+        parseModuleOrThrow(
+          [
+            "module editor",
+            "",
+            "resource Autosave",
+            "",
+            "component Editor {",
+            "  grants Append<Autosave>",
+            "  grants Read<Autosave>",
+            "  fn mergeAutosaves",
+            twoEffects("Read", "Append"),
+            "}",
+            "",
+            "memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {",
+            "  applies_to fn Editor.mergeAutosaves",
+            "  status Explained",
+            "  confidence High",
+            '  summary "The sync library sends autosaves out of order, so keep the sort."',
+            "  who {",
+            "    owner EditorTeam",
+            "  }",
+            "  guards {",
+            "    on_change require ReEvaluation<Self>",
+            "  }",
+            "}",
+            "",
+            "change AddWordCount {",
+            "  modify component Editor {",
+            "    grants Append<Autosave>",
+            "    grants Read<Autosave>",
+            "    fn countWords",
+            "      effects complete {",
+            "      }",
+            "    fn mergeAutosaves",
+            twoEffects("Append", "Read").replace(/^/gm, "  "),
+            "  }",
+            "}",
+            ""
+          ].join("\n")
+        )
+      ]);
+      expect(diagnosticKinds(reordered)).toEqual([]);
 
       // Removing the component drops the function, which fires its guard too.
       const removed = checkShapeModules([
@@ -326,7 +392,84 @@ describe("declaration integrity", () => {
         )
       );
       expect(oneBlock[0]).toBe(oneBlock[1]);
-      expect(oneBlock[0]).toContain("error: conflicting change");
+      requireDiagnostic(
+        checkShapeModules([
+          history!,
+          {
+            module: parseModuleOrThrow(block("Read", "HardDelete"), "purge.shape"),
+            filePath: "purge.shape"
+          }
+        ]),
+        "conflicting_change"
+      );
+
+      // A modify component entry rewrites every function of the component, so
+      // it conflicts with a modify fn entry on one of them. Before, the entry
+      // applied last decided whether HardDelete reached the model.
+      const componentEntry = [
+        "  modify component RevisionLog {",
+        "    owns Revision",
+        "    grants HardDelete<Revision>",
+        "    grants Read<Revision>",
+        "    fn purgeOldRevisions",
+        "      effects complete {",
+        "        HardDelete<Revision>",
+        "      }",
+        "  }"
+      ].join("\n");
+      const fnEntry = [
+        "  modify fn RevisionLog.purgeOldRevisions",
+        "    effects complete {",
+        "      Read<Revision>",
+        "    }"
+      ].join("\n");
+      const changeFile = (name: string, entries: string[]): CheckModuleInput => ({
+        module: parseModuleOrThrow(
+          `module history\n\nchange ${name} {\n${entries.join("\n")}\n}\n`,
+          `${name}.shape`
+        ),
+        filePath: `${name}.shape`
+      });
+      const twoFiles = [
+        changeFile("PurgeExpired", [componentEntry]),
+        changeFile("PurgeReadsOnly", [fnEntry])
+      ];
+      const fnFirstSource = `module history\n\nchange Purge {\n${fnEntry}\n${componentEntry}\n}\n`;
+      const fnFirstFormatted = formatShapeSource(fnFirstSource, "purge.shape");
+      if (!fnFirstFormatted.ok) {
+        throw new Error("purge.shape does not format");
+      }
+      const overlapOutputs = [
+        render(checkShapeModules([history!, ...twoFiles])),
+        render(checkShapeModules([history!, ...[...twoFiles].reverse()]))
+      ];
+      expect(overlapOutputs[0]).toBe(overlapOutputs[1]);
+      const overlap = requireDiagnostic(
+        checkShapeModules([history!, ...twoFiles]),
+        "conflicting_change"
+      );
+      expect([overlap.targetKind, overlap.target, overlap.causedBy]).toEqual([
+        "component",
+        "history::RevisionLog",
+        [
+          "PurgeExpired.shape: change PurgeExpired modify component RevisionLog",
+          "PurgeReadsOnly.shape: change PurgeReadsOnly modify fn RevisionLog.purgeOldRevisions"
+        ]
+      ]);
+      const blockOutputs = [fnFirstSource, fnFirstFormatted.formatted].map((text) =>
+        render(
+          checkShapeModules([
+            history!,
+            { module: parseModuleOrThrow(text, "purge.shape"), filePath: "purge.shape" }
+          ])
+        )
+      );
+      expect(blockOutputs[0]).toBe(blockOutputs[1]);
+      expectOrderedFragments(blockOutputs[0]!, [
+        "error: conflicting change",
+        "More than one change entry names component RevisionLog",
+        "None of these entries is applied."
+      ]);
 
       // Control: one entry alone is applied, and its HardDelete is caught.
       const single = checkShapeModules(forward.slice(0, 2));
@@ -363,6 +506,37 @@ describe("declaration integrity", () => {
       );
       requireNoDiagnostic(authored, "invalid_generated_declaration");
       requireNoDiagnostic(authored, "forbidden_path");
+
+      // The same file with an authored module name is still generated: the
+      // CI review jobs skip shape/generated/ast by path, so the checker does too.
+      const renamedRoot = await mkdtemp(join(tmpdir(), "shape-generated-authored-name-"));
+      try {
+        for (const path of paths) {
+          const text = await readFile(resolve(root, path), "utf8");
+          await mkdir(dirname(join(renamedRoot, path)), { recursive: true });
+          await writeFile(
+            join(renamedRoot, path),
+            text.replace("module shape.generated.ast.src.feed.recommender", "module feed_cleanup")
+          );
+        }
+        const renamed = await checkShapeFiles(
+          paths.map((path) => join(renamedRoot, path)),
+          { repoRoot: renamedRoot }
+        );
+        expect(
+          renamed.diagnostics.flatMap((diagnostic) =>
+            diagnostic.kind === "invalid_generated_declaration"
+              ? [[diagnostic.module, diagnostic.declaration]]
+              : []
+          )
+        ).toEqual([
+          ["feed_cleanup", "change GeneratedCleanup"],
+          ["feed_cleanup", "rule no_recommender_to_feed"]
+        ]);
+        expect(requireDiagnostic(renamed, "forbidden_path").rule).toBe("feed::no_feed_to_drafts");
+      } finally {
+        await rm(renamedRoot, { recursive: true, force: true });
+      }
     }
   );
 
@@ -380,6 +554,8 @@ describe("declaration integrity", () => {
       expect(paths.length).toBeGreaterThan(0);
       const result = await checkShapeFiles(paths, { repoRoot });
       requireNoDiagnostic(result, "invalid_generated_declaration");
+      // Loaded as authored, their effects unknown would be reported.
+      requireNoDiagnostic(result, "unknown_effects");
     }
   );
 });

@@ -258,7 +258,7 @@ A `rationale MergeLocal : LocalRationale<fn Editor.mergeAutosaves>` satisfies it
 
 ### When a guard fires
 
-A guard is a `guards` block inside a `rationale` or `memory`, and it protects that context's target. A `change` declaration groups `add`, `modify`, and `remove` entries against the Shape model; [Language Syntax](/shapelang/reference/language-syntax/) lists the entry forms. A guard fires from a `change` declaration: a `modify` or `remove` entry whose target is the guarded `fn`, `component`, `resource`, or `relation`. With a changed-file list, a guard on a function also fires when the function's `source` file changed; see [When the guarded code changes](#when-the-guarded-code-changes). A guard on any other target kind never fires.
+A guard is a `guards` block inside a `rationale` or `memory`, and it protects that context's target. A `change` declaration groups `add`, `modify`, and `remove` entries against the Shape model; [Language Syntax](/shapelang/reference/language-syntax/) lists the entry forms. A guard fires from a `change` declaration: a `modify` or `remove` entry whose target is the guarded `fn`, `component`, `resource`, or `relation`. A `modify component` or `remove component` entry also fires the guards of each function it rewrites or drops, but not of a function it restates unchanged. With a changed-file list, a guard on a function also fires when the function's `source` file changed; see [When the guarded code changes](#when-the-guarded-code-changes). A guard on any other target kind never fires.
 
 A `guards` block holds two kinds of action:
 
@@ -273,7 +273,7 @@ When a guard fires, the diagnostic quotes the guarding context on a `Decision` l
 
 Editing a declaration in place in the Shape model produces no change event, so an in-place edit never triggers `guarded shape changed`.
 
-The checker applies `change` declarations after all other declarations and checks the result. The checked Shape model then contains the changed declarations, not the originals, so every other rule, including the grant check, sees the modified function. Nothing in the checker marks a `change` as pending or done: every `change` declaration in the loaded files is applied and checked on every run.
+The checker applies `change` declarations after all other declarations and checks the result. The checked Shape model then contains the changed declarations, not the originals, so every other rule, including the grant check, sees the modified function. Nothing in the checker marks a `change` as pending or done: every `change` declaration in the loaded files is applied and checked on every run. An entry the checker cannot apply safely is reported and left out instead: two entries for one target fail with [`conflicting change`](/shapelang/reference/diagnostics/#error-conflicting-change), and an `add fn` for an existing function or a `remove` or `modify` of a prelude trait fails with [`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change).
 
 A `modify fn` entry restates the complete function summary. Traits or a description that the entry omits count as removed. Without a guard, a `modify fn` that omits `RefactorSensitive` also drops that trait's required-context obligation, and the check reports nothing.
 
@@ -281,7 +281,7 @@ A `remove` entry leaves every context on the removed target pointing at a declar
 
 ### A guarded change
 
-Here `MergeRefactorConstraint` guards `mergeAutosaves`, and `change RefactorMerge` modifies the function. The `modify fn` entry repeats `: RefactorSensitive` because a modify restates the whole function. Any `modify` counts as a change, even one that restates the function unchanged, as this one does:
+Here `MergeRefactorConstraint` guards `mergeAutosaves`, and `change RefactorMerge` modifies the function. The `modify fn` entry repeats `: RefactorSensitive` because a modify restates the whole function. Any `modify fn` counts as a change, even one that restates the function unchanged, as this one does. A function restated unchanged inside `modify component` does not:
 
 ```shape
 module editor

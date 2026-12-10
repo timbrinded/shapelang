@@ -73,28 +73,24 @@ function disallowedGeneratedDeclaration(declaration: Declaration): string | unde
   if (isAttestationDecl(declaration)) {
     return `attest ${declaration.kind}`;
   }
-  return `${declarationKeyword(declaration)} ${declaration.name}`;
+  return `${DECLARATION_KEYWORDS[declaration.$type]} ${declaration.name}`;
 }
 
-function declarationKeyword(declaration: Declaration): string {
-  switch (declaration.$type) {
-    case "BindingDecl":
-      return "binding";
-    case "ChangeDecl":
-      return "change";
-    case "MemoryDecl":
-      return "memory";
-    case "PolicyDecl":
-      return "policy";
-    case "RationaleDecl":
-      return "rationale";
-    case "ReevaluationDecl":
-      return "reevaluation";
-    case "RoleDecl":
-      return "role";
-    case "RuleDecl":
-      return "rule";
-    default:
-      return declaration.$type;
-  }
-}
+/** The keyword each declaration starts with, as a diagnostic names it. */
+const DECLARATION_KEYWORDS: Record<Declaration["$type"], string> = {
+  AttestationDecl: "attest",
+  BindingDecl: "binding",
+  CandidateEffectDecl: "effect candidate",
+  ChangeDecl: "change",
+  ComponentDecl: "component",
+  ImplementationDecl: "implementation",
+  MemoryDecl: "memory",
+  PolicyDecl: "policy",
+  RationaleDecl: "rationale",
+  ReevaluationDecl: "reevaluation",
+  RelationDecl: "relation",
+  ResourceDecl: "resource",
+  RoleDecl: "role",
+  RuleDecl: "rule",
+  TraitDecl: "trait"
+};

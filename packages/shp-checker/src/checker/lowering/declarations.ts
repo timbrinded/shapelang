@@ -71,7 +71,7 @@ import type {
   TermInfo,
   TraitContextRequirement
 } from "../model.ts";
-import { PRELUDE_TRAITS, type ContextKind } from "../../prelude.ts";
+import type { ContextKind } from "../../prelude.ts";
 import { isPreludeTrait, preludeTraitSeed } from "../prelude-seed.ts";
 import { declKey, formatTerm, functionKey, splitFunctionTarget, termKey } from "../display.ts";
 import { describeProvenance, provenance } from "../provenance.ts";
@@ -221,7 +221,7 @@ export function lowerTrait(trait: TraitDecl, context: LoweringContext, model: Mo
     typeParams,
     finalForbids: [
       ...finalForbids,
-      ...droppedPreludeForbids(trait, name, finalForbids, model, prov)
+      ...restoreDroppedPreludeForbids(trait, name, finalForbids, model, prov)
     ],
     contextRequirements,
     provenance: prov
@@ -233,14 +233,14 @@ export function lowerTrait(trait: TraitDecl, context: LoweringContext, model: Mo
  * it, so it must not drop any of the prelude's final forbids. Each dropped
  * forbid is reported and still returned, so the trait keeps it.
  */
-function droppedPreludeForbids(
+function restoreDroppedPreludeForbids(
   trait: TraitDecl,
   name: string,
   finalForbids: readonly FinalForbidPattern[],
   model: Model,
   prov: Provenance
 ): FinalForbidPattern[] {
-  const preludeTrait = PRELUDE_TRAITS.find((candidate) => candidate.name === trait.name);
+  const preludeTrait = preludeTraitSeed().get(trait.name);
   if (!preludeTrait) {
     return [];
   }
@@ -251,10 +251,8 @@ function droppedPreludeForbids(
         forbid.effect === effect &&
         (forbid.targetBinding === "generic" || forbid.targetBinding === "omitted")
     );
-  const dropped = preludeTraitSeed()
-    .get(preludeTrait.name)
-    ?.finalForbids.filter((forbid) => !restated(forbid.effect));
-  if (!dropped || dropped.length === 0) {
+  const dropped = preludeTrait.finalForbids.filter((forbid) => !restated(forbid.effect));
+  if (dropped.length === 0) {
     return [];
   }
   model.diagnostics.push({
@@ -394,8 +392,8 @@ export function lowerComponent(
           name: fnKey,
           filePath: context.filePath,
           causedBy: [
-            describeProvenance(existing.provenance),
-            describeProvenance(provenance(context.filePath, `fn ${fnKey}`))
+            `${describeProvenance(existing.provenance)} (kept)`,
+            describeProvenance(provenance(context.filePath, `fn ${fnKey} (not applied)`))
           ]
         });
         continue;

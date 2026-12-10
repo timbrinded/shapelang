@@ -223,7 +223,7 @@ component ShapeModelLowerer {
     }
   fn lowerChange : RefactorSensitive
     source ts("packages/shp-checker/src/checker/lowering/changes.ts#lowerChange")
-    description "Stages one change declaration and commits it only after every entry is staged. An entry that another entry also targets, an add fn for a function that already exists, and a remove or modify of a prelude trait are reported and not applied, and a change to a component also emits a target event for each function it alters or drops, so function guards fire."
+    description "Stages one change declaration and commits it only after every entry is staged. An entry that another entry also targets, counting a component entry as an entry for each of its functions, an add fn for a function that already exists, and a remove or modify of a prelude trait are reported and not applied, and a change to a component also emits a target event for each function it alters or drops, so function guards fire."
     effects complete {
       Append<ChangeEventSet>
         evidence ts("packages/shp-checker/src/checker/change-planning.ts")
@@ -232,6 +232,8 @@ component ShapeModelLowerer {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/lowering/changes.ts")
       Read<ParsedModule>
+        evidence ts("packages/shp-checker/src/checker/lowering/changes.ts")
+      Read<PreludeMetadata>
         evidence ts("packages/shp-checker/src/checker/lowering/changes.ts")
       Update<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/lowering/changes.ts")
@@ -279,7 +281,7 @@ component ShapeModelLowerer {
     }
   fn lowerShapeModules : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/lowerer.ts#lowerShapeModules")
-    description "Indexes every module, lowers ordinary declarations, then applies change declarations after rejecting entries that share a target. A generated AST module may only declare resources, components, relations, candidate effects, implementations without on_change, and member-less traits that do not take a prelude name; any other declaration is reported and dropped before indexing."
+    description "Indexes every module, lowers ordinary declarations, then applies change declarations after rejecting entries that share a target. A module in a file under shape/generated/ast, whatever its module name, may only declare resources, components, relations, candidate effects, implementations without on_change, and member-less traits that do not take a prelude name; any other declaration is reported and dropped before indexing."
     effects complete {
       Append<FactSet>
         evidence ts("packages/shp-checker/src/checker/lowerer.ts")
@@ -1060,7 +1062,7 @@ reevaluation BindingsIgnoreAttestationOnlyShapeChanges {
 reevaluation ChangeEntriesStagedPerTargetChecked {
   satisfies memory AtomicChangePlanning
   outcome Confirmed
-  summary "Each change is still staged on its own snapshot and committed only after every entry is staged. Entries that share a target with another entry are now reported as conflicting change and left out of every plan, so the result no longer depends on file or entry order; an add fn for an existing function and a remove or modify of a prelude trait are rejected like other invalid entries; and a modify or remove of a component adds a before and after transition for each function it alters or drops, so the function's own guards see the change."
+  summary "Each change is still staged on its own snapshot and committed only after every entry is staged. Entries that share a target with another entry, where a component entry shares a target with every fn entry on that component, are now reported as conflicting change and left out of every plan, so the result no longer depends on file or entry order; an add fn for an existing function and a remove or modify of a prelude trait are rejected like other invalid entries; and a modify or remove of a component adds a before and after transition for each function it alters or drops, so the function's own guards see the change; a function restated with the same claims, in any effect order, adds none."
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/declaration-integrity.test.ts")
@@ -1139,7 +1141,7 @@ reevaluation DecisionTextInDiagnosticsChecked {
 reevaluation DeclarationIntegrityDiagnosticsChecked {
   satisfies memory DiagnosticContract
   outcome Confirmed
-  summary "Four new errors, weakened prelude trait, invalid change, conflicting change, and invalid generated declaration, and duplicate declaration for fn each name the declaration and what is not applied, say how to fix it, and list the declarations involved under caused by in codepoint order, so output stays deterministic and reviewer-readable. None of them is counted in the closing decision line, because none quotes a recorded decision."
+  summary "Four new errors, weakened prelude trait, invalid change, conflicting change, and invalid generated declaration, and duplicate declaration for fn each name the declaration and say what is not applied; all but duplicate fn and the prelude form of invalid change also say how to fix it, and duplicate fn marks which copy is kept. Conflicting change sorts its caused by lines in codepoint order; the others list one declaration or the two copies in file order, and every diagnostic is sorted with the rest, so output stays deterministic. None of them is counted in the closing decision line, because none quotes a recorded decision."
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence md("docs-site/src/content/docs/reference/diagnostics.md")
@@ -1229,6 +1231,16 @@ reevaluation FreshnessUnchangedByGuardedSources {
   evidence test("packages/shp-checker/src/checker.memory-freshness.test.ts")
 }
 
+reevaluation FullCheckOriginFromPathRechecked {
+  satisfies memory CheckPipelineOrder
+  outcome Confirmed
+  summary "checkShapeModulesFromSource now passes only the file path when it decides each module's origin, because a file under shape/generated/ast is generated whatever its module name. checkShapeModules still lowers the complete model, including the generated declaration filter, before semantic rules and the coverage and binding checks run."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/declaration-integrity.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts")
+}
+
 reevaluation GeneratedDeclarationsFilteredBeforeLowering {
   satisfies memory LoweringBeforeRules
   outcome Confirmed
@@ -1299,10 +1311,20 @@ reevaluation InspectionDecisionArraysChecked {
   evidence ts("packages/shp-checker/src/checker/inspection.ts")
 }
 
+reevaluation InspectionOriginFromPathChecked {
+  satisfies memory InspectionSchemaContract
+  outcome Confirmed
+  summary "inspectShapeModules still reports authored or generated_ast origin for each file, now decided by the path alone: a file under shape/generated/ast is generated_ast whatever its module name, matching what the checker filters and what the CI review jobs skip. The schema version, module-qualified identities, codepoint ordering, and file normalization are unchanged, and no field reads the clock."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/checker/inspection.test.ts")
+  evidence ts("packages/shp-checker/src/checker/inspection.ts")
+}
+
 reevaluation LooseningCommentNamesPreludeChecks {
   satisfies memory RuleLayerSplit
   outcome Confirmed
-  summary "loosening.ts changes only the comment above checkRuleLoosening, which now says that a shadowed prelude trait and a change entry on a prelude trait are rejected during lowering. Which declarations form the rule layer, and what is restored from the base, is unchanged."
+  summary "loosening.ts changes only the comment above checkRuleLoosening. It now says that added declarations are not restored even though an added change entry, or a trait that shadows a prelude shape trait, can loosen the model unseen, and that lowering protects only the prelude final forbids. Which declarations form the rule layer, and what is restored from the base, is unchanged."
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/declaration-integrity.test.ts")
@@ -1394,5 +1416,15 @@ reevaluation SharedPipelineUnchangedByBaseQuotes {
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/decision-text.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts")
+}
+
+reevaluation SharedPipelineUnchangedByOriginPath {
+  satisfies memory SharedCheckPipelineOrder
+  outcome Confirmed
+  summary "api.ts changes only the origin argument computed before lowering; checkLoweredShapeModel is untouched and still keeps model diagnostics, semantic rules, binding checks, canonical diagnostic sorting, and optional fact output in that order."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/declaration-integrity.test.ts")
   evidence ts("packages/shp-checker/src/checker/api.ts")
 }

@@ -1,5 +1,5 @@
 module feed
 
-change tidy_traits {
+change TidyTraits {
   remove trait AppendOnly
 }

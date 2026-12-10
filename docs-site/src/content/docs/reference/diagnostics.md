@@ -222,8 +222,8 @@ error: duplicate fn
 fn RevisionLog.purgeOldRevisions is declared more than once.
 
 caused by:
-  - history.shape: fn RevisionLog.purgeOldRevisions
-  - history.shape: fn RevisionLog.purgeOldRevisions
+  - history.shape: fn RevisionLog.purgeOldRevisions (kept)
+  - history.shape: fn RevisionLog.purgeOldRevisions (not applied)
 ```
 
 Equal names in different modules are not duplicates, and a trait with a prelude trait's name shadows the prelude trait instead (see [`weakened prelude trait`](#error-weakened-prelude-trait)). Duplicate `implementation`, `rule`, and `attest` declarations are not reported.
@@ -276,16 +276,16 @@ error: conflicting change
 
 More than one change entry names fn RevisionLog.purgeOldRevisions, so the result would depend on file and entry order.
 None of these entries is applied.
-Fold the earlier change into the declaration, and keep one entry per target.
+Keep one entry per target: merge the entries into one, or fold an older change into the declaration.
 
 caused by:
   - a.shape: change PurgeExpired modify fn RevisionLog.purgeOldRevisions
   - b.shape: change PurgeReadsOnly modify fn RevisionLog.purgeOldRevisions
 ```
 
-**Cause.** Two or more `change` entries, in one block or in different blocks and files, add, modify, or remove the same target: a function, or a resource, trait, component, relation, implementation, binding, or rule. Applied in turn, the last one would win, so renaming a file or running `shp fmt`, which sorts entries, could change the result. None of the entries is applied, and the target keeps its declared form. `attest` entries never conflict. The `caused by` lines are sorted, so the output does not depend on the order of the files.
+**Cause.** Two or more `change` entries, in one block or in different blocks and files, add, modify, or remove the same target: a function, or a resource, trait, component, relation, implementation, binding, or rule. A component entry rewrites every function of the component, so it also conflicts with an `add fn`, `modify fn`, or `remove fn` entry on one of those functions; the error then names the component. Applied in turn, the last one would win, so renaming a file or running `shp fmt`, which sorts entries, could change the result. None of the entries is applied, and the target keeps its declared form. `attest` entries never conflict. The `caused by` lines are sorted, so the output does not depend on the order of the files.
 
-**Fix.** Fold the earlier change into the declaration itself, then keep a single entry for the target, or none.
+**Fix.** Keep one entry per target. Merge the entries into one, such as a single `modify fn` in place of `remove fn` and `add fn`, or fold an older change into the declaration itself.
 
 ## Effects and grants
 
@@ -308,7 +308,7 @@ Kind `weakened_prelude_trait` · emitted by `check`
 ```text
 error: weakened prelude trait
 
-trait history::AppendOnly takes the name of the prelude trait AppendOnly but leaves out its final forbids HardDelete<T>, Truncate<T>, DropStorage<T>.
+trait AppendOnly takes the name of the prelude trait AppendOnly but leaves out its final forbids HardDelete<T>, Truncate<T>, DropStorage<T>.
 A trait with a prelude name may add final forbids but never drop one, so the left-out forbids still apply.
 Rename the trait, or restate the forbids.
 
@@ -604,7 +604,7 @@ caused by:
   - shape/generated/ast/src/feed/recommender.shape: change GeneratedCleanup
 ```
 
-**Cause.** A generated AST module, one whose name starts with `shape.generated.ast` in a file under `shape/generated/ast/`, declares something the generator never writes. Such a module may declare resources, components, relations, effect candidates, implementations without `on_change`, and traits with no members whose name is not a prelude trait's. Any `change`, `rule`, `memory`, `rationale`, `binding`, `attest`, `reevaluation`, `role`, or `policy`, a trait with members, a trait named after a prelude trait, or an implementation with `on_change` is reported and left out of the model. Reviewers and the CI review jobs skip generated files as machine output, so a decision or an edit to one there would change the verdict without being read.
+**Cause.** A module in a file under `shape/generated/ast/` declares something the generator never writes. Every file there counts as generated, whatever its `module` line says, because reviewers and the CI review jobs skip that directory by path. Such a module may declare resources, components, relations, effect candidates, implementations without `on_change`, and traits with no members whose name is not a prelude trait's. Any `change`, `rule`, `memory`, `rationale`, `binding`, `attest`, `reevaluation`, `role`, or `policy`, a trait with members, a trait named after a prelude trait, or an implementation with `on_change` is reported and left out of the model. A decision or an edit to one there would otherwise change the verdict without being read.
 
 **Fix.** Move the declaration to an authored `.shape` file, where review reads it, or delete the file and regenerate the drafts with `shp ast source --out-dir`.
 
@@ -631,7 +631,7 @@ caused by:
 
 **Cause.** A changed path that does not end in `.shape` matches a `paths` glob of an `implementation` with `on_change require shape_update`, and nothing current covers it. `Matched path:` is the first matching glob. The path counts as covered only when either exists:
 
-- a function `source`, or an effect `evidence`, naming exactly that path, ignoring any `#anchor` and `:line` or `:line-line` suffix, in a `.shape` file that is itself in the changed-file list and whose module is not generated AST; or
+- a function `source`, or an effect `evidence`, naming exactly that path, ignoring any `#anchor` and `:line` or `:line-line` suffix, in a `.shape` file that is itself in the changed-file list and not under `shape/generated/ast/`; or
 - a current `attest no_shape_change` whose `source` names exactly that path and whose `reason` is not empty. With a base model (`--base-ref` or `--base-model`), current means its kind, path, and reason are new relative to the base; without one, it means its `.shape` file is in the changed-file list.
 
 **Fix.** Update the claim for that path in a `.shape` file included in the change, or, when the architecture did not change, add a narrow `attest no_shape_change` for it written for this change.

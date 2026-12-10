@@ -239,7 +239,7 @@ function formatWeakenedPreludeTraitDiagnostic(
   return [
     "error: weakened prelude trait",
     "",
-    `trait ${diagnostic.trait} takes the name of the prelude trait ${diagnostic.preludeTrait} but leaves out its final forbids ${diagnostic.missing.join(", ")}.`,
+    `trait ${displaySymbol(diagnostic.trait)} takes the name of the prelude trait ${diagnostic.preludeTrait} but leaves out its final forbids ${diagnostic.missing.join(", ")}.`,
     "A trait with a prelude name may add final forbids but never drop one, so the left-out forbids still apply.",
     "Rename the trait, or restate the forbids.",
     formatCausedBy(diagnostic.causedBy)
@@ -265,7 +265,7 @@ function formatConflictingChangeDiagnostic(
     "",
     `More than one change entry names ${diagnostic.targetKind} ${displaySymbol(diagnostic.target)}, so the result would depend on file and entry order.`,
     "None of these entries is applied.",
-    "Fold the earlier change into the declaration, and keep one entry per target.",
+    "Keep one entry per target: merge the entries into one, or fold an older change into the declaration.",
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }

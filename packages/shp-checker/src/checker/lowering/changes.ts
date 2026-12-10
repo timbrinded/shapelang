@@ -103,38 +103,46 @@ export function planChange(
 }
 
 /**
- * Finds the change entries, across every change declaration, that name the
+ * Finds the change entries, across every change declaration, that change the
  * same target as another entry, and reports each such target once as
  * conflicting_change. Applying them in turn would make the model depend on
  * file and entry order, which `shp fmt` and a file rename can both change.
- * Attestation entries add to a list rather than replace a target, so they
- * never conflict.
+ * A component entry rewrites every function of its component, so an fn entry
+ * on one of those functions joins the component's group. Attestation entries
+ * add to a list rather than replace a target, so they never conflict.
  */
 export function findConflictingChangeEntries(
   changes: readonly { change: ChangeDecl; context: LoweringContext }[],
   model: Model
 ): Set<ChangeEntry> {
+  const targeted = changes.flatMap(({ change, context }) =>
+    change.entries.flatMap((entry) => {
+      const target = changeEntryTarget(entry, context, model);
+      return target ? [{ change, context, entry, target }] : [];
+    })
+  );
+  const componentTargets = new Set(
+    targeted.filter(({ target }) => target.kind === "component").map(({ target }) => target.name)
+  );
   const byTarget = new Map<
     string,
     { kind: string; name: string; entries: { entry: ChangeEntry; label: Provenance }[] }
   >();
-  for (const { change, context } of changes) {
-    for (const entry of change.entries) {
-      const target = changeEntryTarget(entry, context, model);
-      if (!target) {
-        continue;
-      }
-      const key = `${target.kind} ${target.name}`;
-      const group = byTarget.get(key) ?? { ...target, entries: [] };
-      group.entries.push({
-        entry,
-        label: provenance(
-          context.filePath,
-          `change ${change.name} ${changeEntryVerb(entry)} ${target.kind} ${target.name}`
-        )
-      });
-      byTarget.set(key, group);
-    }
+  for (const { change, context, entry, target } of targeted) {
+    const groupTarget =
+      target.component !== undefined && componentTargets.has(target.component)
+        ? { kind: "component", name: target.component }
+        : { kind: target.kind, name: target.name };
+    const key = `${groupTarget.kind} ${groupTarget.name}`;
+    const group = byTarget.get(key) ?? { ...groupTarget, entries: [] };
+    group.entries.push({
+      entry,
+      label: provenance(
+        context.filePath,
+        `change ${change.name} ${changeEntryVerb(entry)} ${target.kind} ${target.name}`
+      )
+    });
+    byTarget.set(key, group);
   }
   const conflicting = new Set<ChangeEntry>();
   for (const group of byTarget.values()) {
@@ -158,12 +166,15 @@ export function findConflictingChangeEntries(
   return conflicting;
 }
 
-/** The target an entry replaces or removes, resolved the way applying it resolves it. */
+/**
+ * The target an entry replaces or removes, resolved the way applying it
+ * resolves it. An fn entry also names the component that holds the function.
+ */
 function changeEntryTarget(
   entry: ChangeEntry,
   context: LoweringContext,
   model: Model
-): { kind: string; name: string } | undefined {
+): { kind: string; name: string; component?: string } | undefined {
   if (
     isAddFunctionChange(entry) ||
     isModifyFunctionChange(entry) ||
@@ -174,7 +185,7 @@ function changeEntryTarget(
       return undefined;
     }
     const component = resolveDeclReference(componentName, "component", context, model).name;
-    return { kind: "fn", name: functionKey(component, functionName) };
+    return { kind: "fn", name: functionKey(component, functionName), component };
   }
   if (isRemoveDeclarationChange(entry)) {
     return {
@@ -346,16 +357,26 @@ function transitionsAfter(
 /**
  * A function's claims without where they were written, so the same function
  * restated in a change entry compares equal to the declaration it replaces.
+ * Effect entries are compared as a set, so listing them in another order is
+ * not a change.
  */
 function functionContentKey(fn: FunctionInfo): string {
-  return JSON.stringify(fn, (key, value: unknown) => {
+  const effects =
+    fn.effects.kind === "complete"
+      ? fn.effects.entries.map(claimContentKey).sort(compareCodepointStrings)
+      : fn.effects.kind;
+  return claimContentKey({ ...fn, effects });
+}
+
+function claimContentKey(value: unknown): string {
+  return JSON.stringify(value, (key, each: unknown) => {
     if (key === "provenance") {
       return undefined;
     }
-    if (value instanceof Map) {
-      return [...value.keys()].sort(compareCodepointStrings);
+    if (each instanceof Map) {
+      return [...each.keys()].sort(compareCodepointStrings);
     }
-    return value;
+    return each;
   });
 }
 

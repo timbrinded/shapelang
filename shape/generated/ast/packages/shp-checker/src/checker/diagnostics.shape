@@ -33,7 +33,7 @@ resource DiagnosticsModuleFormatCausedByAstAnchor : GeneratedAstAnchor {
 
 resource DiagnosticsModuleFormatConflictingChangeDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatConflictingChangeDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:2cf34b23fbd1b274cee4ba6f9009fc7cc380c2df00f3670592a1123b47450a49")
+  fingerprint ast.semantic_subtree_v1("sha256:5c70e7f2af950f06078e77be1829f3cf8b13ddde05442234368b18a05dd4a1e4")
 }
 
 resource DiagnosticsModuleFormatContextTargetMismatchDiagnosticAstAnchor : GeneratedAstAnchor {
@@ -228,7 +228,7 @@ resource DiagnosticsModuleFormatUnsafeEffectsDiagnosticAstAnchor : GeneratedAstA
 
 resource DiagnosticsModuleFormatWeakenedPreludeTraitDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatWeakenedPreludeTraitDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:10d17c53d0f8aa09b16894ee6ca2bba3327b310b152912ceeadec0e943886779")
+  fingerprint ast.semantic_subtree_v1("sha256:a12503f25cb7d83242448837fda66488df512cec25f7b16743e84c792c1a41a5")
 }
 
 resource DiagnosticsModuleGuardedShapeChangeSummaryAstAnchor : GeneratedAstAnchor {
@@ -429,7 +429,7 @@ relation DiagnosticsModuleFormatConflictingChangeDiagnosticGeneratedFromDiagnost
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatConflictingChangeDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatConflictingChangeDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatConflictingChangeDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:2cf34b23fbd1b274cee4ba6f9009fc7cc380c2df00f3670592a1123b47450a49")
+  expects DiagnosticsModuleFormatConflictingChangeDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5c70e7f2af950f06078e77be1829f3cf8b13ddde05442234368b18a05dd4a1e4")
   summary "fn DiagnosticsModule.formatConflictingChangeDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatConflictingChangeDiagnostic."
 }
 
@@ -741,7 +741,7 @@ relation DiagnosticsModuleFormatWeakenedPreludeTraitDiagnosticGeneratedFromDiagn
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatWeakenedPreludeTraitDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatWeakenedPreludeTraitDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatWeakenedPreludeTraitDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:10d17c53d0f8aa09b16894ee6ca2bba3327b310b152912ceeadec0e943886779")
+  expects DiagnosticsModuleFormatWeakenedPreludeTraitDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a12503f25cb7d83242448837fda66488df512cec25f7b16743e84c792c1a41a5")
   summary "fn DiagnosticsModule.formatWeakenedPreludeTraitDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatWeakenedPreludeTraitDiagnostic."
 }
 

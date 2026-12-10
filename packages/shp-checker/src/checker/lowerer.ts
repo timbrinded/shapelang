@@ -89,7 +89,7 @@ export function lowerShapeModules(modules: ShapeModule[] | CheckModuleInput[]): 
     }
     const declarations = applicableDeclarations(input.module.declarations, context, model);
     lowered.push({ context, declarations });
-    indexModuleDeclarations({ ...input.module, declarations }, context, model);
+    indexModuleDeclarations(declarations, context, model);
   }
 
   for (const { context, declarations } of lowered) {
