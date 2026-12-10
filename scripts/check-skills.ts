@@ -297,45 +297,100 @@ function commandHelpRoute(command: string): { route: string[]; flags: string[] }
   return { route, flags: flags.filter((flag) => flag !== "--help") };
 }
 
+/**
+ * The `bun shp` commands written as inline code in a prompt, with line breaks
+ * inside a code span folded into spaces.
+ */
+export function inlineShapeCommands(contents: string): string[] {
+  return [...contents.matchAll(/`(bun shp(?:\s[^`]*)?)`/g)].map((match) =>
+    (match[1] ?? "").replace(/\s+/g, " ").trim()
+  );
+}
+
+/**
+ * Checks that each command's route exists in the current CLI and that its help
+ * lists every flag the command uses. Help text is cached per route.
+ */
+export function validateShapeCommands(
+  repositoryRoot: string,
+  displayPath: string,
+  commands: string[],
+  failures: string[],
+  helpCache: Map<string, string> = new Map()
+): void {
+  for (const command of commands) {
+    const parsed = commandHelpRoute(command);
+    if (!parsed) {
+      continue;
+    }
+    const routeKey = parsed.route.join(" ");
+    let help = helpCache.get(routeKey);
+    if (help === undefined) {
+      const result = spawnSync("bun", ["shp", ...parsed.route, "--help"], {
+        cwd: repositoryRoot,
+        encoding: "utf8"
+      });
+      if (result.status !== 0) {
+        failures.push(
+          `${displayPath}: current CLI rejects route from \`${command}\`: ${result.stderr.trim()}`
+        );
+        continue;
+      }
+      help = `${result.stdout}\n${result.stderr}`;
+      helpCache.set(routeKey, help);
+    }
+    for (const flag of parsed.flags) {
+      if (!help.includes(flag)) {
+        failures.push(
+          `${displayPath}: current CLI help for \`${routeKey}\` does not contain ${flag}`
+        );
+      }
+    }
+  }
+}
+
 function validateCurrentCliExamples(
   repositoryRoot: string,
   skillRoot: string,
-  failures: string[]
+  failures: string[],
+  helpCache: Map<string, string>
 ): void {
-  const helpCache = new Map<string, string>();
   const markdownFiles = filesRecursively(skillRoot).filter((path) => extname(path) === ".md");
-
   for (const markdownFile of markdownFiles) {
     const contents = readFileSync(markdownFile, "utf8");
-    for (const command of shellCommandExamples(contents)) {
-      const parsed = commandHelpRoute(command);
-      if (!parsed) {
-        continue;
-      }
-      const routeKey = parsed.route.join(" ");
-      let help = helpCache.get(routeKey);
-      if (help === undefined) {
-        const result = spawnSync("bun", ["shp", ...parsed.route, "--help"], {
-          cwd: repositoryRoot,
-          encoding: "utf8"
-        });
-        if (result.status !== 0) {
-          failures.push(
-            `${relative(repositoryRoot, markdownFile)}: current CLI rejects route from \`${command}\`: ${result.stderr.trim()}`
-          );
-          continue;
-        }
-        help = `${result.stdout}\n${result.stderr}`;
-        helpCache.set(routeKey, help);
-      }
-      for (const flag of parsed.flags) {
-        if (!help.includes(flag)) {
-          failures.push(
-            `${relative(repositoryRoot, markdownFile)}: current CLI help for \`${routeKey}\` does not contain ${flag}`
-          );
-        }
-      }
-    }
+    validateShapeCommands(
+      repositoryRoot,
+      relative(repositoryRoot, markdownFile),
+      shellCommandExamples(contents),
+      failures,
+      helpCache
+    );
+  }
+}
+
+/** The CI prompts run `bun shp` too, so their commands must match the current CLI. */
+function validatePromptCommands(
+  repositoryRoot: string,
+  failures: string[],
+  helpCache: Map<string, string>
+): void {
+  const promptRoot = join(repositoryRoot, ".github/prompts");
+  if (!existsSync(promptRoot)) {
+    return;
+  }
+  const prompts = readdirSync(promptRoot)
+    .filter((name) => extname(name) === ".md")
+    .sort();
+  for (const name of prompts) {
+    const path = join(promptRoot, name);
+    const contents = readFileSync(path, "utf8");
+    validateShapeCommands(
+      repositoryRoot,
+      relative(repositoryRoot, path),
+      [...shellCommandExamples(contents), ...inlineShapeCommands(contents)],
+      failures,
+      helpCache
+    );
   }
 }
 
@@ -638,7 +693,9 @@ export function validateSkillPackage(repositoryRoot: string): string[] {
 
   validateRoutingCases(repositoryRoot, skillsRoot, failures);
   validateBehaviorCases(repositoryRoot, failures);
-  validateCurrentCliExamples(repositoryRoot, skillsRoot, failures);
+  const helpCache = new Map<string, string>();
+  validateCurrentCliExamples(repositoryRoot, skillsRoot, failures, helpCache);
+  validatePromptCommands(repositoryRoot, failures, helpCache);
 
   return failures;
 }

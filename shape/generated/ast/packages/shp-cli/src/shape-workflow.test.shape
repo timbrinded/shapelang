@@ -18,7 +18,7 @@ resource ShapeWorkflowTestModuleLooseningLogAstAnchor : GeneratedAstAnchor {
 
 resource ShapeWorkflowTestModuleReviewFindingAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/shape-workflow.test.ts#reviewFinding")
-  fingerprint ast.semantic_subtree_v1("sha256:3f58110cabe58ab99ebd3d731a5abaa6c81fbadbdf96e756f9203642586b6e1f")
+  fingerprint ast.semantic_subtree_v1("sha256:159f747106fa1d8a3924c37439e4d1ca05c0016d77fc13f40e7392b295833577")
 }
 
 resource ShapeWorkflowTestModuleRunLooseningRationaleAstAnchor : GeneratedAstAnchor {
@@ -48,7 +48,7 @@ resource ShapeWorkflowTestModuleRunSkillGateWithExecutionLogAstAnchor : Generate
 
 resource ShapeWorkflowTestModuleSkillsReleaseResultAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/shape-workflow.test.ts#skillsReleaseResult")
-  fingerprint ast.semantic_subtree_v1("sha256:e5a649e01ded00ea7c29d82a71a7ffa9ef39b06a751500b1feb6bc4ee48b9040")
+  fingerprint ast.semantic_subtree_v1("sha256:9207ccd29a8fbf7867d2570e80d5c51786691e022694dd3d591032739f55ac5d")
 }
 
 component ShapeWorkflowTestModule : GeneratedCandidate {
@@ -101,7 +101,7 @@ relation ShapeWorkflowTestModuleReviewFindingGeneratedFromShapeWorkflowTestModul
   kind generated_from
   connects ShapeWorkflowTestModule -> ShapeWorkflowTestModuleReviewFindingAstAnchor
   roles { ShapeWorkflowTestModule as generated, ShapeWorkflowTestModuleReviewFindingAstAnchor as syntax }
-  expects ShapeWorkflowTestModuleReviewFindingAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3f58110cabe58ab99ebd3d731a5abaa6c81fbadbdf96e756f9203642586b6e1f")
+  expects ShapeWorkflowTestModuleReviewFindingAstAnchor fingerprint ast.semantic_subtree_v1("sha256:159f747106fa1d8a3924c37439e4d1ca05c0016d77fc13f40e7392b295833577")
   summary "fn ShapeWorkflowTestModule.reviewFinding generated from typescript function_declaration at packages/shp-cli/src/shape-workflow.test.ts#reviewFinding."
 }
 
@@ -149,7 +149,7 @@ relation ShapeWorkflowTestModuleSkillsReleaseResultGeneratedFromShapeWorkflowTes
   kind generated_from
   connects ShapeWorkflowTestModule -> ShapeWorkflowTestModuleSkillsReleaseResultAstAnchor
   roles { ShapeWorkflowTestModule as generated, ShapeWorkflowTestModuleSkillsReleaseResultAstAnchor as syntax }
-  expects ShapeWorkflowTestModuleSkillsReleaseResultAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e5a649e01ded00ea7c29d82a71a7ffa9ef39b06a751500b1feb6bc4ee48b9040")
+  expects ShapeWorkflowTestModuleSkillsReleaseResultAstAnchor fingerprint ast.semantic_subtree_v1("sha256:9207ccd29a8fbf7867d2570e80d5c51786691e022694dd3d591032739f55ac5d")
   summary "fn ShapeWorkflowTestModule.skillsReleaseResult generated from typescript function_declaration at packages/shp-cli/src/shape-workflow.test.ts#skillsReleaseResult."
 }
 

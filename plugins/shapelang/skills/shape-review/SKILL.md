@@ -23,6 +23,15 @@ Review changed code first, then use authored Shape to find concrete bugs that a 
 
 Resolve the repository's Shape command once, verify it with `--version`, and reuse it consistently.
 
+## Decision Authority
+
+- A recorded decision (a rule, trait, memory, or rationale) outranks the code. When they disagree, change the code or ask the decision's owner.
+- A diagnostic with a `Decision` line, or followed by `These errors come from recorded decisions.`, is cleared by changing the code or by the owner's answer, never by editing the model.
+- A reevaluation must say how the change keeps the memory's summary. If the change drops what the summary says, stop and ask the owner named in `Required:`.
+- Never edit, remove, or reword a rule, trait, effect list, memory, rationale, guard, or attestation to make a check pass.
+
+A changed line that breaks a recorded decision is a finding even when the model was edited to match; its fix is a code change or a question to the owner, never a model edit.
+
 ## Evidence Ledger
 
 ```text

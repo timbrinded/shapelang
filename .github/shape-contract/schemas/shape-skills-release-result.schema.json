@@ -51,6 +51,7 @@
                     "current-cli",
                     "stable-refs",
                     "drift-review",
+                    "decision-authority",
                     "baseline-separation",
                     "unknown-plan",
                     "decision-contract",
@@ -94,6 +95,7 @@
                   "enum": [
                     "lang-draft-strict",
                     "lang-final-forbid",
+                    "lang-decision-authority",
                     "preflight-guarded-unknown",
                     "preflight-invalid-baseline",
                     "preflight-complete-route",

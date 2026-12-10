@@ -1,6 +1,6 @@
 # Current CLI Authoring
 
-Use these `shp 0.7` patterns when building an authored whole-repository model. Prefer the repository's checked authored files when local conventions differ.
+Use these patterns when building an authored whole-repository model. Prefer the repository's checked authored files when local conventions differ.
 
 ## Claim Mapping
 

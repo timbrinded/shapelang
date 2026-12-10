@@ -332,7 +332,7 @@ component CiPipeline {
     }
   fn runShapeContractReview
     source mjs(".github/scripts/run-claude-skill.mjs#buildReviewPrompt")
-    description "Source-to-model drift review: the review skill of the unified Claude skill runner; the model call is delegated to anthropics/claude-code-action with a draft-07-compatible structured-output schema, and any finding or drift status fails the job."
+    description "Source-to-model drift review: the review skill of the unified Claude skill runner; the prompt checks changed code against recorded decisions and classes each finding as decision_violation or stale_description; the model call is delegated to anthropics/claude-code-action with a draft-07-compatible structured-output schema, and any finding or drift status fails the job."
     effects complete {
       Read<ChangedFileList>
         evidence yaml(".github/workflows/shape.yml")
@@ -355,7 +355,7 @@ component CiPipeline {
     }
   fn runShapeGuardReview
     source mjs(".github/scripts/run-claude-skill.mjs#buildGuardPrompt")
-    description "Advisory loosening review of authored .shape diffs driven by the shape-contract-guard skill; a git-diff prefilter skips the model call when no authored .shape changed, the prompt quotes the visible Rule loosening section of the pull request body as decision evidence, the model call is delegated to anthropics/claude-code-action with structured output, and only high-impact suspicious findings fail the job."
+    description "Advisory loosening review of authored .shape diffs driven by the shape-contract-guard skill; a git-diff prefilter skips the model call when no authored .shape changed, the prompt runs check --check-loosening against the scope base and quotes the visible Rule loosening section of the pull request body as decision evidence, the model call is delegated to anthropics/claude-code-action with structured output, and only high-impact suspicious findings fail the job."
     effects complete {
       Read<ChangedFileList>
         evidence yaml(".github/workflows/shape.yml")
@@ -449,10 +449,14 @@ component CiPipeline {
     }
   fn validateShippedSkills
     source ts("scripts/check-skills.ts#validateSkillPackage")
-    description "Deterministically validates the six-skill set, routing metadata and cases, referenced resources, output contracts, executable and parseable scripts, assembled visualiser sources, and current CLI examples."
+    description "Deterministically validates the six-skill set, routing metadata and cases, referenced resources, output contracts, executable and parseable scripts, assembled visualiser sources, and the bun shp commands in skill examples and CI prompts against current CLI help."
     effects complete {
+      Read<ClaudeReviewPrompt>
+        evidence ts("scripts/check-skills.ts#validatePromptCommands")
       Read<CommandLineInterface>
         evidence ts("scripts/check-skills.ts#validateCurrentCliExamples")
+      Read<CommandLineInterface>
+        evidence ts("scripts/check-skills.ts#validateShapeCommands")
       Read<ShapeAgentSkill>
         evidence md("plugins/shapelang/skills/shape-lang/SKILL.md")
       Read<ShapeAgentSkill>

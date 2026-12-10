@@ -16,6 +16,11 @@ resource CheckSkillsModuleFilesRecursivelyAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:50422e6a906bd0c742f4a8d9543262c9f8937d4b42a34374630776626d5cefc9")
 }
 
+resource CheckSkillsModuleInlineShapeCommandsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/check-skills.ts#inlineShapeCommands")
+  fingerprint ast.semantic_subtree_v1("sha256:aff47c53e1c83ae0f9a284b5d6217ad78a4af3ebef8e7122d83701c45dad6ac3")
+}
+
 resource CheckSkillsModuleParseFrontmatterAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("scripts/check-skills.ts#parseFrontmatter")
   fingerprint ast.semantic_subtree_v1("sha256:0b65342d39b4671d3d6529594c182e8834d9fdd0f89302dfde2270447bfcc648")
@@ -38,7 +43,12 @@ resource CheckSkillsModuleValidateBundledResourcesAstAnchor : GeneratedAstAnchor
 
 resource CheckSkillsModuleValidateCurrentCliExamplesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("scripts/check-skills.ts#validateCurrentCliExamples")
-  fingerprint ast.semantic_subtree_v1("sha256:9fe195c51e85d4215667bd3cc6765bd509e1f879b3434ec4a7d5d255b950e0f6")
+  fingerprint ast.semantic_subtree_v1("sha256:8a7fe9bc284bfff170f8dd095bec01fa3ee687fc22d7262221a0e4a23db842d0")
+}
+
+resource CheckSkillsModuleValidatePromptCommandsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/check-skills.ts#validatePromptCommands")
+  fingerprint ast.semantic_subtree_v1("sha256:076fb8ce7ad44a002042824e6cd62cced4351ff433eaa2eaece99f872c097a04")
 }
 
 resource CheckSkillsModuleValidateReferencedResourcesAstAnchor : GeneratedAstAnchor {
@@ -51,9 +61,14 @@ resource CheckSkillsModuleValidateRoutingCasesAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:c1592a42ee5b4b89fdb91091259ca74b9fb7ea4b86b479e52460e1ca1a436450")
 }
 
+resource CheckSkillsModuleValidateShapeCommandsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/check-skills.ts#validateShapeCommands")
+  fingerprint ast.semantic_subtree_v1("sha256:21155aac032fb6bd8e36df48aedd69fa711ef8c60bb241c53f89837087c65f74")
+}
+
 resource CheckSkillsModuleValidateSkillPackageAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("scripts/check-skills.ts#validateSkillPackage")
-  fingerprint ast.semantic_subtree_v1("sha256:413e1817eabaa9f133168b47221934416fd675dd05edd139de00ee2386d6483b")
+  fingerprint ast.semantic_subtree_v1("sha256:58552cb4cc10058bc85c647c9889ec747cbbdee56507d092fa90cc94ce3c45c1")
 }
 
 component CheckSkillsModule : GeneratedCandidate {
@@ -62,6 +77,9 @@ component CheckSkillsModule : GeneratedCandidate {
     effects unknown
   fn filesRecursively
     source ts("scripts/check-skills.ts#filesRecursively")
+    effects unknown
+  fn inlineShapeCommands
+    source ts("scripts/check-skills.ts#inlineShapeCommands")
     effects unknown
   fn parseFrontmatter
     source ts("scripts/check-skills.ts#parseFrontmatter")
@@ -78,11 +96,17 @@ component CheckSkillsModule : GeneratedCandidate {
   fn validateCurrentCliExamples
     source ts("scripts/check-skills.ts#validateCurrentCliExamples")
     effects unknown
+  fn validatePromptCommands
+    source ts("scripts/check-skills.ts#validatePromptCommands")
+    effects unknown
   fn validateReferencedResources
     source ts("scripts/check-skills.ts#validateReferencedResources")
     effects unknown
   fn validateRoutingCases
     source ts("scripts/check-skills.ts#validateRoutingCases")
+    effects unknown
+  fn validateShapeCommands
+    source ts("scripts/check-skills.ts#validateShapeCommands")
     effects unknown
   fn validateSkillPackage
     source ts("scripts/check-skills.ts#validateSkillPackage")
@@ -103,6 +127,14 @@ relation CheckSkillsModuleFilesRecursivelyGeneratedFromCheckSkillsModuleFilesRec
   roles { CheckSkillsModule as generated, CheckSkillsModuleFilesRecursivelyAstAnchor as syntax }
   expects CheckSkillsModuleFilesRecursivelyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:50422e6a906bd0c742f4a8d9543262c9f8937d4b42a34374630776626d5cefc9")
   summary "fn CheckSkillsModule.filesRecursively generated from typescript function_declaration at scripts/check-skills.ts#filesRecursively."
+}
+
+relation CheckSkillsModuleInlineShapeCommandsGeneratedFromCheckSkillsModuleInlineShapeCommandsAstAnchor {
+  kind generated_from
+  connects CheckSkillsModule -> CheckSkillsModuleInlineShapeCommandsAstAnchor
+  roles { CheckSkillsModule as generated, CheckSkillsModuleInlineShapeCommandsAstAnchor as syntax }
+  expects CheckSkillsModuleInlineShapeCommandsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:aff47c53e1c83ae0f9a284b5d6217ad78a4af3ebef8e7122d83701c45dad6ac3")
+  summary "fn CheckSkillsModule.inlineShapeCommands generated from typescript function_declaration at scripts/check-skills.ts#inlineShapeCommands."
 }
 
 relation CheckSkillsModuleParseFrontmatterGeneratedFromCheckSkillsModuleParseFrontmatterAstAnchor {
@@ -141,8 +173,16 @@ relation CheckSkillsModuleValidateCurrentCliExamplesGeneratedFromCheckSkillsModu
   kind generated_from
   connects CheckSkillsModule -> CheckSkillsModuleValidateCurrentCliExamplesAstAnchor
   roles { CheckSkillsModule as generated, CheckSkillsModuleValidateCurrentCliExamplesAstAnchor as syntax }
-  expects CheckSkillsModuleValidateCurrentCliExamplesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:9fe195c51e85d4215667bd3cc6765bd509e1f879b3434ec4a7d5d255b950e0f6")
+  expects CheckSkillsModuleValidateCurrentCliExamplesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:8a7fe9bc284bfff170f8dd095bec01fa3ee687fc22d7262221a0e4a23db842d0")
   summary "fn CheckSkillsModule.validateCurrentCliExamples generated from typescript function_declaration at scripts/check-skills.ts#validateCurrentCliExamples."
+}
+
+relation CheckSkillsModuleValidatePromptCommandsGeneratedFromCheckSkillsModuleValidatePromptCommandsAstAnchor {
+  kind generated_from
+  connects CheckSkillsModule -> CheckSkillsModuleValidatePromptCommandsAstAnchor
+  roles { CheckSkillsModule as generated, CheckSkillsModuleValidatePromptCommandsAstAnchor as syntax }
+  expects CheckSkillsModuleValidatePromptCommandsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:076fb8ce7ad44a002042824e6cd62cced4351ff433eaa2eaece99f872c097a04")
+  summary "fn CheckSkillsModule.validatePromptCommands generated from typescript function_declaration at scripts/check-skills.ts#validatePromptCommands."
 }
 
 relation CheckSkillsModuleValidateReferencedResourcesGeneratedFromCheckSkillsModuleValidateReferencedResourcesAstAnchor {
@@ -161,11 +201,19 @@ relation CheckSkillsModuleValidateRoutingCasesGeneratedFromCheckSkillsModuleVali
   summary "fn CheckSkillsModule.validateRoutingCases generated from typescript function_declaration at scripts/check-skills.ts#validateRoutingCases."
 }
 
+relation CheckSkillsModuleValidateShapeCommandsGeneratedFromCheckSkillsModuleValidateShapeCommandsAstAnchor {
+  kind generated_from
+  connects CheckSkillsModule -> CheckSkillsModuleValidateShapeCommandsAstAnchor
+  roles { CheckSkillsModule as generated, CheckSkillsModuleValidateShapeCommandsAstAnchor as syntax }
+  expects CheckSkillsModuleValidateShapeCommandsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:21155aac032fb6bd8e36df48aedd69fa711ef8c60bb241c53f89837087c65f74")
+  summary "fn CheckSkillsModule.validateShapeCommands generated from typescript function_declaration at scripts/check-skills.ts#validateShapeCommands."
+}
+
 relation CheckSkillsModuleValidateSkillPackageGeneratedFromCheckSkillsModuleValidateSkillPackageAstAnchor {
   kind generated_from
   connects CheckSkillsModule -> CheckSkillsModuleValidateSkillPackageAstAnchor
   roles { CheckSkillsModule as generated, CheckSkillsModuleValidateSkillPackageAstAnchor as syntax }
-  expects CheckSkillsModuleValidateSkillPackageAstAnchor fingerprint ast.semantic_subtree_v1("sha256:413e1817eabaa9f133168b47221934416fd675dd05edd139de00ee2386d6483b")
+  expects CheckSkillsModuleValidateSkillPackageAstAnchor fingerprint ast.semantic_subtree_v1("sha256:58552cb4cc10058bc85c647c9889ec747cbbdee56507d092fa90cc94ce3c45c1")
   summary "fn CheckSkillsModule.validateSkillPackage generated from typescript function_declaration at scripts/check-skills.ts#validateSkillPackage."
 }
 

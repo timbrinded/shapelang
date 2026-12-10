@@ -3,12 +3,20 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const RELEASE_SKILL_STATIC_CHECKS = {
-  "shape-lang": ["mode-boundaries", "draft-strict", "current-cli", "stable-refs", "drift-review"],
+  "shape-lang": [
+    "mode-boundaries",
+    "draft-strict",
+    "current-cli",
+    "stable-refs",
+    "drift-review",
+    "decision-authority"
+  ],
   "shape-contract-preflight": [
     "baseline-separation",
     "unknown-plan",
     "decision-contract",
-    "current-cli"
+    "current-cli",
+    "decision-authority"
   ],
   "shape-contract-guard": [
     "impact-support-separation",
@@ -21,7 +29,8 @@ export const RELEASE_SKILL_STATIC_CHECKS = {
     "code-first",
     "all-incident-relations",
     "false-positive-challenge",
-    "drift-separation"
+    "drift-separation",
+    "decision-authority"
   ],
   "unix-system-visualiser": [
     "semantic-inspection",
@@ -32,6 +41,7 @@ export const RELEASE_SKILL_STATIC_CHECKS = {
 };
 
 const RELEASE_SKILL_EVIDENCE_MARKERS = {
+  "lang-decision-authority": ["EditorTeam", "MergeRefactorConstraint"],
   "preflight-complete-route": ["SubmissionApi", "ArchiveWorker", "PublishedArchive"],
   "index-coverage-gaps": [
     ["UploadApi", "acceptImage"],

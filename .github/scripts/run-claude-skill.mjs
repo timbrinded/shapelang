@@ -749,6 +749,7 @@ const READ_ONLY_TOOLS = [
   "Bash(git log *)",
   "Bash(git show *)",
   "Bash(git ls-files *)",
+  "Bash(bun shp --version)",
   "Bash(bun shp check *)",
   "Bash(bun shp obligations *)",
   "Bash(bun shp memory *)",

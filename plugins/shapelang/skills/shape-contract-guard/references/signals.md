@@ -94,6 +94,10 @@ Classify removed source/evidence/rationale/memory/reevaluation as traceability l
 
 An attestation has generic support when its reason is empty-looking, generic, contradicted by the authored diff, or unrelated to the triggering changed path. Do not read application source to judge it.
 
+A new or edited reevaluation whose summary contradicts its memory's or rationale's summary, or does not address it, is `suspicious`: it clears the guard without saying how the change keeps the decision. Compare the two summaries with `explain` on the memory or rationale.
+
+A rewritten `summary` or `why` on an existing memory or rationale is not reported by `--check-loosening`, because the checker compares errors, not quoted text. Read the before and after text: a summary that now permits what it used to forbid is a loosening of the decision.
+
 ## Recommended Actions
 
 Choose only actions supported by the current model:

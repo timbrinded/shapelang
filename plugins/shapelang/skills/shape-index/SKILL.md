@@ -39,7 +39,7 @@ Do not run an AST generator during authored indexing. A request to create or ref
 ## Authoring Workflow
 
 1. Briefly survey repository layout, existing authored Shape, documentation, generated navigation, and source entrypoints. Record each architecture-significant subsystem as `modeled`, `deferred`, or `not architecture-significant`.
-2. Before the first authored batch, read `references/current-cli-authoring.md`. Use it and the repository's existing authored files as the current `shp 0.7` syntax guide.
+2. Before the first authored batch, read `references/current-cli-authoring.md`. Use it and the repository's existing authored files as the current syntax guide.
 3. Start with one high-confidence subsystem or coherent cluster. Do not wait for an exhaustive repo-wide prose inventory before authoring.
 4. Reconcile each relevant source workflow and any docs that define its completion, ordering, or required review against the authored model:
    - resources, traits, ownership, grants, and effects;
@@ -80,4 +80,4 @@ Report the baseline SHA, generated-AST availability and freshness, modeled subsy
 
 ## Reference
 
-- `references/current-cli-authoring.md`: compact `shp 0.7` mapping and syntax for whole-repository authored models.
+- `references/current-cli-authoring.md`: compact mapping and syntax for whole-repository authored models.

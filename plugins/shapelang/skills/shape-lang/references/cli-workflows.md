@@ -188,26 +188,27 @@ validation in CI; editor diagnostics are an authoring aid.
 
 ## Output Patterns
 
-Good `memory` output to inspect before a refactor:
+Good `memory` output to inspect before a refactor. The summary is the decision the refactor must keep:
 
 ```text
 Memory Guards
 
-fn RequestHandler.buildDecision
-  memory DecisionRefactorConstraint
+fn Editor.mergeAutosaves
+  memory MergeRefactorConstraint
   type: RefactorConstraint
-  status: Unexplained
+  status: Explained
   confidence: High
-  owner: RuntimeTeam
+  owner: EditorTeam
+  summary: "The sync library sends autosaves out of order, so keep the sort."
 ```
 
-Good `obligations` output to drive fixes:
+Good `obligations` output to drive fixes. Keep the sort first; add the reevaluation only when the change keeps the summary, and ask `EditorTeam` when it does not:
 
 ```text
 Open Shape Obligations
 
 guarded changes:
-  fn RequestHandler.buildDecision changed; requires reevaluation satisfying memory DecisionRefactorConstraint
+  fn editor::Editor.mergeAutosaves changed; requires reevaluation satisfying memory MergeRefactorConstraint
 ```
 
 `obligations --strict-freshness` also surfaces stale design memory:

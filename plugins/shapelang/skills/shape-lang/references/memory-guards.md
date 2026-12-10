@@ -171,7 +171,7 @@ memory RenameGuard : DesignRationale<fn RequestHandler.buildDecision> {
 }
 ```
 
-A change like `modify fn RequestHandler.buildDecision transform RenameSymbol effects complete { ... }` then requires a reevaluation satisfying the memory. Smallest fix: add the reevaluation, or do not declare the forbidden transform.
+A change like `modify fn RequestHandler.buildDecision transform RenameSymbol effects complete { ... }` then requires a reevaluation satisfying the memory. Smallest fix: do not apply the forbidden transform. If the owner agrees the change keeps what the summary says, add a reevaluation whose summary says how; otherwise ask the owner.
 
 ## Freshness
 

@@ -26,6 +26,15 @@ Orient implementation work against the current authored model before code change
 
 Resolve the repository's Shape command once, verify it with `--version`, and reuse it consistently.
 
+## Decision Authority
+
+- A recorded decision (a rule, trait, memory, or rationale) outranks the code. When they disagree, change the code or ask the decision's owner.
+- A diagnostic with a `Decision` line, or followed by `These errors come from recorded decisions.`, is cleared by changing the code or by the owner's answer, never by editing the model.
+- A reevaluation must say how the change keeps the memory's summary. If the change drops what the summary says, stop and ask the owner named in `Required:`.
+- Never edit, remove, or reword a rule, trait, effect list, memory, rationale, guard, or attestation to make a check pass.
+
+Run `explain` on each rule, memory, and rationale that touches the planned change, and plan the change so the recorded decisions still hold. When the task needs a decision dropped, report that the owner must decide before implementation.
+
 ## Modes
 
 - `orientation`: identify relevant symbols, constraints, source refs, model gaps, and likely obligations. Do not create a temporary change.
