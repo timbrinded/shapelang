@@ -2715,7 +2715,12 @@ describe("Shape checker", () => {
       resolve(repoRoot, "fixtures/fail/memory_guard_unknown_target/audit.shape")
     ]);
     expect(unknownTarget.exitCode).toBe(1);
-    expect(formatDiagnostics(unknownTarget)).toContain("invalid context target");
+    // The fixture's applies_to repeats the declared target, so one target is
+    // missing and the error is printed once, not once per reference.
+    expect(
+      unknownTarget.diagnostics.filter((diagnostic) => diagnostic.kind === "invalid_context_target")
+    ).toHaveLength(1);
+    expect(formatDiagnostics(unknownTarget).split("error: invalid context target")).toHaveLength(2);
 
     const memoryWrongTarget = parseShapeModule(`
       module gateway

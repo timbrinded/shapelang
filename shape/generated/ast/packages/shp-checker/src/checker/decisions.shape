@@ -1,0 +1,81 @@
+module shape.generated.ast.packages.shp_checker.src.checker.decisions
+
+trait GeneratedAstAnchor {
+}
+
+trait GeneratedCandidate {
+}
+
+resource DecisionsModuleAttachDecisionsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/decisions.ts#attachDecisions")
+  fingerprint ast.semantic_subtree_v1("sha256:da807005ae965f3423726c584e295b90e909b01d87259973822144e7c096f6e3")
+}
+
+resource DecisionsModuleContextDecisionAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/decisions.ts#contextDecision")
+  fingerprint ast.semantic_subtree_v1("sha256:ba4e9fbb7f024ed72a8a374645afab934dce4cc446c3e45f3f9e879ca05d9d67")
+}
+
+resource DecisionsModuleDecisionTextAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/decisions.ts#decisionText")
+  fingerprint ast.semantic_subtree_v1("sha256:103a9cb37e4bcc1f93fd7751c1226b7ba395c5e7ceb86d2e1a9451dfdaa3dfe1")
+}
+
+resource DecisionsModuleDecisionsForTargetAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/decisions.ts#decisionsForTarget")
+  fingerprint ast.semantic_subtree_v1("sha256:35acbc95c1814fb589e27b2b50a6ed4c1ae6bfbf0be230ff6c7d5b0bb89707ba")
+}
+
+component DecisionsModule : GeneratedCandidate {
+  fn attachDecisions
+    source ts("packages/shp-checker/src/checker/decisions.ts#attachDecisions")
+    effects unknown
+  fn contextDecision
+    source ts("packages/shp-checker/src/checker/decisions.ts#contextDecision")
+    effects unknown
+  fn decisionText
+    source ts("packages/shp-checker/src/checker/decisions.ts#decisionText")
+    effects unknown
+  fn decisionsForTarget
+    source ts("packages/shp-checker/src/checker/decisions.ts#decisionsForTarget")
+    effects unknown
+}
+
+relation DecisionsModuleAttachDecisionsGeneratedFromDecisionsModuleAttachDecisionsAstAnchor {
+  kind generated_from
+  connects DecisionsModule -> DecisionsModuleAttachDecisionsAstAnchor
+  roles { DecisionsModule as generated, DecisionsModuleAttachDecisionsAstAnchor as syntax }
+  expects DecisionsModuleAttachDecisionsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:da807005ae965f3423726c584e295b90e909b01d87259973822144e7c096f6e3")
+  summary "fn DecisionsModule.attachDecisions generated from typescript function_declaration at packages/shp-checker/src/checker/decisions.ts#attachDecisions."
+}
+
+relation DecisionsModuleContextDecisionGeneratedFromDecisionsModuleContextDecisionAstAnchor {
+  kind generated_from
+  connects DecisionsModule -> DecisionsModuleContextDecisionAstAnchor
+  roles { DecisionsModule as generated, DecisionsModuleContextDecisionAstAnchor as syntax }
+  expects DecisionsModuleContextDecisionAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ba4e9fbb7f024ed72a8a374645afab934dce4cc446c3e45f3f9e879ca05d9d67")
+  summary "fn DecisionsModule.contextDecision generated from typescript function_declaration at packages/shp-checker/src/checker/decisions.ts#contextDecision."
+}
+
+relation DecisionsModuleDecisionTextGeneratedFromDecisionsModuleDecisionTextAstAnchor {
+  kind generated_from
+  connects DecisionsModule -> DecisionsModuleDecisionTextAstAnchor
+  roles { DecisionsModule as generated, DecisionsModuleDecisionTextAstAnchor as syntax }
+  expects DecisionsModuleDecisionTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:103a9cb37e4bcc1f93fd7751c1226b7ba395c5e7ceb86d2e1a9451dfdaa3dfe1")
+  summary "fn DecisionsModule.decisionText generated from typescript function_declaration at packages/shp-checker/src/checker/decisions.ts#decisionText."
+}
+
+relation DecisionsModuleDecisionsForTargetGeneratedFromDecisionsModuleDecisionsForTargetAstAnchor {
+  kind generated_from
+  connects DecisionsModule -> DecisionsModuleDecisionsForTargetAstAnchor
+  roles { DecisionsModule as generated, DecisionsModuleDecisionsForTargetAstAnchor as syntax }
+  expects DecisionsModuleDecisionsForTargetAstAnchor fingerprint ast.semantic_subtree_v1("sha256:35acbc95c1814fb589e27b2b50a6ed4c1ae6bfbf0be230ff6c7d5b0bb89707ba")
+  summary "fn DecisionsModule.decisionsForTarget generated from typescript function_declaration at packages/shp-checker/src/checker/decisions.ts#decisionsForTarget."
+}
+
+implementation DecisionsModuleImpl {
+  paths {
+    "packages/shp-checker/src/checker/decisions.ts"
+  }
+  conforms_to DecisionsModule
+}

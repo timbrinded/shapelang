@@ -6,7 +6,13 @@
 // from module-resolution.ts. Parse-side source-string handling is a separate
 // concern in shape-strings.ts.
 import { splitModuleReference } from "../module-resolution.ts";
-import type { FingerprintInfo, ShapeTarget, SourceRefInfo, TermInfo } from "./model.ts";
+import type {
+  DecisionText,
+  FingerprintInfo,
+  ShapeTarget,
+  SourceRefInfo,
+  TermInfo
+} from "./model.ts";
 
 export {
   qualifyModuleReference as declKey,
@@ -58,4 +64,20 @@ export function formatSourceRefInfo(ref: SourceRefInfo): string {
 
 export function formatFingerprintInfo(fingerprint: FingerprintInfo): string {
   return `${fingerprint.provider}(${JSON.stringify(fingerprint.value)})`;
+}
+
+/**
+ * One line for a recorded decision: its kind and name, its why and owner when
+ * recorded, then its summary as a JSON string so a multi-line summary stays on
+ * one line. Diagnostics and `shp explain` print the same line.
+ */
+export function formatDecisionLine(decision: DecisionText): string {
+  const details = [
+    `${decision.kind} ${displaySymbol(decision.name)}`,
+    ...(decision.why ? [`why ${decision.why}`] : []),
+    ...(decision.owner ? [`owner ${decision.owner}`] : [])
+  ].join(", ");
+  return decision.summary === undefined
+    ? `Decision (${details}) has no summary.`
+    : `Decision (${details}): ${JSON.stringify(decision.summary)}`;
 }

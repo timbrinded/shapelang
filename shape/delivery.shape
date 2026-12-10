@@ -1244,11 +1244,11 @@ reevaluation WindowsNativeParserPackagingRechecked {
 }
 
 attest docs_not_needed {
-  source json("fixtures/escapes/gate.json")
-  reason "gate.json is new and copies the pull-request shp check from guides/ci.md unchanged, so the guide needs no edit."
+  source shape("shape/language.shape")
+  reason "Adds a rationale for the existing single-parser rule and a reevaluation for the end-of-file parse location; the grammar and the syntax reference are unchanged."
 }
 
-attest no_shape_change {
-  source ts("scripts/generate-ast-shapes.ts")
-  reason "Excludes fixtures/escapes from the AST source set because it holds sample repositories, not this repository's code; the effects on GeneratedAstManifest and the generated modules are unchanged."
+attest docs_not_needed {
+  source shape("shape/runtime.shape")
+  reason "Adds a rationale that records why the semantic kernel stays isolated; the experiment and its README are unchanged."
 }

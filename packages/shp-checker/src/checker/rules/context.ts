@@ -30,18 +30,18 @@ export function checkContextTarget(
     });
   }
 
-  if (context.appliesTo) {
-    if (!targetsEqual(context.target, context.appliesTo)) {
-      diagnostics.push({
-        kind: "context_target_mismatch",
-        contextKind: kind,
-        name: context.name,
-        declaredTarget: context.target,
-        appliesToTarget: context.appliesTo,
-        filePath: context.provenance.filePath,
-        causedBy: [describeProvenance(context.provenance)]
-      });
-    }
+  // An applies_to equal to the declared target was checked above; checking it
+  // again would print the same invalid-target error twice.
+  if (context.appliesTo && !targetsEqual(context.target, context.appliesTo)) {
+    diagnostics.push({
+      kind: "context_target_mismatch",
+      contextKind: kind,
+      name: context.name,
+      declaredTarget: context.target,
+      appliesToTarget: context.appliesTo,
+      filePath: context.provenance.filePath,
+      causedBy: [describeProvenance(context.provenance)]
+    });
 
     if (!targetExists(context.appliesTo, model)) {
       diagnostics.push({

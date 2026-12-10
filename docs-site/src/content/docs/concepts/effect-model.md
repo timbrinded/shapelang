@@ -281,6 +281,8 @@ RevisionLog.importLegacyRevisions declares effects unknown.
 
 caused by:
   - shape/history.shape: fn RevisionLog.importLegacyRevisions
+
+These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
 ```
 
 `HardDelete<Revision>` is not granted, yet only `forbidden effect` appears for it. Adding `grants HardDelete<Revision>` to `RevisionLog` leaves this output unchanged. `Notify` has no target, so neither check applies to it. The diagnostics are sorted by kind and then by text, not by check order; see [Diagnostics](/shapelang/reference/diagnostics/).

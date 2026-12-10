@@ -36,6 +36,11 @@ resource DiagnosticsModuleFormatContextTargetMismatchDiagnosticAstAnchor : Gener
   fingerprint ast.semantic_subtree_v1("sha256:d40d5ad895d0bb4524df04a71e3ae24aa18116082da2702d5c439e203ff17261")
 }
 
+resource DiagnosticsModuleFormatDecisionLinesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatDecisionLines")
+  fingerprint ast.semantic_subtree_v1("sha256:2924d61fad4cfb9cfe93b7487a6b4a82c2f060f732b5077a98a8eb961eedc14b")
+}
+
 resource DiagnosticsModuleFormatDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostic")
   fingerprint ast.semantic_subtree_v1("sha256:392b155d50ad2aa24abd6c5bbd63b2d57b78e9d2beac8327ba238169654a20dc")
@@ -43,7 +48,7 @@ resource DiagnosticsModuleFormatDiagnosticAstAnchor : GeneratedAstAnchor {
 
 resource DiagnosticsModuleFormatDiagnosticsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics")
-  fingerprint ast.semantic_subtree_v1("sha256:a47534bf75071947a017eb8790fe1bdf6029ba431fdc7c4a97485325b908104a")
+  fingerprint ast.semantic_subtree_v1("sha256:96c1eceda69291d412e72ce6a5ac04e9dafd50a877c25764657b3355ee53f73b")
 }
 
 resource DiagnosticsModuleFormatDuplicateDeclarationDiagnosticAstAnchor : GeneratedAstAnchor {
@@ -58,7 +63,7 @@ resource DiagnosticsModuleFormatDuplicateFingerprintDiagnosticAstAnchor : Genera
 
 resource DiagnosticsModuleFormatFinalForbiddenDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatFinalForbiddenDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:ed384c95011015713bbb1dc54efc32879677ae80a8c46d37510fb9094dcc8e48")
+  fingerprint ast.semantic_subtree_v1("sha256:b719218fa43db517d78cdaef1f5efcec8dda2e4950f6e1fe20205035ed6e3cfc")
 }
 
 resource DiagnosticsModuleFormatFingerprintMismatchDiagnosticAstAnchor : GeneratedAstAnchor {
@@ -68,27 +73,32 @@ resource DiagnosticsModuleFormatFingerprintMismatchDiagnosticAstAnchor : Generat
 
 resource DiagnosticsModuleFormatForbiddenHypercycleDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatForbiddenHypercycleDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:52ce67242c43cb91ee84aba6e5fae8f6f665529c4c9cfea4d9c5a7f723263033")
+  fingerprint ast.semantic_subtree_v1("sha256:1a17762d84bb27ab56878c359bf4db8fbc4bba49dd9b9a5f5f9be2015a3af1e9")
 }
 
 resource DiagnosticsModuleFormatForbiddenPathDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatForbiddenPathDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:9186c8a1852d0d7b5e441ad1d333270aeb0273b5e19424a2f1ab09f99713658d")
+  fingerprint ast.semantic_subtree_v1("sha256:ebd4f1e44b163222c68e3cba62047831b1d54c50203b26f9c58f70b6a3e4862c")
 }
 
 resource DiagnosticsModuleFormatForbiddenProvidesDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatForbiddenProvidesDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:efb5fee0b21ae61ca0c1df43e83b1b71b29676fd50163ec4e422c08d0468ea6e")
+  fingerprint ast.semantic_subtree_v1("sha256:d38cd85da127b1be0f6b193ee5839c07c45b6c06476d7d81f3f04d58749ced8c")
+}
+
+resource DiagnosticsModuleFormatGuardRequiredAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatGuardRequired")
+  fingerprint ast.semantic_subtree_v1("sha256:258169a22c02ca41e97b8476b50f5eb8d68a2b321a4ac46364fc28b94e9fec40")
 }
 
 resource DiagnosticsModuleFormatGuardedShapeChangedDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatGuardedShapeChangedDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:7fa788e83e2ef6a98483386598f14ed143d227aeeddcb2aef7b925ddac469cca")
+  fingerprint ast.semantic_subtree_v1("sha256:44885509a7120ad94b0eb4a278eb97b9d44c2f6fe6c39e7d19442d6fe6d519d3")
 }
 
 resource DiagnosticsModuleFormatGuardedSourceChangedDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatGuardedSourceChangedDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:4c561b99d73eb31f6d5591bb7ec259a0a00205d068caa352363629ea9bf0dd7c")
+  fingerprint ast.semantic_subtree_v1("sha256:93c34c4eaf1a7978c5b3e8b070f0043429b610f6266ef85278746a0d29417fa4")
 }
 
 resource DiagnosticsModuleFormatInvalidCandidateEffectDiagnosticAstAnchor : GeneratedAstAnchor {
@@ -158,7 +168,7 @@ resource DiagnosticsModuleFormatMissingRequiredDescriptionDiagnosticAstAnchor : 
 
 resource DiagnosticsModuleFormatMissingShapeUpdateDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatMissingShapeUpdateDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:b964de2db1fcfe0896d5d075d8d4e21502ce81ee3f2affc0b8b8690150c8ccb0")
+  fingerprint ast.semantic_subtree_v1("sha256:bdc30780989cdfaf3595fad359109515424978aa7c7a0b218c9e21fd14b41a56")
 }
 
 resource DiagnosticsModuleFormatParseDiagnosticAstAnchor : GeneratedAstAnchor {
@@ -168,7 +178,7 @@ resource DiagnosticsModuleFormatParseDiagnosticAstAnchor : GeneratedAstAnchor {
 
 resource DiagnosticsModuleFormatRuleLooseningDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatRuleLooseningDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:489d3060394893341bcfb52a69f9f1ec001b06973ecced19c2f6212bca587eca")
+  fingerprint ast.semantic_subtree_v1("sha256:94c93ccdf9d0270e31b8d0c37c0ff2ced48ee2eaf601bebd09e7c0261e5c5cd8")
 }
 
 resource DiagnosticsModuleFormatStaleAttestationDiagnosticAstAnchor : GeneratedAstAnchor {
@@ -225,6 +235,9 @@ component DiagnosticsModule : GeneratedCandidate {
   fn formatContextTargetMismatchDiagnostic
     source ts("packages/shp-checker/src/checker/diagnostics.ts#formatContextTargetMismatchDiagnostic")
     effects unknown
+  fn formatDecisionLines
+    source ts("packages/shp-checker/src/checker/diagnostics.ts#formatDecisionLines")
+    effects unknown
   fn formatDiagnostic
     source ts("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostic")
     effects unknown
@@ -251,6 +264,9 @@ component DiagnosticsModule : GeneratedCandidate {
     effects unknown
   fn formatForbiddenProvidesDiagnostic
     source ts("packages/shp-checker/src/checker/diagnostics.ts#formatForbiddenProvidesDiagnostic")
+    effects unknown
+  fn formatGuardRequired
+    source ts("packages/shp-checker/src/checker/diagnostics.ts#formatGuardRequired")
     effects unknown
   fn formatGuardedShapeChangedDiagnostic
     source ts("packages/shp-checker/src/checker/diagnostics.ts#formatGuardedShapeChangedDiagnostic")
@@ -377,6 +393,14 @@ relation DiagnosticsModuleFormatContextTargetMismatchDiagnosticGeneratedFromDiag
   summary "fn DiagnosticsModule.formatContextTargetMismatchDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatContextTargetMismatchDiagnostic."
 }
 
+relation DiagnosticsModuleFormatDecisionLinesGeneratedFromDiagnosticsModuleFormatDecisionLinesAstAnchor {
+  kind generated_from
+  connects DiagnosticsModule -> DiagnosticsModuleFormatDecisionLinesAstAnchor
+  roles { DiagnosticsModule as generated, DiagnosticsModuleFormatDecisionLinesAstAnchor as syntax }
+  expects DiagnosticsModuleFormatDecisionLinesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:2924d61fad4cfb9cfe93b7487a6b4a82c2f060f732b5077a98a8eb961eedc14b")
+  summary "fn DiagnosticsModule.formatDecisionLines generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatDecisionLines."
+}
+
 relation DiagnosticsModuleFormatDiagnosticGeneratedFromDiagnosticsModuleFormatDiagnosticAstAnchor {
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatDiagnosticAstAnchor
@@ -389,7 +413,7 @@ relation DiagnosticsModuleFormatDiagnosticsGeneratedFromDiagnosticsModuleFormatD
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatDiagnosticsAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatDiagnosticsAstAnchor as syntax }
-  expects DiagnosticsModuleFormatDiagnosticsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a47534bf75071947a017eb8790fe1bdf6029ba431fdc7c4a97485325b908104a")
+  expects DiagnosticsModuleFormatDiagnosticsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:96c1eceda69291d412e72ce6a5ac04e9dafd50a877c25764657b3355ee53f73b")
   summary "fn DiagnosticsModule.formatDiagnostics generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics."
 }
 
@@ -413,7 +437,7 @@ relation DiagnosticsModuleFormatFinalForbiddenDiagnosticGeneratedFromDiagnostics
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatFinalForbiddenDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatFinalForbiddenDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatFinalForbiddenDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ed384c95011015713bbb1dc54efc32879677ae80a8c46d37510fb9094dcc8e48")
+  expects DiagnosticsModuleFormatFinalForbiddenDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b719218fa43db517d78cdaef1f5efcec8dda2e4950f6e1fe20205035ed6e3cfc")
   summary "fn DiagnosticsModule.formatFinalForbiddenDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatFinalForbiddenDiagnostic."
 }
 
@@ -429,7 +453,7 @@ relation DiagnosticsModuleFormatForbiddenHypercycleDiagnosticGeneratedFromDiagno
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatForbiddenHypercycleDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatForbiddenHypercycleDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatForbiddenHypercycleDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:52ce67242c43cb91ee84aba6e5fae8f6f665529c4c9cfea4d9c5a7f723263033")
+  expects DiagnosticsModuleFormatForbiddenHypercycleDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:1a17762d84bb27ab56878c359bf4db8fbc4bba49dd9b9a5f5f9be2015a3af1e9")
   summary "fn DiagnosticsModule.formatForbiddenHypercycleDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatForbiddenHypercycleDiagnostic."
 }
 
@@ -437,7 +461,7 @@ relation DiagnosticsModuleFormatForbiddenPathDiagnosticGeneratedFromDiagnosticsM
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatForbiddenPathDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatForbiddenPathDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatForbiddenPathDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:9186c8a1852d0d7b5e441ad1d333270aeb0273b5e19424a2f1ab09f99713658d")
+  expects DiagnosticsModuleFormatForbiddenPathDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ebd4f1e44b163222c68e3cba62047831b1d54c50203b26f9c58f70b6a3e4862c")
   summary "fn DiagnosticsModule.formatForbiddenPathDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatForbiddenPathDiagnostic."
 }
 
@@ -445,15 +469,23 @@ relation DiagnosticsModuleFormatForbiddenProvidesDiagnosticGeneratedFromDiagnost
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatForbiddenProvidesDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatForbiddenProvidesDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatForbiddenProvidesDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:efb5fee0b21ae61ca0c1df43e83b1b71b29676fd50163ec4e422c08d0468ea6e")
+  expects DiagnosticsModuleFormatForbiddenProvidesDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:d38cd85da127b1be0f6b193ee5839c07c45b6c06476d7d81f3f04d58749ced8c")
   summary "fn DiagnosticsModule.formatForbiddenProvidesDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatForbiddenProvidesDiagnostic."
+}
+
+relation DiagnosticsModuleFormatGuardRequiredGeneratedFromDiagnosticsModuleFormatGuardRequiredAstAnchor {
+  kind generated_from
+  connects DiagnosticsModule -> DiagnosticsModuleFormatGuardRequiredAstAnchor
+  roles { DiagnosticsModule as generated, DiagnosticsModuleFormatGuardRequiredAstAnchor as syntax }
+  expects DiagnosticsModuleFormatGuardRequiredAstAnchor fingerprint ast.semantic_subtree_v1("sha256:258169a22c02ca41e97b8476b50f5eb8d68a2b321a4ac46364fc28b94e9fec40")
+  summary "fn DiagnosticsModule.formatGuardRequired generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatGuardRequired."
 }
 
 relation DiagnosticsModuleFormatGuardedShapeChangedDiagnosticGeneratedFromDiagnosticsModuleFormatGuardedShapeChangedDiagnosticAstAnchor {
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatGuardedShapeChangedDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatGuardedShapeChangedDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatGuardedShapeChangedDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:7fa788e83e2ef6a98483386598f14ed143d227aeeddcb2aef7b925ddac469cca")
+  expects DiagnosticsModuleFormatGuardedShapeChangedDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:44885509a7120ad94b0eb4a278eb97b9d44c2f6fe6c39e7d19442d6fe6d519d3")
   summary "fn DiagnosticsModule.formatGuardedShapeChangedDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatGuardedShapeChangedDiagnostic."
 }
 
@@ -461,7 +493,7 @@ relation DiagnosticsModuleFormatGuardedSourceChangedDiagnosticGeneratedFromDiagn
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatGuardedSourceChangedDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatGuardedSourceChangedDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatGuardedSourceChangedDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:4c561b99d73eb31f6d5591bb7ec259a0a00205d068caa352363629ea9bf0dd7c")
+  expects DiagnosticsModuleFormatGuardedSourceChangedDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:93c34c4eaf1a7978c5b3e8b070f0043429b610f6266ef85278746a0d29417fa4")
   summary "fn DiagnosticsModule.formatGuardedSourceChangedDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatGuardedSourceChangedDiagnostic."
 }
 
@@ -573,7 +605,7 @@ relation DiagnosticsModuleFormatMissingShapeUpdateDiagnosticGeneratedFromDiagnos
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatMissingShapeUpdateDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatMissingShapeUpdateDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatMissingShapeUpdateDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b964de2db1fcfe0896d5d075d8d4e21502ce81ee3f2affc0b8b8690150c8ccb0")
+  expects DiagnosticsModuleFormatMissingShapeUpdateDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:bdc30780989cdfaf3595fad359109515424978aa7c7a0b218c9e21fd14b41a56")
   summary "fn DiagnosticsModule.formatMissingShapeUpdateDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatMissingShapeUpdateDiagnostic."
 }
 
@@ -589,7 +621,7 @@ relation DiagnosticsModuleFormatRuleLooseningDiagnosticGeneratedFromDiagnosticsM
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatRuleLooseningDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatRuleLooseningDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatRuleLooseningDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:489d3060394893341bcfb52a69f9f1ec001b06973ecced19c2f6212bca587eca")
+  expects DiagnosticsModuleFormatRuleLooseningDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:94c93ccdf9d0270e31b8d0c37c0ff2ced48ee2eaf601bebd09e7c0261e5c5cd8")
   summary "fn DiagnosticsModule.formatRuleLooseningDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatRuleLooseningDiagnostic."
 }
 

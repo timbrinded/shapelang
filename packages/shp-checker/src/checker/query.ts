@@ -14,9 +14,12 @@ import type {
   ProtectedProperty,
   Provenance,
   RationaleInfo,
+  ReevaluationInfo,
+  RuleInfo,
   SemanticDiagnostic,
   ShapeDiagnostic,
-  ShapeTarget
+  ShapeTarget,
+  TraitInfo
 } from "./model.ts";
 import type { IsoDateString } from "./iso-date.ts";
 import type { ContextKind } from "../prelude.ts";
@@ -24,6 +27,7 @@ import { compareCodepointStrings } from "../shape-strings.ts";
 import {
   displaySymbol,
   formatContextRequirement,
+  formatDecisionLine,
   formatFingerprintInfo,
   formatSourceRefInfo,
   formatTarget,
@@ -42,17 +46,19 @@ import { lowerShapeModules } from "./lowerer.ts";
 import { checkShapeModules } from "./api.ts";
 import { compareKindName } from "./sort.ts";
 import { targetsEqual } from "../targets.ts";
+import { decisionsForTarget } from "./decisions.ts";
+import { classifyProtectedProperty } from "./rules/guards.ts";
 
 export function listMemoryGuardsShapeModules(modules: ShapeModule[] | CheckModuleInput[]): string {
   const model = lowerShapeModules(modules);
   const entries = [
     ...[...model.rationales.values()].map((rationale) => ({
       target: rationale.appliesTo ?? rationale.target,
-      lines: formatRationaleMemoryListEntry(rationale)
+      lines: formatRationaleMemoryListEntry(rationale, model)
     })),
     ...[...model.memories.values()].map((memory) => ({
       target: memory.appliesTo ?? memory.target,
-      lines: formatMemoryListEntry(memory)
+      lines: formatMemoryListEntry(memory, model)
     }))
   ].sort((left, right) =>
     `${formatTarget(left.target)}:${left.lines[0]}`.localeCompare(
@@ -154,12 +160,16 @@ export function explainShapeModules(
   symbol: string
 ): string {
   const model = lowerShapeModules(modules);
+  const rules = new Map(model.rules.map((rule) => [rule.name, rule]));
   const symbolAmbiguity = formatAmbiguousQuerySymbol(symbol, [
     { kind: "resource", map: model.resources },
     { kind: "component", map: model.components },
     { kind: "relation", map: model.hypergraph.edges },
     { kind: "rationale", map: model.rationales },
-    { kind: "memory", map: model.memories }
+    { kind: "memory", map: model.memories },
+    { kind: "rule", map: rules },
+    { kind: "reevaluation", map: model.reevaluations },
+    { kind: "trait", map: model.traits }
   ]);
   if (symbolAmbiguity) {
     return symbolAmbiguity;
@@ -239,11 +249,7 @@ export function explainShapeModules(
         lines.push("", "  satisfied by:");
         lines.push(...satisfiedBy.map((context) => `    ${context.kind} ${context.name}`));
       }
-      const guards = guardsForTarget(functionTarget(componentKey, functionName), model);
-      if (guards.length > 0) {
-        lines.push("", "  memory guards:");
-        lines.push(...guards.map((guard) => `    ${guard.kind} ${guard.info.name}`));
-      }
+      appendGuardSection(functionTarget(componentKey, functionName), model, lines);
       lines.push("  effects:");
       if (fn.effects.kind === "unknown") {
         lines.push("    unknown");
@@ -267,13 +273,13 @@ export function explainShapeModules(
   const rationaleKey = resolveQuerySymbol(symbol, model.rationales);
   const rationale = rationaleKey ? model.rationales.get(rationaleKey) : undefined;
   if (rationale) {
-    return `${formatRationaleExplanation(rationale)}\n`;
+    return `${formatRationaleExplanation(rationale, model)}\n`;
   }
 
   const memoryKey = resolveQuerySymbol(symbol, model.memories);
   const memory = memoryKey ? model.memories.get(memoryKey) : undefined;
   if (memory) {
-    return `${formatMemoryExplanation(memory)}\n`;
+    return `${formatMemoryExplanation(memory, model)}\n`;
   }
 
   const componentKey = resolveQuerySymbol(symbol, model.components);
@@ -307,6 +313,24 @@ export function explainShapeModules(
   const relation = relationKey ? model.hypergraph.edges.get(relationKey) : undefined;
   if (relation) {
     return `${formatRelationExplanation(relation, model)}\n`;
+  }
+
+  const ruleKey = resolveQuerySymbol(symbol, rules);
+  const rule = ruleKey ? rules.get(ruleKey) : undefined;
+  if (rule) {
+    return `${formatRuleExplanation(rule, model)}\n`;
+  }
+
+  const reevaluationKey = resolveQuerySymbol(symbol, model.reevaluations);
+  const reevaluation = reevaluationKey ? model.reevaluations.get(reevaluationKey) : undefined;
+  if (reevaluation) {
+    return `${formatReevaluationExplanation(reevaluation)}\n`;
+  }
+
+  const traitKey = resolveQuerySymbol(symbol, model.traits);
+  const trait = traitKey ? model.traits.get(traitKey) : undefined;
+  if (trait) {
+    return `${formatTraitExplanation(trait)}\n`;
   }
 
   return `No shape facts found for ${symbol}.\n`;
@@ -347,10 +371,24 @@ function appendContextAndGuardSections(target: ShapeTarget, model: Model, lines:
     lines.push("", "  satisfied by:");
     lines.push(...satisfiedBy.map((context) => `    ${context.kind} ${context.name}`));
   }
+  appendGuardSection(target, model, lines);
+}
+
+/**
+ * Appends the "memory guards" section: each guarding rationale or memory, with
+ * its summary quoted beneath it so the decision is readable where it applies.
+ */
+function appendGuardSection(target: ShapeTarget, model: Model, lines: string[]): void {
   const guards = guardsForTarget(target, model);
-  if (guards.length > 0) {
-    lines.push("", "  memory guards:");
-    lines.push(...guards.map((guard) => `    ${guard.kind} ${guard.info.name}`));
+  if (guards.length === 0) {
+    return;
+  }
+  lines.push("", "  memory guards:");
+  for (const guard of guards) {
+    lines.push(`    ${guard.kind} ${guard.info.name}`);
+    if (guard.info.summary !== undefined) {
+      lines.push(`      ${JSON.stringify(guard.info.summary)}`);
+    }
   }
 }
 
@@ -638,18 +676,18 @@ function appendIncidence(vertex: string, model: Model, lines: string[]): void {
   }
 }
 
-function formatRationaleExplanation(rationale: RationaleInfo): string {
+function formatRationaleExplanation(rationale: RationaleInfo, model: Model): string {
   const lines = [
     rationale.name,
     "  kind: rationale",
     `  type: ${rationale.contextType}`,
     `  target: ${formatTarget(rationale.target)}`
   ];
-  appendContextExplanationFields(lines, rationale);
+  appendContextExplanationFields(lines, "rationale", rationale, model);
   return lines.join("\n");
 }
 
-function formatMemoryExplanation(memory: MemoryInfo): string {
+function formatMemoryExplanation(memory: MemoryInfo, model: Model): string {
   const lines = [
     memory.name,
     "  kind: memory",
@@ -662,39 +700,205 @@ function formatMemoryExplanation(memory: MemoryInfo): string {
   if (memory.confidence) {
     lines.push(`  confidence: ${memory.confidence}`);
   }
-  appendContextExplanationFields(lines, memory);
+  appendContextExplanationFields(lines, "memory", memory, model);
   return lines.join("\n");
 }
 
-function appendContextExplanationFields(lines: string[], context: ContextObjectInfo): void {
+function appendContextExplanationFields(
+  lines: string[],
+  kind: ContextKind,
+  context: RationaleInfo | MemoryInfo,
+  model: Model
+): void {
   if (context.owner) {
     lines.push(`  owner: ${context.owner}`);
   }
   if (context.reviewBy) {
     lines.push(`  review_by: ${context.reviewBy}`);
   }
+  appendDecisionTextFields(lines, "  ", context);
   if (context.protects.length > 0) {
     lines.push("  protects:");
-    lines.push(...context.protects.map((item) => `    ${protectedPropertyText(item)}`));
+    lines.push(
+      ...context.protects.map((item) => `    ${protectedPropertyText(item, context, model)}`)
+    );
   }
   if (context.guards.length > 0) {
     lines.push("  guards:");
     lines.push(...context.guards.map((guard) => `    on_change require ${guard.requirement}`));
   }
+  appendSourceRefs(lines, "evidence", context.evidence);
+  if ("observed" in context) {
+    appendSourceRefs(lines, "observed", context.observed);
+  }
+  const reevaluations = [...model.reevaluations.values()]
+    .filter(
+      (reevaluation) =>
+        reevaluation.satisfiesKind === kind && reevaluation.satisfiesName === context.name
+    )
+    .sort(compareReevaluationsNewestFirst);
+  if (reevaluations.length > 0) {
+    lines.push("  reevaluations:");
+    lines.push(...reevaluations.map((reevaluation) => `    ${reevaluationLine(reevaluation)}`));
+  }
 }
 
-/** Renders a protected property for listings, omitting an empty value. */
-function protectedPropertyText(property: ProtectedProperty): string {
-  return property.value ? `${property.kind} ${property.value}` : property.kind;
+/** The decision's text: `why` (rationales only) and `summary`, JSON-quoted. */
+function appendDecisionTextFields(
+  lines: string[],
+  indent: string,
+  context: RationaleInfo | MemoryInfo
+): void {
+  if ("why" in context && context.why) {
+    lines.push(`${indent}why: ${context.why}`);
+  }
+  if (context.summary !== undefined) {
+    lines.push(`${indent}summary: ${JSON.stringify(context.summary)}`);
+  }
 }
 
-function formatRationaleMemoryListEntry(rationale: RationaleInfo): string[] {
+function appendSourceRefs(
+  lines: string[],
+  label: string,
+  refs: readonly { language: string; path: string }[]
+): void {
+  if (refs.length === 0) {
+    return;
+  }
+  lines.push(`  ${label}:`);
+  lines.push(...refs.map((ref) => `    ${formatSourceRefInfo(ref)}`));
+}
+
+function compareReevaluationsNewestFirst(left: ReevaluationInfo, right: ReevaluationInfo): number {
+  return (
+    compareCodepointStrings(right.decidedOn ?? "", left.decidedOn ?? "") ||
+    compareCodepointStrings(left.name, right.name)
+  );
+}
+
+/** `2026-04-02 Confirmed by EditorTeam (Name): "summary"`, newest first in listings. */
+function reevaluationLine(reevaluation: ReevaluationInfo): string {
+  const reviewer = reevaluation.reviewer ? ` by ${reevaluation.reviewer}` : "";
+  const summary =
+    reevaluation.summary === undefined ? "" : `: ${JSON.stringify(reevaluation.summary)}`;
+  return `${reevaluation.decidedOn ?? "undated"} ${reevaluation.outcome ?? "no outcome"}${reviewer} (${displaySymbol(reevaluation.name)})${summary}`;
+}
+
+/**
+ * Renders a protected property for listings, omitting an empty value. A
+ * `shape` label that names no trait is marked: a source edit cannot be matched
+ * against it, so its guard fires on any change.
+ */
+function protectedPropertyText(
+  property: ProtectedProperty,
+  context: ContextObjectInfo,
+  model: Model
+): string {
+  const text = property.value ? `${property.kind} ${property.value}` : property.kind;
+  const target = context.appliesTo ?? context.target;
+  const labelOnly =
+    property.kind === "shape" &&
+    classifyProtectedProperty(model, property, target.kind).kind === "opaque";
+  return labelOnly ? `${text} (label only; guard fires on any change)` : text;
+}
+
+function formatRuleExplanation(rule: RuleInfo, model: Model): string {
+  const lines = [rule.name, "  kind: rule", "  members:"];
+  lines.push(...ruleMemberLines(rule).map((line) => `    ${line}`));
+  const decisions = decisionsForTarget({ kind: "rule", name: rule.name }, model);
+  if (decisions.length > 0) {
+    lines.push("", ...decisions.map((decision) => `  ${formatDecisionLine(decision)}`));
+  }
+  return lines.join("\n");
+}
+
+/** A rule's members in Shape syntax, grouped by member kind. */
+function ruleMemberLines(rule: RuleInfo): string[] {
+  return [
+    ...rule.whenHas.map((when) => `when ${when.subject} has ${displaySymbol(when.trait)}`),
+    ...rule.forbidEffects.map(
+      (forbid) =>
+        `forbid ${forbid.final ? "final " : ""}${formatTerm(forbid.effect, forbid.target ?? "")}`
+    ),
+    ...rule.forbidProvides.map(
+      (forbid) =>
+        `forbid provides ${displaySymbol(forbid.target)}${forbid.except ? ` except ${displaySymbol(forbid.except)}` : ""}`
+    ),
+    ...rule.forbidHypercycles.map(
+      (forbid) =>
+        `forbid hypercycle${forbid.kinds.length > 0 ? ` over ${forbid.kinds.join(" or ")}` : ""}`
+    ),
+    ...rule.forbidPaths.map(
+      (forbid) =>
+        `forbid path ${displaySymbol(forbid.source)} -> ${displaySymbol(forbid.target)} over ${forbid.kinds.join(" or ")}`
+    )
+  ];
+}
+
+function formatReevaluationExplanation(reevaluation: ReevaluationInfo): string {
+  const lines = [reevaluation.name, "  kind: reevaluation"];
+  if (reevaluation.satisfiesKind && reevaluation.satisfiesName) {
+    lines.push(
+      `  satisfies: ${reevaluation.satisfiesKind} ${displaySymbol(reevaluation.satisfiesName)}`
+    );
+  }
+  for (const [label, value] of [
+    ["outcome", reevaluation.outcome],
+    ["reviewer", reevaluation.reviewer],
+    ["approver", reevaluation.approver],
+    ["decided_on", reevaluation.decidedOn]
+  ] as const) {
+    if (value) {
+      lines.push(`  ${label}: ${value}`);
+    }
+  }
+  if (reevaluation.summary !== undefined) {
+    lines.push(`  summary: ${JSON.stringify(reevaluation.summary)}`);
+  }
+  appendSourceRefs(lines, "evidence", reevaluation.evidence);
+  return lines.join("\n");
+}
+
+function formatTraitExplanation(trait: TraitInfo): string {
+  const lines = [trait.name, "  kind: trait"];
+  if (trait.typeParams.length > 0) {
+    lines.push(
+      `  type parameters: ${trait.typeParams
+        .map((param) => (param.bound ? `${param.name}: ${param.bound}` : param.name))
+        .join(", ")}`
+    );
+  }
+  const forbids = (final: boolean): string[] =>
+    trait.finalForbids
+      .filter((forbid) => forbid.final === final)
+      .map((forbid) => `    ${formatTerm(forbid.effect, forbid.target ?? "")}`);
+  const finalForbids = forbids(true);
+  if (finalForbids.length > 0) {
+    lines.push("  final forbidden effects:", ...finalForbids);
+  }
+  const otherForbids = forbids(false);
+  if (otherForbids.length > 0) {
+    lines.push("  forbidden effects:", ...otherForbids);
+  }
+  if (trait.contextRequirements.length > 0) {
+    lines.push("  required context:");
+    lines.push(
+      ...trait.contextRequirements.map(
+        (requirement) =>
+          `    ${requirement.contextType} on ${requirement.targetKind}, satisfied by ${requirement.satisfiedBy.join(" or ")}${requirement.requiresDescription ? "; requires a description" : ""}`
+      )
+    );
+  }
+  return lines.join("\n");
+}
+
+function formatRationaleMemoryListEntry(rationale: RationaleInfo, model: Model): string[] {
   const lines = [`rationale ${displaySymbol(rationale.name)}`, `type: ${rationale.contextType}`];
-  appendContextListFields(lines, rationale);
+  appendContextListFields(lines, rationale, model);
   return lines;
 }
 
-function formatMemoryListEntry(memory: MemoryInfo): string[] {
+function formatMemoryListEntry(memory: MemoryInfo, model: Model): string[] {
   const lines = [`memory ${displaySymbol(memory.name)}`, `type: ${memory.contextType}`];
   if (memory.status) {
     lines.push(`status: ${memory.status}`);
@@ -702,13 +906,19 @@ function formatMemoryListEntry(memory: MemoryInfo): string[] {
   if (memory.confidence) {
     lines.push(`confidence: ${memory.confidence}`);
   }
-  appendContextListFields(lines, memory);
+  appendContextListFields(lines, memory, model);
   return lines;
 }
 
-function appendContextListFields(lines: string[], context: ContextObjectInfo): void {
+function appendContextListFields(
+  lines: string[],
+  context: RationaleInfo | MemoryInfo,
+  model: Model
+): void {
   if (context.protects.length > 0) {
-    lines.push(`protects: ${context.protects.map(protectedPropertyText).join(", ")}`);
+    lines.push(
+      `protects: ${context.protects.map((item) => protectedPropertyText(item, context, model)).join(", ")}`
+    );
   }
   if (context.owner) {
     lines.push(`owner: ${context.owner}`);
@@ -716,6 +926,7 @@ function appendContextListFields(lines: string[], context: ContextObjectInfo): v
   if (context.reviewBy) {
     lines.push(`review_by: ${context.reviewBy}`);
   }
+  appendDecisionTextFields(lines, "", context);
 }
 
 function isObligationDiagnostic(diagnostic: ShapeDiagnostic): diagnostic is Extract<

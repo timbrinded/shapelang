@@ -151,6 +151,8 @@ caused by:
   - shape/history.shape: effect RevisionLog.purgeOldRevisions emits HardDelete<Revision>
   - shape/history.shape: resource Revision : AppendOnly
   - standard prelude: trait AppendOnly forbids final HardDelete<T>
+
+These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
 ```
 
 The first line names the check that failed. The three sentences trace the chain from the function's claim, through the resource's trait, to the final forbid, and `evidence:` repeats the effect's ref. `caused by:` lists the declaration behind each step and where it came from. [Diagnostics](/shapelang/reference/diagnostics/) explains every diagnostic.

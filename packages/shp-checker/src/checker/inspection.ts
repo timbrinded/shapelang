@@ -107,6 +107,30 @@ export type ShapeInspectionMemory = DeclarationIdentity & {
   evidence: ShapeInspectionSourceRef[];
 };
 
+export type ShapeInspectionRationale = DeclarationIdentity & {
+  contextType: string;
+  target: { kind: string; id: string };
+  appliesTo?: { kind: string; id: string };
+  why?: string;
+  summary?: string;
+  owner?: string;
+  reviewBy?: string;
+  protects: { kind: string; value: string }[];
+  guards: string[];
+  forbiddenTransforms: string[];
+  evidence: ShapeInspectionSourceRef[];
+};
+
+export type ShapeInspectionReevaluation = DeclarationIdentity & {
+  satisfies?: { kind: string; id: string };
+  outcome?: string;
+  summary?: string;
+  reviewer?: string;
+  approver?: string;
+  decidedOn?: string;
+  evidence: ShapeInspectionSourceRef[];
+};
+
 export type ShapeInspectionStats = {
   documents: number;
   modules: number;
@@ -119,6 +143,8 @@ export type ShapeInspectionStats = {
   bindings: number;
   rules: number;
   memories: number;
+  rationales: number;
+  reevaluations: number;
 };
 
 export type ShapeInspection = {
@@ -133,6 +159,8 @@ export type ShapeInspection = {
   bindings: ShapeInspectionBinding[];
   rules: ShapeInspectionRule[];
   memories: ShapeInspectionMemory[];
+  rationales: ShapeInspectionRationale[];
+  reevaluations: ShapeInspectionReevaluation[];
   stats: ShapeInspectionStats;
 };
 
@@ -190,6 +218,8 @@ export function inspectShapeModules(
   const bindings = inspectBindings(context);
   const rules = inspectRules(context);
   const memories = inspectMemories(context);
+  const rationales = inspectRationales(context);
+  const reevaluations = inspectReevaluations(context);
 
   return {
     schemaVersion: SHAPE_INSPECTION_SCHEMA_VERSION,
@@ -203,6 +233,8 @@ export function inspectShapeModules(
     bindings,
     rules,
     memories,
+    rationales,
+    reevaluations,
     stats: {
       documents: documents.length,
       modules: new Set(documents.map((document) => document.module)).size,
@@ -214,7 +246,9 @@ export function inspectShapeModules(
       implementations: implementations.length,
       bindings: bindings.length,
       rules: rules.length,
-      memories: memories.length
+      memories: memories.length,
+      rationales: rationales.length,
+      reevaluations: reevaluations.length
     }
   };
 }
@@ -384,6 +418,46 @@ function inspectMemories(context: InspectionContext): ShapeInspectionMemory[] {
       forbiddenTransforms: sortStrings(memory.forbiddenTransforms.map(({ label }) => label)),
       observed: memory.observed.map(sourceRef).toSorted(compareJson),
       evidence: memory.evidence.map(sourceRef).toSorted(compareJson)
+    }))
+    .toSorted(compareIdentity);
+}
+
+function inspectRationales(context: InspectionContext): ShapeInspectionRationale[] {
+  return [...context.model.rationales.values()]
+    .map((rationale) => ({
+      ...identity(context, rationale.name, rationale.provenance),
+      contextType: rationale.contextType,
+      target: { kind: rationale.target.kind, id: rationale.target.name },
+      ...(rationale.appliesTo === undefined
+        ? {}
+        : { appliesTo: { kind: rationale.appliesTo.kind, id: rationale.appliesTo.name } }),
+      ...(rationale.why === undefined ? {} : { why: rationale.why }),
+      ...(rationale.summary === undefined ? {} : { summary: rationale.summary }),
+      ...(rationale.owner === undefined ? {} : { owner: rationale.owner }),
+      ...(rationale.reviewBy === undefined ? {} : { reviewBy: rationale.reviewBy }),
+      protects: rationale.protects
+        .map(({ kind, value }) => ({ kind, value }))
+        .toSorted(compareJson),
+      guards: sortStrings(rationale.guards.map(({ requirement }) => requirement)),
+      forbiddenTransforms: sortStrings(rationale.forbiddenTransforms.map(({ label }) => label)),
+      evidence: rationale.evidence.map(sourceRef).toSorted(compareJson)
+    }))
+    .toSorted(compareIdentity);
+}
+
+function inspectReevaluations(context: InspectionContext): ShapeInspectionReevaluation[] {
+  return [...context.model.reevaluations.values()]
+    .map((reevaluation) => ({
+      ...identity(context, reevaluation.name, reevaluation.provenance),
+      ...(reevaluation.satisfiesKind === undefined || reevaluation.satisfiesName === undefined
+        ? {}
+        : { satisfies: { kind: reevaluation.satisfiesKind, id: reevaluation.satisfiesName } }),
+      ...(reevaluation.outcome === undefined ? {} : { outcome: reevaluation.outcome }),
+      ...(reevaluation.summary === undefined ? {} : { summary: reevaluation.summary }),
+      ...(reevaluation.reviewer === undefined ? {} : { reviewer: reevaluation.reviewer }),
+      ...(reevaluation.approver === undefined ? {} : { approver: reevaluation.approver }),
+      ...(reevaluation.decidedOn === undefined ? {} : { decidedOn: reevaluation.decidedOn }),
+      evidence: reevaluation.evidence.map(sourceRef).toSorted(compareJson)
     }))
     .toSorted(compareIdentity);
 }

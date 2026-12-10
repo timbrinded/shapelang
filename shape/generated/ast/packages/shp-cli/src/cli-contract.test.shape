@@ -16,6 +16,11 @@ resource CliContractTestModuleHelpCommandsAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:3d0654842dc7c49b51e00297aacaad4bd441ddf1b8efddebc5fb6a938bab0bb4")
 }
 
+resource CliContractTestModuleInspectAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-cli/src/cli-contract.test.ts#inspect")
+  fingerprint ast.semantic_subtree_v1("sha256:1ac30b359be0498c9c97c9b140c5f16b3d7cbcb1ab84b558a8e15216a55c60ba")
+}
+
 resource CliContractTestModuleModulesAtAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/cli-contract.test.ts#modulesAt")
   fingerprint ast.semantic_subtree_v1("sha256:ebddc810a24e92dcb5440182b69d647168b5f441942e16be05dc15de8f36387f")
@@ -32,6 +37,9 @@ component CliContractTestModule : GeneratedCandidate {
     effects unknown
   fn helpCommands
     source ts("packages/shp-cli/src/cli-contract.test.ts#helpCommands")
+    effects unknown
+  fn inspect
+    source ts("packages/shp-cli/src/cli-contract.test.ts#inspect")
     effects unknown
   fn modulesAt
     source ts("packages/shp-cli/src/cli-contract.test.ts#modulesAt")
@@ -55,6 +63,14 @@ relation CliContractTestModuleHelpCommandsGeneratedFromCliContractTestModuleHelp
   roles { CliContractTestModule as generated, CliContractTestModuleHelpCommandsAstAnchor as syntax }
   expects CliContractTestModuleHelpCommandsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3d0654842dc7c49b51e00297aacaad4bd441ddf1b8efddebc5fb6a938bab0bb4")
   summary "fn CliContractTestModule.helpCommands generated from typescript function_declaration at packages/shp-cli/src/cli-contract.test.ts#helpCommands."
+}
+
+relation CliContractTestModuleInspectGeneratedFromCliContractTestModuleInspectAstAnchor {
+  kind generated_from
+  connects CliContractTestModule -> CliContractTestModuleInspectAstAnchor
+  roles { CliContractTestModule as generated, CliContractTestModuleInspectAstAnchor as syntax }
+  expects CliContractTestModuleInspectAstAnchor fingerprint ast.semantic_subtree_v1("sha256:1ac30b359be0498c9c97c9b140c5f16b3d7cbcb1ab84b558a8e15216a55c60ba")
+  summary "fn CliContractTestModule.inspect generated from typescript function_declaration at packages/shp-cli/src/cli-contract.test.ts#inspect."
 }
 
 relation CliContractTestModuleModulesAtGeneratedFromCliContractTestModuleModulesAtAstAnchor {

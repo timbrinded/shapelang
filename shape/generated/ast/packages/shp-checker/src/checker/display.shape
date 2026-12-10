@@ -16,6 +16,11 @@ resource DisplayModuleFormatContextRequirementAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:4a2f3912fa35884b59625c05d4c1690fc925d8b9db1e8791ccab8f9483213446")
 }
 
+resource DisplayModuleFormatDecisionLineAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/display.ts#formatDecisionLine")
+  fingerprint ast.semantic_subtree_v1("sha256:1d3b3833f5c52313e12f4eb6ee1cc1148c53c52c6d70d1c0b0d22f975316038b")
+}
+
 resource DisplayModuleFormatFingerprintInfoAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/display.ts#formatFingerprintInfo")
   fingerprint ast.semantic_subtree_v1("sha256:bcdd1e5a2ee454dadef9520407bb264e5337a21c6053c41759d930de944d8537")
@@ -63,6 +68,9 @@ component DisplayModule : GeneratedCandidate {
   fn formatContextRequirement
     source ts("packages/shp-checker/src/checker/display.ts#formatContextRequirement")
     effects unknown
+  fn formatDecisionLine
+    source ts("packages/shp-checker/src/checker/display.ts#formatDecisionLine")
+    effects unknown
   fn formatFingerprintInfo
     source ts("packages/shp-checker/src/checker/display.ts#formatFingerprintInfo")
     effects unknown
@@ -103,6 +111,14 @@ relation DisplayModuleFormatContextRequirementGeneratedFromDisplayModuleFormatCo
   roles { DisplayModule as generated, DisplayModuleFormatContextRequirementAstAnchor as syntax }
   expects DisplayModuleFormatContextRequirementAstAnchor fingerprint ast.semantic_subtree_v1("sha256:4a2f3912fa35884b59625c05d4c1690fc925d8b9db1e8791ccab8f9483213446")
   summary "fn DisplayModule.formatContextRequirement generated from typescript function_declaration at packages/shp-checker/src/checker/display.ts#formatContextRequirement."
+}
+
+relation DisplayModuleFormatDecisionLineGeneratedFromDisplayModuleFormatDecisionLineAstAnchor {
+  kind generated_from
+  connects DisplayModule -> DisplayModuleFormatDecisionLineAstAnchor
+  roles { DisplayModule as generated, DisplayModuleFormatDecisionLineAstAnchor as syntax }
+  expects DisplayModuleFormatDecisionLineAstAnchor fingerprint ast.semantic_subtree_v1("sha256:1d3b3833f5c52313e12f4eb6ee1cc1148c53c52c6d70d1c0b0d22f975316038b")
+  summary "fn DisplayModule.formatDecisionLine generated from typescript function_declaration at packages/shp-checker/src/checker/display.ts#formatDecisionLine."
 }
 
 relation DisplayModuleFormatFingerprintInfoGeneratedFromDisplayModuleFormatFingerprintInfoAstAnchor {

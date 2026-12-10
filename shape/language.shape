@@ -120,6 +120,15 @@ rule grammar_contract_providers {
   forbid provides ShapeLanguageDefinition except ShapeGrammar
 }
 
+rationale OneParserOneGrammar : DesignRationale<rule grammar_contract_providers> {
+  applies_to rule grammar_contract_providers
+  why SingleParser
+  summary "Only the grammar provides the language definition and generated AST contract, and only the parser provides parsed modules, so every tool reads Shape through the same grammar and parser."
+  who {
+    owner ShapeMaintainers
+  }
+}
+
 memory DocsShapeBlockParsingContract : RefactorConstraint<fn DocsShapeBlockVerifier.verifyShapeCodeBlocks> {
   applies_to fn DocsShapeBlockVerifier.verifyShapeCodeBlocks
   status Explained
@@ -166,6 +175,16 @@ memory ParseDocumentContract : RefactorConstraint<fn ShapeParser.parseShapeModul
   guards {
     on_change require ReEvaluation<Self>
   }
+}
+
+reevaluation EndOfFileParseLocationChecked {
+  satisfies memory ParseDocumentContract
+  outcome Confirmed
+  summary "An error at the end of input now carries the end of the last real token as its line and column, and says the file ended, instead of NaN from the EOF token. Mid-file errors keep their token's position, and the Langium document, URI, and parse result are unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/parser.test.ts")
+  evidence ts("packages/shp-checker/src/parser.ts")
 }
 
 reevaluation ForbiddenPathGrammarRechecked {

@@ -127,6 +127,8 @@ caused by:
   - shape/history.shape: effect RevisionLog.purgeOldRevisions emits HardDelete<Revision>
   - shape/history.shape: resource Revision : AppendOnly
   - standard prelude: trait AppendOnly forbids final HardDelete<T>
+
+These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
 ```
 
 Each sentence is one step of the chain, and `caused by:` names the declaration behind each step. The checker judges the effect against the final forbids of its resource's traits before it looks at the component's grants. When a final forbid matches, the grant check is skipped, so the output reports the one real cause and no `missing grant` beside it. The diagnostic makes the model legible instead of only failing the build.

@@ -95,7 +95,10 @@ describe("guards on edited function sources", () => {
       expectOrderedFragments(render(fired), [
         "error: guarded source changed",
         "src/editor/merge.ts changed. It is the source of fn Editor.mergeAutosaves",
-        "add reevaluation satisfying memory MergeRefactorConstraint in this change",
+        'Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."',
+        "keep this behaviour, or leave src/editor/merge.ts unchanged;",
+        "add a reevaluation satisfying memory MergeRefactorConstraint, written for this change, whose summary says how;",
+        "if it drops the decision, stop and ask EditorTeam.",
         "caused by:",
         "shape/editor.shape: fn Editor.mergeAutosaves",
         "shape/editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>"

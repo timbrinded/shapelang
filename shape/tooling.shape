@@ -842,6 +842,15 @@ rationale AnalyzerCheckerSeparation : DesignRationale<component ShapeAnalyzer> {
   evidence ts("packages/shp-checker/src/analyzer-shape.ts#compareAnalyzerHintsToShape")
 }
 
+rationale EachToolSurfaceHasOneOwner : DesignRationale<rule tooling_contract_providers> {
+  applies_to rule tooling_contract_providers
+  why SingleOwner
+  summary "Only the formatter defines canonical formatting, only shp provides the command line, and only the language server provides LSP, so each user-facing surface has one implementation that cannot drift from another."
+  who {
+    owner ShapeMaintainers
+  }
+}
+
 memory AstGenerationUnknownSafety : RefactorConstraint<fn ShapeAstGenerator.generateShapeFromCodeSemanticGraph> {
   applies_to fn ShapeAstGenerator.generateShapeFromCodeSemanticGraph
   status Explained

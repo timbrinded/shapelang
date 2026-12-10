@@ -13,7 +13,7 @@ resource ContextModuleAllContextsAstAnchor : GeneratedAstAnchor {
 
 resource ContextModuleCheckContextTargetAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/context.ts#checkContextTarget")
-  fingerprint ast.semantic_subtree_v1("sha256:ddc7d3ce8d254ac6443562af9f64a38f3dccbc9231c162f5b94f8cd29554f6e6")
+  fingerprint ast.semantic_subtree_v1("sha256:e8b158edca2b6ab4ac6661f599e8e5248471b7aabd1b7d62faf080e0b8071b7c")
 }
 
 resource ContextModuleCheckContextTargetsAstAnchor : GeneratedAstAnchor {
@@ -69,7 +69,7 @@ relation ContextModuleCheckContextTargetGeneratedFromContextModuleCheckContextTa
   kind generated_from
   connects ContextModule -> ContextModuleCheckContextTargetAstAnchor
   roles { ContextModule as generated, ContextModuleCheckContextTargetAstAnchor as syntax }
-  expects ContextModuleCheckContextTargetAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ddc7d3ce8d254ac6443562af9f64a38f3dccbc9231c162f5b94f8cd29554f6e6")
+  expects ContextModuleCheckContextTargetAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e8b158edca2b6ab4ac6661f599e8e5248471b7aabd1b7d62faf080e0b8071b7c")
   summary "fn ContextModule.checkContextTarget generated from typescript function_declaration at packages/shp-checker/src/checker/rules/context.ts#checkContextTarget."
 }
 

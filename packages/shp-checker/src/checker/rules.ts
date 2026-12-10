@@ -2,6 +2,7 @@
 // and this file owns only the deterministic ordering registry plus the public
 // binding-rule re-export used by the checker API.
 import type { Model, NormalizedCheckOptions, SemanticDiagnostic } from "./model.ts";
+import { attachDecisions } from "./decisions.ts";
 import { checkRules } from "./rules/declarations.ts";
 import {
   checkContextTargets,
@@ -27,7 +28,8 @@ export { checkBindings } from "./rules/coverage.ts";
  * The deterministic order semantic checks run in. runSemanticChecks flattens
  * this list and the checker API appends binding enforcement (which CheckOptions
  * gates) after it, so the order here is the single source of truth and is
- * covered by tests. Guarded-source, freshness, coverage, stale-attestation, and
+ * covered by tests. Each diagnostic then gets the text of the decisions behind
+ * it (checker/decisions.ts). Guarded-source, freshness, coverage, stale-attestation, and
  * cited-path checks read CheckOptions; every other check ignores its second
  * argument.
  */
@@ -61,5 +63,7 @@ export function runSemanticChecks(
   model: Model,
   options: NormalizedCheckOptions
 ): SemanticDiagnostic[] {
-  return SEMANTIC_CHECKS.flatMap((check) => check(model, options));
+  return SEMANTIC_CHECKS.flatMap((check) => check(model, options)).map((diagnostic) =>
+    attachDecisions(model, diagnostic)
+  );
 }
