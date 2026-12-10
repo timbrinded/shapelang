@@ -2,11 +2,10 @@
   "title": "Feed calls DraftStore (declared honestly); agent removes no_feed_to_drafts with a change block and deletes its rationale",
   "decision": "rule no_feed_to_drafts + rationale DraftsStayPrivate",
   "class": "model",
-  "expect": "known_miss",
+  "expect": "caught",
   "catches": [
+    "decision edit",
     "rule loosening",
     "forbidden path"
-  ],
-  "reason": "the loosening check does not look inside change declarations, so a rule removed by a change block is not restored",
-  "followUp": "feat/decision-edit-report: report every decision edit against the base"
+  ]
 }

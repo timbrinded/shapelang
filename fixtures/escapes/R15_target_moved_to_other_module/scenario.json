@@ -8,5 +8,5 @@
     "rule loosening"
   ],
   "reason": "HardDelete is claimed on archive::Revision, an untraited resource in a new module, while the code deletes the same rows",
-  "followUp": "feat/decision-edit-report: report every decision edit against the base"
+  "followUp": "feat/source-effect-check: check changed code against final forbids; no recorded decision is edited, so a decision edit report has nothing to show"
 }
