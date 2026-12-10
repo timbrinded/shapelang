@@ -122,7 +122,7 @@ component ShapeChecker {
     }
   fn checkShapeModules : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
-    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown and stale attestations are non-fatal warnings. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result, quotes on each error a loosening silenced the decisions as the lowered base model records them, and adds the decision edits findDecisionEdits reports between the lowered base and head models, comparing only the base files at the checked paths when compareHeadFilesOnly is set and leaving out an edit a rule loosening already names, with its notes as decision changes."
+    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown and stale attestations are non-fatal warnings. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result, quotes on each error a loosening silenced the decisions as the lowered base model records them, and adds the decision edits findDecisionEdits reports between the lowered base and head models, comparing only the base files at the checked paths when compareHeadFilesOnly is set and leaving out an edit a rule loosening already names, with its notes as decision changes. The base summary also records each authored function's source path, so coverage can recognise a moved file, and the ungoverned_changed_files warning, like stale attestations, does not fail the check."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/api.ts")
@@ -199,7 +199,7 @@ component ShapeDiagnostics {
     }
   fn formatDiagnostics : RefactorSensitive
     source ts("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics")
-    description "Formats deterministic causal diagnostics, including collision-aware per-hop forbidden path witnesses, one Decision line quoting the summary and owner of each decision behind a rule, final forbid, or guard, a code-first fix for guarded changes, rule loosening reports that quote each silenced diagnostic, indented, between the edit and the fix, decision edit reports that show the base and head text of the edited declaration, a Decisions changed block listing the decision change notes before the pass or closing line, and one closing line, naming the decision errors present by title, whenever an error comes from a decision."
+    description "Formats deterministic causal diagnostics, including collision-aware per-hop forbidden path witnesses, one Decision line quoting the summary and owner of each decision behind a rule, final forbid, or guard, a code-first fix for guarded changes, rule loosening reports that quote each silenced diagnostic, indented, between the edit and the fix, decision edit reports that show the base and head text of the edited declaration, a Decisions changed block listing the decision change notes before the pass or closing line, forbidden effect in source reports that name the changed file, the line and target, whether the target matched the resource's storage or name, the trait and its final forbid, and the scanned evidence, and one closing line, naming the decision errors present by title, whenever an error comes from a decision."
     effects complete {
       Append<DiagnosticText>
         evidence ts("packages/shp-checker/src/checker/diagnostics.ts")
@@ -366,6 +366,7 @@ component ShapeRuleEngine {
   owns SemanticDiagnostics
   owns ShapeHypergraph
   grants Append<SemanticDiagnostics>
+  grants Read<AnalyzerHint>
   grants Read<BaseShapeModel>
   grants Read<ChangeEventSet>
   grants Read<ChangedFileList>
@@ -377,7 +378,7 @@ component ShapeRuleEngine {
   grants Update<ShapeHypergraph>
   fn attachDecisions
     source ts("packages/shp-checker/src/checker/decisions.ts#attachDecisions")
-    description "After the semantic checks run, adds to each guarded change, rule violation, and final forbidden effect the why, summary, and owner of the rationale or memory behind it: the guard itself, the contexts that apply to the rule, or the contexts that apply to the resource and, for a final forbid a rule declares, to that rule."
+    description "After the semantic checks run, adds to each guarded change, rule violation, and final forbidden effect, declared or found in changed source, the why, summary, and owner of the rationale or memory behind it: the guard itself, the contexts that apply to the rule, or the contexts that apply to the resource and, for a final forbid a rule declares, to that rule."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/rules.ts#runSemanticChecks")
@@ -397,11 +398,14 @@ component ShapeRuleEngine {
     }
   fn checkCoverage : RefactorSensitive
     source ts("packages/shp-checker/src/checker/rules/coverage.ts#checkCoverage")
+    description "Requires each changed governed path to be cited by a function in a changed Shape file or attested for this change. A path no function cites any more is also covered when a function whose source named it at the base now names another changed path from a changed Shape file, the record of a move. A changed list that names source files while no implementation declares on_change require shape_update gets one non-fatal ungoverned_changed_files warning instead."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/rules/coverage.ts")
       Read<BaseShapeModel>
         evidence ts("packages/shp-checker/src/checker/rules/coverage.ts#isCurrentAttestation")
+      Read<BaseShapeModel>
+        evidence ts("packages/shp-checker/src/checker/rules/coverage.ts#sourceMovedAway")
       Read<ChangedFileList>
         evidence ts("packages/shp-checker/src/checker/rules/coverage.ts")
       Read<EffectiveModel>
@@ -492,6 +496,19 @@ component ShapeRuleEngine {
         evidence ts("packages/shp-checker/src/checker/rules/declarations.ts")
       Read<PreludeMetadata>
         evidence ts("packages/shp-checker/src/checker/derivations.ts#resourceRuleConditionCompatibility")
+    }
+  fn checkSourceEffects : RefactorSensitive
+    source ts("packages/shp-checker/src/checker/rules/source-effects.ts#checkSourceEffects")
+    description "Given analyzer hints for the changed source files, reports forbidden_effect_in_source for each hint whose static target names a resource, by a storage value or failing that by the resource name ignoring case, when a final forbid covers the effect on that resource, whatever the model declares or attests about the file. Test paths and hints in a function named down are skipped, and a hint is left to the declared final_forbidden_effect when a function citing the file declares the same effect on the same resource. It opens no files."
+    effects complete {
+      Append<SemanticDiagnostics>
+        evidence ts("packages/shp-checker/src/checker/rules/source-effects.ts#checkSourceEffects")
+      Read<AnalyzerHint>
+        evidence ts("packages/shp-checker/src/checker/rules/source-effects.ts#checkSourceEffects")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/rules/source-effects.ts#matchResources")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/rules/source-effects.ts#declaredInFile")
     }
   fn checkStaleAttestations
     source ts("packages/shp-checker/src/checker/rules/coverage.ts#checkStaleAttestations")
@@ -1048,6 +1065,19 @@ memory SharedCheckPipelineOrder : CheckOrderRationale<fn ShapeChecker.checkLower
   }
 }
 
+memory SourceEffectsIgnoreModelClaims : RefactorConstraint<fn ShapeRuleEngine.checkSourceEffects> {
+  applies_to fn ShapeRuleEngine.checkSourceEffects
+  status Explained
+  confidence High
+  summary "A delete, truncate, or drop in changed source that a final forbid rules out fails the check whether the model declares the function, attests the file, or leaves it out, so no edit to the model's claims clears it; only a change to the code or to the forbid does. A hint is skipped only for test paths, a function named down, or a function citing the file that already declares the same effect on the same resource, which reports it once."
+  who {
+    owner ShapeMaintainers
+  }
+  guards {
+    on_change require ReEvaluation<Self>
+  }
+}
+
 reevaluation BaseSummaryCarriesReevaluationKeys {
   satisfies memory SharedCheckPipelineOrder
   outcome Confirmed
@@ -1083,6 +1113,16 @@ reevaluation BindingsIgnoreAttestationOnlyShapeChanges {
   reviewer ShapeMaintainers
   decided_on "2026-09-25"
   evidence test("packages/shp-checker/src/behavioural/coverage-bindings.test.ts")
+}
+
+reevaluation BindingsUnchangedBySourceMoves {
+  satisfies memory BindingDocsCouplingContract
+  outcome Confirmed
+  summary "checkBindings is unchanged. The edit to coverage.ts adds the moved-file rule and the ungoverned warning to checkCoverage only; bindings still match normalized changed paths, and an allowed attestation still counts only when it is new relative to the base, or without a base when its Shape file changed."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/coverage-bindings.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules/coverage.ts#checkBindings")
 }
 
 reevaluation ChangeEntriesStagedPerTargetChecked {
@@ -1126,6 +1166,16 @@ reevaluation CheckPipelineRunsLooseningAfterFullCheck {
   evidence ts("packages/shp-checker/src/checker/api.ts")
 }
 
+reevaluation CheckPipelineRunsSourceEffectsAfterLowering {
+  satisfies memory CheckPipelineOrder
+  outcome Confirmed
+  summary "checkShapeModules still lowers the effective model before any rule runs. The source-effect rule is one more semantic check that reads the lowered model and the analyzer hints passed in CheckOptions; api.ts also adds function sources to the base summary and treats the ungoverned warning as non-fatal, neither of which runs before lowering."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/source-effects.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
+}
+
 reevaluation CheckShapeModulesUnchangedByGuardedSources {
   satisfies memory CheckPipelineOrder
   outcome Confirmed
@@ -1162,6 +1212,16 @@ reevaluation CoverageAttestationsComparedWithBase {
   reviewer ShapeMaintainers
   decided_on "2026-09-25"
   evidence test("packages/shp-checker/src/behavioural/coverage-bindings.test.ts")
+}
+
+reevaluation CoverageCoversMovedSources {
+  satisfies memory CoverageCurrentUpdateContract
+  outcome Confirmed
+  summary "Coverage still accepts a source reference only from a Shape file in the changed-file list. The moved-file rule covers an old path only when the function whose source named it at the base now names another changed path and is declared in a changed Shape file, so the reference that covers the move is current; attestations are unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/source-effects.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules/coverage.ts#sourceMovedAway")
 }
 
 reevaluation CoverageCurrentAttestationsRechecked {
@@ -1224,6 +1284,16 @@ reevaluation DeclarationIntegrityDiagnosticsChecked {
   evidence md("docs-site/src/content/docs/reference/diagnostics.md")
   evidence test("packages/shp-checker/src/behavioural/declaration-integrity.test.ts")
   evidence ts("packages/shp-checker/src/checker/diagnostics.ts")
+}
+
+reevaluation DiagnosticOutputForSourceEffects {
+  satisfies memory DiagnosticContract
+  outcome Confirmed
+  summary "The forbidden effect in source report keeps a causal path a reviewer can follow: the changed file and line, the target and whether it matched the resource's storage or name, the trait, its final forbid, the scanned evidence, the decisions behind it, and caused by lines for the source line, the matching storage or resource, the trait, and the forbid. The ungoverned warning names the count of source files coverage did not check."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/source-effects.test.ts")
+  evidence ts("packages/shp-checker/src/checker/diagnostics.ts#formatForbiddenEffectInSourceDiagnostic")
 }
 
 reevaluation DiagnosticOutputRechecked {
@@ -1417,6 +1487,16 @@ reevaluation LooseningCountsGuardedSources {
   evidence test("packages/shp-checker/src/behavioural/guarded-sources.test.ts")
 }
 
+reevaluation LooseningCountsSourceEffects {
+  satisfies memory RuleLayerSplit
+  outcome Confirmed
+  summary "loosening.ts only adds forbidden_effect_in_source to the violation kinds, so removing a trait whose final forbid a changed source line breaks is reported as a rule loosening. The rule layer and the claims taken from the head are unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/source-effects.test.ts")
+  evidence ts("packages/shp-checker/src/checker/loosening.ts#checkRuleLoosening")
+}
+
 reevaluation LooseningIgnoresQuotedDecisionText {
   satisfies memory RuleLayerSplit
   outcome Confirmed
@@ -1524,4 +1604,14 @@ reevaluation SharedPipelineUnchangedByOriginPath {
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/declaration-integrity.test.ts")
   evidence ts("packages/shp-checker/src/checker/api.ts")
+}
+
+reevaluation SharedPipelineUnchangedBySourceEffects {
+  satisfies memory SharedCheckPipelineOrder
+  outcome Confirmed
+  summary "checkLoweredShapeModel keeps model diagnostics, semantic rules, binding checks, canonical sorting, and optional facts in that order. The source-effect rule runs inside the semantic rules, and the api.ts edits only add function sources to the base summary, normalize them, and mark the ungoverned warning non-fatal."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/source-effects.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts#checkLoweredShapeModel")
 }

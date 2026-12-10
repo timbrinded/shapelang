@@ -6,22 +6,38 @@ trait GeneratedAstAnchor {
 trait GeneratedCandidate {
 }
 
+resource ImplModuleAnalyzeChangedSourcesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-cli/src/commands/check/impl.ts#analyzeChangedSources")
+  fingerprint ast.semantic_subtree_v1("sha256:5d394c8df25b38f28919c37011168785e863efb5f3ec4593bf6940ae277e9042")
+}
+
 resource ImplModuleCheckAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/commands/check/impl.ts#check")
-  fingerprint ast.semantic_subtree_v1("sha256:e4222927c4c59dc2dcd9fef06647636dea5afb98f99fb5f9293317585a2c6287")
+  fingerprint ast.semantic_subtree_v1("sha256:ca0568c460d1dcdd030b78f6661467ade255b1c8065a6abfa5600633fcaae85d")
 }
 
 component ImplModule : GeneratedCandidate {
+  fn analyzeChangedSources
+    source ts("packages/shp-cli/src/commands/check/impl.ts#analyzeChangedSources")
+    effects unknown
   fn check
     source ts("packages/shp-cli/src/commands/check/impl.ts#check")
     effects unknown
+}
+
+relation ImplModuleAnalyzeChangedSourcesGeneratedFromImplModuleAnalyzeChangedSourcesAstAnchor {
+  kind generated_from
+  connects ImplModule -> ImplModuleAnalyzeChangedSourcesAstAnchor
+  roles { ImplModule as generated, ImplModuleAnalyzeChangedSourcesAstAnchor as syntax }
+  expects ImplModuleAnalyzeChangedSourcesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5d394c8df25b38f28919c37011168785e863efb5f3ec4593bf6940ae277e9042")
+  summary "fn ImplModule.analyzeChangedSources generated from typescript function_declaration at packages/shp-cli/src/commands/check/impl.ts#analyzeChangedSources."
 }
 
 relation ImplModuleCheckGeneratedFromImplModuleCheckAstAnchor {
   kind generated_from
   connects ImplModule -> ImplModuleCheckAstAnchor
   roles { ImplModule as generated, ImplModuleCheckAstAnchor as syntax }
-  expects ImplModuleCheckAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e4222927c4c59dc2dcd9fef06647636dea5afb98f99fb5f9293317585a2c6287")
+  expects ImplModuleCheckAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ca0568c460d1dcdd030b78f6661467ade255b1c8065a6abfa5600633fcaae85d")
   summary "fn ImplModule.check generated from typescript function_declaration at packages/shp-cli/src/commands/check/impl.ts#check."
 }
 

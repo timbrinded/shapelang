@@ -68,6 +68,7 @@ const RULE_DECLARATION_KINDS: Record<RuleDeclaration["$type"], string> = {
  */
 const VIOLATION_KINDS: ReadonlySet<SemanticDiagnostic["kind"]> = new Set([
   "final_forbidden_effect",
+  "forbidden_effect_in_source",
   "forbidden_hypercycle",
   "forbidden_path",
   "forbidden_provides",

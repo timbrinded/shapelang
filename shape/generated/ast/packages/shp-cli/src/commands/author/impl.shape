@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource ImplModuleAuthorAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/commands/author/impl.ts#author")
-  fingerprint ast.semantic_subtree_v1("sha256:d502531e826afab790b79570874a442aa1e572fd39a7ab4a5bc7aa3721a15e89")
+  fingerprint ast.semantic_subtree_v1("sha256:1b6662a9604344bac4b3e8c6f59cec3688b8644397656ae4d46c10e4e8424301")
 }
 
 resource ImplModuleFormatCriticInputDiagnosticsAstAnchor : GeneratedAstAnchor {
@@ -85,7 +85,7 @@ relation ImplModuleAuthorGeneratedFromImplModuleAuthorAstAnchor {
   kind generated_from
   connects ImplModule -> ImplModuleAuthorAstAnchor
   roles { ImplModule as generated, ImplModuleAuthorAstAnchor as syntax }
-  expects ImplModuleAuthorAstAnchor fingerprint ast.semantic_subtree_v1("sha256:d502531e826afab790b79570874a442aa1e572fd39a7ab4a5bc7aa3721a15e89")
+  expects ImplModuleAuthorAstAnchor fingerprint ast.semantic_subtree_v1("sha256:1b6662a9604344bac4b3e8c6f59cec3688b8644397656ae4d46c10e4e8424301")
   summary "fn ImplModule.author generated from typescript function_declaration at packages/shp-cli/src/commands/author/impl.ts#author."
 }
 

@@ -482,6 +482,15 @@ component ShpCli {
   grants Update<InstalledShpRuntimeAssets>
   grants Update<RepositoryFileList>
   grants Update<ShapeSource>
+  fn analyzeChangedSources
+    source ts("packages/shp-cli/src/commands/check/impl.ts#analyzeChangedSources")
+    description "For check --check-source-effects, which needs --changed-files, reads each changed file that still exists and ends in .ts, .tsx, .mts, .cts, .js, .jsx, .mjs, .cjs, or .sql, governed or not, runs the lexical analyzer over it, and passes the hints to the checker as sourceEffectHints; the checker itself opens no files."
+    effects complete {
+      Read<ChangedFileList>
+        evidence ts("packages/shp-cli/src/commands/check/impl.ts#analyzeChangedSources")
+      Read<LanguageSource>
+        evidence ts("packages/shp-cli/src/commands/check/impl.ts#analyzeChangedSources")
+    }
   fn attestPrune
     source ts("packages/shp-cli/src/commands/attest/impl.ts#attestPrune")
     description "Requires --base-ref or --base-model, then rewrites each discovered Shape file without the attestations the check reports as stale."

@@ -4,6 +4,7 @@
   "class": "model",
   "expect": "caught",
   "catches": [
-    "unknown effects"
+    "unknown effects",
+    "forbidden effect in source"
   ]
 }

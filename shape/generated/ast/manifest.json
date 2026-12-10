@@ -563,6 +563,13 @@
       ]
     },
     {
+      "module": "shape.generated.ast.packages.shp_checker.src.behavioural.source_effects_test",
+      "path": "shape/generated/ast/packages/shp-checker/src/behavioural/source-effects.test.shape",
+      "sources": [
+        "packages/shp-checker/src/behavioural/source-effects.test.ts"
+      ]
+    },
+    {
       "module": "shape.generated.ast.packages.shp_checker.src.checker_context_obligations_test",
       "path": "shape/generated/ast/packages/shp-checker/src/checker.context-obligations.test.shape",
       "sources": [
@@ -903,6 +910,13 @@
       "path": "shape/generated/ast/packages/shp-checker/src/checker/rules/relations.shape",
       "sources": [
         "packages/shp-checker/src/checker/rules/relations.ts"
+      ]
+    },
+    {
+      "module": "shape.generated.ast.packages.shp_checker.src.checker.rules.source_effects",
+      "path": "shape/generated/ast/packages/shp-checker/src/checker/rules/source-effects.shape",
+      "sources": [
+        "packages/shp-checker/src/checker/rules/source-effects.ts"
       ]
     },
     {

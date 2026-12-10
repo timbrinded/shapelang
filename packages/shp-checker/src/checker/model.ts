@@ -10,6 +10,7 @@ import type {
   ShapeModule,
   TargetKind
 } from "../language/generated/ast.ts";
+import type { AnalyzerHint } from "../analyzer-types.ts";
 import type { ContextKind, TraitTypeParameter } from "../prelude.ts";
 import type { ParseDiagnostic } from "../parser.ts";
 import type { ChangeTrigger, Provenance, ShapeTarget } from "../shape-domain.ts";
@@ -31,6 +32,35 @@ export type SemanticDiagnostic =
       evidence?: string;
       /** The recorded decisions behind the rule or resource, filled in after the checks run. */
       decisions?: DecisionText[];
+      filePath?: string;
+      causedBy: string[];
+    }
+  | {
+      kind: "forbidden_effect_in_source";
+      /** The changed source file, repository-relative. */
+      sourcePath: string;
+      line: number;
+      effect: string;
+      /** The protected resource the target names. */
+      target: string;
+      /** The table or model name as the source writes it. */
+      sourceTarget: string;
+      /** Whether the source target matched a `storage` value or the resource name. */
+      matchedBy: "storage" | "name";
+      trait: string;
+      /** The rule that declares the final forbid, when a rule rather than a trait does. */
+      rule?: string;
+      /** The source text the analyzer matched. */
+      evidence: string;
+      /** The recorded decisions behind the rule or resource, filled in after the checks run. */
+      decisions?: DecisionText[];
+      filePath?: string;
+      causedBy: string[];
+    }
+  | {
+      kind: "ungoverned_changed_files";
+      /** How many changed files outside `.shape` the list names. */
+      sourceFileCount: number;
       filePath?: string;
       causedBy: string[];
     }
@@ -428,6 +458,15 @@ export type CheckOptions = {
    */
   repositoryFiles?: string[];
   /**
+   * Destructive-operation hints the analyzer found in the changed source files,
+   * as `shp check --check-source-effects` passes them. A hint whose static target
+   * names a resource, by its `storage` value or its name, is reported as
+   * `forbidden_effect_in_source` when a final forbid on that resource rules out
+   * the hint's effect, whatever the model says about the code. The checker never
+   * opens source files; the caller analyzes them and passes the hints here.
+   */
+  sourceEffectHints?: AnalyzerHint[];
+  /**
    * Repository root used to normalize absolute changed-file and provenance
    * paths before coverage and binding matching. Defaults to the current working
    * directory.
@@ -458,6 +497,8 @@ export type BaseModel = {
   reevaluationKeys: ReadonlySet<string>;
   /** `kind:name` of every rationale and memory in the base. */
   contextKeys: ReadonlySet<string>;
+  /** Each authored base function's `source` path, keyed by `Component.fn`. */
+  functionSources: ReadonlyMap<string, string>;
 };
 
 export type Fact =

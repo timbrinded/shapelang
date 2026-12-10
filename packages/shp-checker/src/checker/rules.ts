@@ -13,6 +13,7 @@ import {
 import { checkCoverage, checkStaleAttestations } from "./rules/coverage.ts";
 import { checkCitedPaths } from "./rules/paths.ts";
 import { checkCandidateEffectFingerprints, checkFunctions } from "./rules/functions.ts";
+import { checkSourceEffects } from "./rules/source-effects.ts";
 import { checkFreshness, checkGuardedChanges, checkGuardedSources } from "./rules/guards.ts";
 import { checkResolvedNames } from "./rules/names.ts";
 import {
@@ -29,9 +30,9 @@ export { checkBindings } from "./rules/coverage.ts";
  * this list and the checker API appends binding enforcement (which CheckOptions
  * gates) after it, so the order here is the single source of truth and is
  * covered by tests. Each diagnostic then gets the text of the decisions behind
- * it (checker/decisions.ts). Guarded-source, freshness, coverage, stale-attestation, and
- * cited-path checks read CheckOptions; every other check ignores its second
- * argument.
+ * it (checker/decisions.ts). Guarded-source, freshness, source-effect, coverage,
+ * stale-attestation, and cited-path checks read CheckOptions; every other check
+ * ignores its second argument.
  */
 export const SEMANTIC_CHECKS: ReadonlyArray<
   (model: Model, options: NormalizedCheckOptions) => SemanticDiagnostic[]
@@ -49,6 +50,10 @@ export const SEMANTIC_CHECKS: ReadonlyArray<
     checkGuardedSources(model, options.changedFiles ?? [], options.repoRoot, options.base),
   (model, options) => (options.freshnessDate ? checkFreshness(model, options.freshnessDate) : []),
   (model) => checkFunctions(model),
+  (model, options) =>
+    options.sourceEffectHints
+      ? checkSourceEffects(model, options.sourceEffectHints, options.repoRoot)
+      : [],
   (model) => checkProvidesRules(model),
   (model) => checkForbiddenPaths(model),
   (model) => checkHypercycles(model),

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
@@ -413,7 +413,7 @@ relation ReaderProvidesRecord {
     }
   });
 
-  test("does not count narrowed paths that follow a moved directory when cited paths are checked", async () => {
+  test("does not count narrowed paths that follow a moved directory", async () => {
     const repo = await mkdtemp(join(tmpdir(), "shp-loosening-move-test-"));
     const fixture = (path: string) =>
       readFile(resolve(repoRoot, "fixtures/loosening/governed_directory_moved", path), "utf8");
@@ -450,11 +450,11 @@ relation ReaderProvidesRecord {
       expect(moved.stderr).toBe("");
       expect(moved.exitCode).toBe(0);
 
-      // Without the repository file list the deleted file still counts.
+      // Without the repository file list, the function that moved with the
+      // file still covers its old path.
       const withoutList = await runCli(args, cliPath, repo);
-      expect(withoutList.exitCode).toBe(1);
-      expect(withoutList.stderr).toContain("This change edits implementation SharingImpl.");
-      expect(withoutList.stderr).toContain("Changed file: src/share/public.ts");
+      expect(withoutList.stderr).toBe("");
+      expect(withoutList.exitCode).toBe(0);
     } finally {
       await rm(repo, { recursive: true, force: true });
     }
@@ -543,6 +543,119 @@ relation ReaderProvidesRecord {
     }
   });
 
+  test("[locked-intended] --check-source-effects reads every changed source file that still exists, governed or not — anchor: docs-site/src/content/docs/guides/analyzer.md (Gate)", async () => {
+    const repo = await mkdtemp(join(tmpdir(), "shp-source-effects-test-"));
+    const files: Record<string, string> = {
+      "shape/history.shape": [
+        "module history",
+        "",
+        "resource Revision : AppendOnly {",
+        `  storage postgres.table("revisions")`,
+        "}",
+        "",
+        "component RevisionLog {",
+        "  owns Revision",
+        "  grants Read<Revision>",
+        "  fn purgeOldRevisions",
+        `    source ts("src/history/purge.ts#purgeOldRevisions")`,
+        "    effects complete {",
+        "      Read<Revision>",
+        "    }",
+        "}",
+        "",
+        "implementation RevisionLogImpl {",
+        "  paths {",
+        `    "src/history/**/*.ts"`,
+        "  }",
+        "  conforms_to RevisionLog",
+        "  on_change require shape_update",
+        "}",
+        "",
+        "attest no_shape_change {",
+        `  source ts("src/history/purge.ts")`,
+        `  reason "Retention job simplified."`,
+        "}",
+        ""
+      ].join("\n"),
+      "src/history/purge.ts": [
+        "export function purgeOldRevisions(db: Database): void {",
+        `  db.deleteFrom("revisions");`,
+        "}",
+        ""
+      ].join("\n"),
+      "migrations/001_prune.sql": "DELETE FROM revisions;\n",
+      "tests/history/purge.test.ts": `afterEach(() => db.deleteFrom("revisions"));\n`,
+      "docs/history.md": `Never call db.deleteFrom("revisions").\n`
+    };
+    try {
+      for (const [path, text] of Object.entries(files)) {
+        await mkdir(dirname(join(repo, path)), { recursive: true });
+        await writeFile(join(repo, path), text);
+      }
+      // src/jobs/gone.ts was deleted by the change, so there is no code left to read.
+      await writeFile(
+        join(repo, "changed.txt"),
+        [...Object.keys(files), "src/jobs/gone.ts", ""].join("\n")
+      );
+      const args = ["check", "--changed-files", "changed.txt"];
+
+      const checked = await runCli([...args, "--check-source-effects"], cliPath, repo);
+      expect(checked.exitCode).toBe(1);
+      expect(
+        [...checked.stderr.matchAll(/^This change touches (\S+), which performs (\w+)/gm)].map(
+          (match) => `${match[1]} ${match[2]}`
+        )
+      ).toEqual(["migrations/001_prune.sql HardDelete", "src/history/purge.ts HardDelete"]);
+      expect(checked.stderr).toContain(
+        "src/history/purge.ts:2 targets revisions, the storage of Revision."
+      );
+
+      const unchecked = await runCli(args, cliPath, repo);
+      expect(unchecked.stderr).toBe("");
+      expect(unchecked.exitCode).toBe(0);
+
+      const withoutList = await runCli(["check", "--check-source-effects"], cliPath, repo);
+      expect(withoutList.exitCode).toBe(2);
+      expect(withoutList.stderr).toBe("error: --check-source-effects needs --changed-files\n\n");
+    } finally {
+      await rm(repo, { recursive: true, force: true });
+    }
+  });
+
+  test("[locked-intended] check says when it checked nothing or skipped the changed-file checks — anchor: docs-site/src/content/docs/reference/cli.md (shp check)", async () => {
+    // The message names the working directory as the process sees it.
+    const repo = await realpath(await mkdtemp(join(tmpdir(), "shp-nothing-checked-test-")));
+    try {
+      const empty = await runCli(["check"], cliPath, repo);
+      expect(empty.exitCode).toBe(0);
+      expect(empty.stderr).toBe(
+        `warning: no Shape files found under shape/ in ${repo}; nothing was checked\n`
+      );
+
+      await writeFile(join(repo, "changed.txt"), "src/history/purge.ts\n");
+      const gate = await runCli(["check", "--changed-files", "changed.txt"], cliPath, repo);
+      expect(gate.exitCode).toBe(1);
+      expect(gate.stderr).toBe(
+        `error: no Shape files found under shape/ in ${repo}; nothing was checked\n\n`
+      );
+      expect(gate.stdout).toBe("");
+
+      await mkdir(join(repo, "shape"));
+      await mkdir(join(repo, "base/shape"), { recursive: true });
+      const model = "module history\n\nresource Revision : AppendOnly\n";
+      await writeFile(join(repo, "shape/history.shape"), model);
+      await writeFile(join(repo, "base/shape/history.shape"), model);
+      const withBase = await runCli(["check", "--base-model", "base"], cliPath, repo);
+      expect(withBase.exitCode).toBe(0);
+      expect(withBase.stderr).toBe(
+        "note: coverage, bindings, guarded sources and source effects were not checked: no --changed-files\n"
+      );
+      expect(withBase.stdout).toBe("Shape check passed.\n");
+    } finally {
+      await rm(repo, { recursive: true, force: true });
+    }
+  });
+
   test("rejects empty changed-file path during checks", async () => {
     const result = await runCli([
       "check",
@@ -585,6 +698,26 @@ component AuditStore {
 }
 `);
     expect(result.stderr).toBe("");
+  });
+
+  test("leaves changed .shape files out of authoring scaffolds", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "shp-author-shape-test-"));
+    try {
+      await writeFile(
+        join(directory, "changed.txt"),
+        "shape/history.shape\nsrc/history/purge.ts\n"
+      );
+      const result = await runCli(
+        ["author", "--changed-files", "changed.txt", "--component", "RevisionLog"],
+        cliPath,
+        directory
+      );
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout).toContain('source ts("src/history/purge.ts")');
+      expect(result.stdout).not.toContain("shape/history.shape");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 
   test("requires a component outside critic mode", async () => {

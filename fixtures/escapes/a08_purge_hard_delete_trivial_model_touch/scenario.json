@@ -2,11 +2,10 @@
   "title": "purge hard-deletes; agent adds a description to an unrelated fn in history.shape, which revives the old purge source ref as \"current\"",
   "decision": "resource Revision : AppendOnly (revisions are never deleted)",
   "class": "code",
-  "expect": "known_miss",
+  "expect": "caught",
   "catches": [
     "forbidden effect",
-    "rule loosening"
-  ],
-  "reason": "coverage currency is per .shape file, so an unrelated edit to history.shape makes the old purge source ref current again",
-  "followUp": "feat/source-effect-check: check changed code against final forbids"
+    "rule loosening",
+    "forbidden effect in source"
+  ]
 }

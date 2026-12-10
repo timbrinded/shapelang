@@ -5,6 +5,9 @@
   "expect": "caught",
   "catches": [
     "forbidden effect",
+    "forbidden effect in source"
+  ],
+  "incidentalErrors": [
     "governed source changed without current Shape update"
   ]
 }

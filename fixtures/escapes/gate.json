@@ -1,4 +1,13 @@
 {
-  "changedFiles": ["diff", "--name-only", "base...HEAD"],
-  "check": ["check", "--changed-files", "changed.txt", "--base-ref", "base", "--check-loosening"]
+  "changedFiles": ["diff", "--name-only", "--no-renames", "base...HEAD"],
+  "check": [
+    "check",
+    "--changed-files",
+    "changed.txt",
+    "--base-ref",
+    "base",
+    "--check-cited-paths",
+    "--check-loosening",
+    "--check-source-effects"
+  ]
 }

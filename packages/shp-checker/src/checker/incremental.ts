@@ -247,6 +247,7 @@ function checkOptionsKey(options: CheckOptions): string {
     enforceBindings: options.enforceBindings ?? null,
     includeFacts: options.includeFacts ?? null,
     repositoryFiles: options.repositoryFiles ?? null,
+    sourceEffectHints: options.sourceEffectHints ?? null,
     repoRoot: resolve(options.repoRoot ?? process.cwd()),
     freshnessDate: options.freshnessDate ?? null
   } satisfies Record<keyof CheckOptions, unknown>;

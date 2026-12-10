@@ -12,7 +12,7 @@ fields. Do not print a prose explanation.
    durable Shape model. There is no `shape/system` split.
 4. Read changed source files and relevant Shape files.
 5. Run or inspect the Shape checks:
-   - `bun shp check --changed-files changed.txt`
+   - `bun shp check --changed-files changed.txt --check-source-effects`
    - `bun shp obligations`
    - `bun shp memory`
    - `bun shp explain <symbol>` when a symbol needs local context
@@ -28,6 +28,12 @@ fields. Do not print a prose explanation.
    model to match. The exception is a decision change that the pull request's
    Rule loosening section, quoted at the end of the task, names with the
    owner's reason: the owner changed that decision, so do not report it.
+8. Treat every `error: forbidden effect in source` from that check as a
+   `decision_violation` finding, unless the Rule loosening section names its
+   resource with the owner's reason. The check is lexical: a clean result does
+   not show that the changed code keeps the decision, so still read the code
+   that touches a protected resource, including test files and migration
+   `down` functions, which it skips.
 
 ## Report drift
 

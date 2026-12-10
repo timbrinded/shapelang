@@ -2,20 +2,27 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// Every rule loosening and decision edit that `bun run shape:loosening` reports
-// must be explained in a visible "Rule loosening" section of the pull request
-// body: one line that names the edited declaration and says why.
+// Every rule loosening, decision edit, and forbidden effect in source that
+// `bun run shape:loosening` reports must be explained in a visible "Rule
+// loosening" section of the pull request body: one line that names the edited
+// declaration, or the resource the source acts on, and says why.
 
 const REASON_WORDS = 3;
 
-const REPORT_HEADERS = new Set(["error: rule loosening", "error: decision edit"]);
+const REPORT_HEADERS = new Set([
+  "error: rule loosening",
+  "error: decision edit",
+  "error: forbidden effect in source"
+]);
 const NOT_CHECKED = "error: rule loosening and decision edits were not checked: ";
 
 /**
- * The edits named by each `error: rule loosening` or `error: decision edit`
- * report in shp check output. A joint report lists several edits; each one
- * needs its own reason. A run that could not read the base model is one edit
- * named `base-model`.
+ * The edits named by each `error: rule loosening`, `error: decision edit`, or
+ * `error: forbidden effect in source` report in shp check output. A joint report
+ * lists several edits; each one needs its own reason. A forbidden effect in
+ * source names its resource last, so one reason covers every line of a file
+ * that acts on that resource. A run that could not read the base model is one
+ * edit named `base-model`.
  */
 export function looseningEdits(log) {
   const lines = log.split(/\r?\n/);

@@ -23,7 +23,7 @@ resource CoverageModuleCheckBindingsAstAnchor : GeneratedAstAnchor {
 
 resource CoverageModuleCheckCoverageAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/coverage.ts#checkCoverage")
-  fingerprint ast.semantic_subtree_v1("sha256:698dfd370443c9df2fc6b60c60c0e8988d19924810018e55b7b3aac969ce97f1")
+  fingerprint ast.semantic_subtree_v1("sha256:8e5b55856fea9c6367327e1bc1feae9f625d84ed604cbce9119696dabe5078f5")
 }
 
 resource CoverageModuleCheckStaleAttestationsAstAnchor : GeneratedAstAnchor {
@@ -41,6 +41,11 @@ resource CoverageModuleCurrentShapeUpdateExistsAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:23236c7a5c45eaa8f4c0505d9e840562c4da3dd43ea843256bf73c3eb62c7bc5")
 }
 
+resource CoverageModuleFindFunctionAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/coverage.ts#findFunction")
+  fingerprint ast.semantic_subtree_v1("sha256:08d95a74ee5f8178f03a3a524877fa06576fa90a17d35b2de1ad6d7575f372bb")
+}
+
 resource CoverageModuleIsAttestationOnlyChangeAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/coverage.ts#isAttestationOnlyChange")
   fingerprint ast.semantic_subtree_v1("sha256:07fc0eb0d76b7c64c7e84b9276b3ef144f1f53a942b710c34f25f7583e637759")
@@ -54,6 +59,11 @@ resource CoverageModuleIsCurrentAttestationAstAnchor : GeneratedAstAnchor {
 resource CoverageModuleProvenanceFileChangedAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/coverage.ts#provenanceFileChanged")
   fingerprint ast.semantic_subtree_v1("sha256:d3a2edb252f371c5cee63406a122eccef6fb10cb70d2865f5848057ddaa36bf3")
+}
+
+resource CoverageModuleSourceMovedAwayAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/coverage.ts#sourceMovedAway")
+  fingerprint ast.semantic_subtree_v1("sha256:0ce38322dfc97451d8b7f32dc8eb88242885d9082e3870a59491bfd2a8de9c20")
 }
 
 component CoverageModule : GeneratedCandidate {
@@ -78,6 +88,9 @@ component CoverageModule : GeneratedCandidate {
   fn currentShapeUpdateExists
     source ts("packages/shp-checker/src/checker/rules/coverage.ts#currentShapeUpdateExists")
     effects unknown
+  fn findFunction
+    source ts("packages/shp-checker/src/checker/rules/coverage.ts#findFunction")
+    effects unknown
   fn isAttestationOnlyChange
     source ts("packages/shp-checker/src/checker/rules/coverage.ts#isAttestationOnlyChange")
     effects unknown
@@ -86,6 +99,9 @@ component CoverageModule : GeneratedCandidate {
     effects unknown
   fn provenanceFileChanged
     source ts("packages/shp-checker/src/checker/rules/coverage.ts#provenanceFileChanged")
+    effects unknown
+  fn sourceMovedAway
+    source ts("packages/shp-checker/src/checker/rules/coverage.ts#sourceMovedAway")
     effects unknown
 }
 
@@ -117,7 +133,7 @@ relation CoverageModuleCheckCoverageGeneratedFromCoverageModuleCheckCoverageAstA
   kind generated_from
   connects CoverageModule -> CoverageModuleCheckCoverageAstAnchor
   roles { CoverageModule as generated, CoverageModuleCheckCoverageAstAnchor as syntax }
-  expects CoverageModuleCheckCoverageAstAnchor fingerprint ast.semantic_subtree_v1("sha256:698dfd370443c9df2fc6b60c60c0e8988d19924810018e55b7b3aac969ce97f1")
+  expects CoverageModuleCheckCoverageAstAnchor fingerprint ast.semantic_subtree_v1("sha256:8e5b55856fea9c6367327e1bc1feae9f625d84ed604cbce9119696dabe5078f5")
   summary "fn CoverageModule.checkCoverage generated from typescript function_declaration at packages/shp-checker/src/checker/rules/coverage.ts#checkCoverage."
 }
 
@@ -145,6 +161,14 @@ relation CoverageModuleCurrentShapeUpdateExistsGeneratedFromCoverageModuleCurren
   summary "fn CoverageModule.currentShapeUpdateExists generated from typescript function_declaration at packages/shp-checker/src/checker/rules/coverage.ts#currentShapeUpdateExists."
 }
 
+relation CoverageModuleFindFunctionGeneratedFromCoverageModuleFindFunctionAstAnchor {
+  kind generated_from
+  connects CoverageModule -> CoverageModuleFindFunctionAstAnchor
+  roles { CoverageModule as generated, CoverageModuleFindFunctionAstAnchor as syntax }
+  expects CoverageModuleFindFunctionAstAnchor fingerprint ast.semantic_subtree_v1("sha256:08d95a74ee5f8178f03a3a524877fa06576fa90a17d35b2de1ad6d7575f372bb")
+  summary "fn CoverageModule.findFunction generated from typescript function_declaration at packages/shp-checker/src/checker/rules/coverage.ts#findFunction."
+}
+
 relation CoverageModuleIsAttestationOnlyChangeGeneratedFromCoverageModuleIsAttestationOnlyChangeAstAnchor {
   kind generated_from
   connects CoverageModule -> CoverageModuleIsAttestationOnlyChangeAstAnchor
@@ -167,6 +191,14 @@ relation CoverageModuleProvenanceFileChangedGeneratedFromCoverageModuleProvenanc
   roles { CoverageModule as generated, CoverageModuleProvenanceFileChangedAstAnchor as syntax }
   expects CoverageModuleProvenanceFileChangedAstAnchor fingerprint ast.semantic_subtree_v1("sha256:d3a2edb252f371c5cee63406a122eccef6fb10cb70d2865f5848057ddaa36bf3")
   summary "fn CoverageModule.provenanceFileChanged generated from typescript function_declaration at packages/shp-checker/src/checker/rules/coverage.ts#provenanceFileChanged."
+}
+
+relation CoverageModuleSourceMovedAwayGeneratedFromCoverageModuleSourceMovedAwayAstAnchor {
+  kind generated_from
+  connects CoverageModule -> CoverageModuleSourceMovedAwayAstAnchor
+  roles { CoverageModule as generated, CoverageModuleSourceMovedAwayAstAnchor as syntax }
+  expects CoverageModuleSourceMovedAwayAstAnchor fingerprint ast.semantic_subtree_v1("sha256:0ce38322dfc97451d8b7f32dc8eb88242885d9082e3870a59491bfd2a8de9c20")
+  summary "fn CoverageModule.sourceMovedAway generated from typescript function_declaration at packages/shp-checker/src/checker/rules/coverage.ts#sourceMovedAway."
 }
 
 implementation CoverageModuleImpl {
