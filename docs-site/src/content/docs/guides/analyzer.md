@@ -3,7 +3,7 @@ title: Analyzer Hints
 description: Scan source files for obvious hard deletes, truncates, and table drops with shp analyze, and compare them with the effects the Shape model declares.
 ---
 
-`shp analyze` scans source files lexically for a small set of obvious destructive operations (hard deletes, truncates, and table drops) and reports each one as a hint. Given Shape files, it compares each hint with the effects the model declares and warns where the two disagree. Its output is advisory. `shp check` never reads it, and a clean run does not show that a model's effects are complete; the checker still judges only the declared model.
+`shp analyze` scans source files lexically for a small set of obvious destructive operations (hard deletes, truncates, and table drops) and reports each one as a hint. Given Shape files, it compares each hint with the effects the model declares and warns where the two disagree. Its output is advisory, and a clean run does not show that a model's effects are complete. `shp check` reads changed source only under `--check-source-effects`, lexically, to test recorded final forbids; it never runs it. That use is described under [Gate](#gate).
 
 ## Two modes
 
@@ -198,6 +198,47 @@ The analyzer is a lexical scanner. The cases below produce no hint, a wrong hint
 - JavaScript regular-expression literals, which are not masked, so their contents are scanned as code.
 - Language-aware analysis outside SQL and TypeScript. Python, Go, Rust, and Swift files are read with the TypeScript matchers, so an empty result for them says nothing about their effects. Swift support in [`shp ast`](/shapelang/guides/ast-drafts/) adds no Swift effect analysis.
 - Function forms the anchor pass does not recognise: concise arrow functions, callbacks passed to other calls, literal return types such as `function f(): "done" {`, assigned arrows with a line break between `=` and the parameter list, and malformed scopes. Hints inside them stay unanchored.
+
+## Gate
+
+`shp check --changed-files changed.txt --check-source-effects` runs the same scanner over every changed file that still exists and ends in `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, or `.sql`, whether or not an implementation governs it. It does not compare hints with declared effects. It asks one question: does the changed code delete, truncate, or drop a resource that a final forbid protects? Each such hint fails the check with [`error: forbidden effect in source`](/shapelang/reference/diagnostics/#error-forbidden-effect-in-source), whatever the model says about the file. The analyzer still reads the files; the checker receives only its hints.
+
+With the `storage` line from the worked example in place, but `purgeOldRevisions` left out of the model, and `src/history/purge.ts` in `changed.txt`, the check exits `1`:
+
+```text
+$ shp check --changed-files changed.txt --check-source-effects
+error: forbidden effect in source
+
+This change touches src/history/purge.ts, which performs HardDelete on resource Revision.
+src/history/purge.ts:2 targets revisions, the storage of Revision.
+Revision has trait AppendOnly.
+AppendOnly forbids final HardDelete<Revision>.
+evidence: return db.deleteFrom("revisions");
+
+caused by:
+  - src/history/purge.ts:2: HardDelete on revisions
+  - shape/history.shape: resource Revision storage postgres.table
+  - shape/history.shape: resource Revision : AppendOnly
+  - standard prelude: trait AppendOnly forbids final HardDelete<T>
+
+warning: no implementation governs source paths
+
+The changed-file list names 1 source file, but no implementation declares on_change require shape_update, so coverage checks none of them against this model.
+
+Errors from recorded decisions: forbidden effect in source. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
+```
+
+The warning appears because this example model has no `implementation`, so coverage checks nothing; the source check runs either way. A hint names a resource when its static target matches one of the resource's `storage` values, or, when no `storage` value matches, the resource's own name, ignoring case. Storage matching follows [Target](#how-comparison-works) above with one difference: when one side names a schema and the other does not, only the table names are compared, so `DELETE FROM public.revisions` matches a `storage` value of `revisions`. A hint is not reported when a function that cites the file, by `source` or by the effect's `evidence`, declares the same effect on the same resource, because the declared `forbidden effect` already reports it.
+
+The check is lexical. It catches the obvious cases, such as a purge job left out of the model, attested with a false reason, or moved to a file no implementation governs. It does not stop a determined workaround. These pass it:
+
+- a hint without a static target, such as a table name held in a variable or SQL built at runtime;
+- every case under [Limits](#limits);
+- files whose path matches `*.test.*`, `*.spec.*`, or `__tests__/`, which are skipped because test teardown routinely empties tables;
+- code inside a function named `down`, which is skipped as a migration's rollback;
+- files outside the changed-file list, and files the change deleted.
+
+Treat the skipped paths as known bypasses and review them as such.
 
 ## Responding to a warning
 

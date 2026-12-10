@@ -30,7 +30,7 @@ Claims live in `.shape` files under `shape/`. Together the files form the Shape 
 
 ## The boundary
 
-Shape judges only the declared Shape model. `shp check` reads `.shape` files and, when given, a changed-file list. It never opens or runs the application source that `source` and `evidence` refs name. It does not prove that the implementation matches the claims, and it does not replace tests, typechecks, or code review.
+Shape judges only the declared Shape model. `shp check` reads `.shape` files and, when given, a changed-file list. It never runs application source, and it reads it only under `--check-source-effects`, which scans the changed files lexically for deletes, truncates, and table drops that a recorded final forbid rules out. It does not prove that the implementation matches the claims, and it does not replace tests, typechecks, or code review.
 
 A passing check means the claims are coherent with each other. When CI also supplies a changed-file list, a pass also covers the change-set checks described under [Where Shape sits in review](#where-shape-sits-in-review). Whether the claims describe the code truthfully is decided in review.
 

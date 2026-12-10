@@ -34,13 +34,13 @@ With no file arguments, the commands that read the Shape model (`check`, `covera
 
 | Code | Meaning |
 | --- | --- |
-| `0` | The command completed. For `check` and `coverage`, no blocking diagnostic remains; stale-attestation warnings never block, and unknown-effects warnings do not block under `--allow-unknown-effects`. For `fmt`, every file is formatted. For `analyze --shape-files`, no warnings. The listing commands (`explain`, `graph`, `memory`, `obligations`, `inspect`) exit `0` whenever their input parses, even when the model has errors or open obligations. Critic advisories and AST warnings also exit `0`. |
+| `0` | The command completed. For `check` and `coverage`, no blocking diagnostic remains; stale-attestation and ungoverned-path warnings never block, and unknown-effects warnings do not block under `--allow-unknown-effects`. For `fmt`, every file is formatted. For `analyze --shape-files`, no warnings. The listing commands (`explain`, `graph`, `memory`, `obligations`, `inspect`) exit `0` whenever their input parses, even when the model has errors or open obligations. Critic advisories and AST warnings also exit `0`. |
 | `1` | Semantic, coverage, binding, or freshness diagnostics; a `fmt` parse failure or unformatted file; analyzer warnings; `ast source` Tree-sitter parse errors without `--allow-parse-errors`, or stale files under `--check`; `update` download, checksum, extraction, version-verification, or replacement failures; unexpected internal errors. |
 | `2` | Unknown or missing flags and arguments; unreadable input files; Shape parse errors in `check`, `coverage`, `explain`, `graph`, `memory`, `obligations`, `inspect`, and `analyze --shape-files`; an invalid `--as-of` date; `inspect` without `--json`; invalid `author` inputs; conflicting `ast` flags and AST generation errors other than parse errors; for `update`, an unsupported platform, an invalid version, a requested version older than the installed one, an invalid `--path` target, or a default target that is a `bun` executable. |
 
 Successful output goes to stdout and failing output to stderr, with these exceptions:
 
-- When the only diagnostics left are stale-attestation warnings or unknown-effects warnings under `--allow-unknown-effects`, they go to stdout, followed by `Shape check passed with warnings.` When the same run also has a blocking diagnostic, the warnings go to stderr with it.
+- When the only diagnostics left are stale-attestation warnings, ungoverned-path warnings, or unknown-effects warnings under `--allow-unknown-effects`, they go to stdout, followed by `Shape check passed with warnings.` When the same run also has a blocking diagnostic, the warnings go to stderr with it.
 - Critic advisories and AST warnings go to stderr while the command exits `0`.
 - Base-model warnings, such as an unparsable base model file, go to stderr even when the check passes. Under `--check-loosening`, an unparsable base model file also fails the check (not in the pinned release yet).
 - `shp lsp` reserves stdout for protocol messages.
@@ -48,7 +48,7 @@ Successful output goes to stdout and failing output to stderr, with these except
 ## shp check
 
 ```text
-shp check [--allow-unknown-effects] [--changed-files changed.txt] [--base-ref REF | --base-model DIR] [--check-loosening] [--check-cited-paths] [--as-of YYYY-MM-DD | --strict-freshness] [files...]
+shp check [--allow-unknown-effects] [--changed-files changed.txt] [--base-ref REF | --base-model DIR] [--check-loosening] [--check-cited-paths] [--check-source-effects] [--as-of YYYY-MM-DD | --strict-freshness] [files...]
 ```
 
 Parses the Shape model and runs every semantic check. With `--changed-files`, it also runs coverage and bindings, which makes it the single gate recommended for CI.
@@ -61,11 +61,14 @@ Parses the Shape model and runs every semantic check. With `--changed-files`, it
 | `--base-model DIR` | Compare attestations against a copy of the base model in `DIR`, kept at repository paths. Cannot be combined with `--base-ref`. |
 | `--check-loosening` | With `--base-ref` or `--base-model`, fail when an edit to a rule, trait, design memory, or governed path is what lets the model pass, and when the change removes or narrows a recorded decision (a rule or trait, a final forbid, a memory or rationale, an `on_change` implementation or binding; not in the pinned release yet). See [Rule loosening and decision edits](#rule-loosening-and-decision-edits). |
 | `--check-cited-paths` | Fail when a cited `source` or `evidence` path is not a file in the git repository. See [Cited paths](#cited-paths). |
+| `--check-source-effects` | With `--changed-files`, read each changed source file lexically and fail when it deletes, truncates, or drops a resource that a final forbid protects. See [Source effects](#source-effects). |
 | `--as-of YYYY-MM-DD` | Freshness reference date (ISO `YYYY-MM-DD`); enforces stale design memory deterministically. See [Freshness](#freshness). |
 | `--strict-freshness` | Shorthand for `--as-of` today (UTC); fails when `review_by` is before today. |
 | `files...` | Shape files to read. Defaults to `shape/**/*.shape`. |
 
-The changed-file list holds one path per line, relative to the working directory. Surrounding whitespace and blank lines are ignored, `\` becomes `/`, a leading `./` is dropped, and absolute paths are made relative to the working directory. Without the flag, or with an empty list, coverage, bindings, and source-edit guards check nothing. A guarded function whose `source` file is in the list needs a reevaluation written for this change; see [When the guarded code changes](/shapelang/concepts/design-memory/#when-the-guarded-code-changes). What counts as covered is described in [Keep the Model Current](/shapelang/guides/keep-model-current/).
+The changed-file list holds one path per line, relative to the working directory. Surrounding whitespace and blank lines are ignored, `\` becomes `/`, a leading `./` is dropped, and absolute paths are made relative to the working directory. Write it with `git diff --name-only --no-renames`, so that a moved file lists its old path as well as its new one. Without the flag, or with an empty list, coverage, bindings, and source-edit guards check nothing. A run with `--base-ref` or `--base-model` but no `--changed-files` says so on stderr, `note: coverage, bindings, guarded sources and source effects were not checked: no --changed-files`, and its exit code is unchanged. When the list names a file other than a `.shape` file and no implementation declares `on_change require shape_update`, the check prints [`warning: no implementation governs source paths`](/shapelang/reference/diagnostics/#warning-no-implementation-governs-source-paths), which does not fail it. A guarded function whose `source` file is in the list needs a reevaluation written for this change; see [When the guarded code changes](/shapelang/concepts/design-memory/#when-the-guarded-code-changes). What counts as covered is described in [Keep the Model Current](/shapelang/guides/keep-model-current/).
+
+With no file arguments and no `.shape` file under `shape/`, the command has nothing to check. It prints `error: no Shape files found under shape/ in DIR; nothing was checked` and exits `1` when `--changed-files`, `--base-ref`, or `--base-model` is given, since a change compared against no model must not pass. Otherwise it prints the same text as a `warning:` and passes.
 
 A passing run prints `Shape check passed.` to stdout. A failing run prints its diagnostics to stderr and exits `1`; each diagnostic's form is catalogued in [Diagnostics](/shapelang/reference/diagnostics/). When any file fails to parse or cannot be read, the command reports only the parse errors and exits `2` without running semantic checks. A missing or unreadable changed-file list also exits `2`.
 
@@ -74,6 +77,7 @@ shp check
 shp check --changed-files changed.txt
 shp check --changed-files changed.txt --base-ref origin/main
 shp check --changed-files changed.txt --base-ref origin/main --check-loosening
+shp check --changed-files changed.txt --base-ref origin/main --check-cited-paths --check-loosening --check-source-effects
 shp check --as-of 2026-05-30 shape/editor.shape
 ```
 
@@ -118,6 +122,12 @@ Only errors that mean a rule rejected the model count as silenced. Name and vali
 Neither comparison can tell whether someone asked for an edit; review decides that. A decision edit that the owner asked for still fails the check, and the reason is recorded as your CI requires; [Run Shape in CI](/shapelang/guides/ci/) shows one policy. Neither sees a model that describes the code wrongly, and neither stops a change from adding its own reevaluation: a rewritten summary is reported, but whether the reason given for it is true is for review.
 
 With file arguments, decision edits are compared only for the named files, so the decisions in a base file the check does not name are not reported. If a base `.shape` file cannot be parsed, for example after a grammar change, the run fails with `error: rule loosening and decision edits were not checked: base model file shape/x.shape does not parse with this shp version` after its other output, warnings included, and exits `1` even when the rest passes. The `base-model` reason a CI script asks for then covers the whole comparison, so review reads the `.shape` diff by hand.
+
+### Source effects
+
+With `--check-source-effects`, the CLI reads every file in the changed-file list that still exists and ends in `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, or `.sql`, governed or not, and scans it with the same lexical analyzer as [`shp analyze`](#shp-analyze). It passes the hints to the checker, which opens no files. A hint with a static target that names a resource, by a `storage` value or failing that by the resource's name, fails the check with [`error: forbidden effect in source`](/shapelang/reference/diagnostics/#error-forbidden-effect-in-source) when a trait on that resource finally forbids the effect. It fails whether the model declares the function, attests the file, or leaves it out. When a function that cites the file declares the same effect on the same resource, the declared `forbidden effect` already reports it, and the source line is not reported again. The flag needs `--changed-files`; without it, the command exits `2`.
+
+Hints in test files (`*.test.*`, `*.spec.*`, or under `__tests__/`) and in a function named `down`, a migration's rollback, are skipped. Both are known ways around the check, as is a table name held in a variable. The check is lexical and catches obvious deletes, not a determined workaround; [Analyzer Hints](/shapelang/guides/analyzer/#gate) lists its limits. Under `--check-loosening`, removing the trait that a source hint violates is reported as a rule loosening.
 
 ### Cited paths
 
@@ -544,7 +554,7 @@ The mode is chosen by `--prompt`, `--critic-prompt`, or neither:
 | Prompt (`--prompt`) | `--component`, a non-empty `--diff`, `--shape-files`, and at least one changed file | `--module`, `--snippet-files`, `--project-prelude`, `--instructions` | `--critic-prompt` | Prompt bundle | — |
 | Critic (`--critic-prompt FILE`) | A non-empty `FILE`, a non-empty `--diff`, `--shape-files`, and at least one changed file | `--snippet-files`, `--project-prelude`, `--instructions` | `--prompt`, `--component`, `--module` | Critic prompt | Advisories |
 
-Each violation prints a one-line `error:` naming the flag and exits `2`; for example, `error: --prompt requires --shape-files.` In critic mode, a proposed or existing Shape file that fails to parse is reported as `error: failed to parse FILE:LINE:COLUMN: MESSAGE` and exits `2`. Advisories exit `0`.
+Each violation prints a one-line `error:` naming the flag and exits `2`; for example, `error: --prompt requires --shape-files.` The draft leaves `.shape` entries in the changed-file list out of its scaffold. In critic mode, a proposed or existing Shape file that fails to parse is reported as `error: failed to parse FILE:LINE:COLUMN: MESSAGE` and exits `2`. Advisories exit `0`.
 
 ```bash
 shp author --changed-files changed.txt --component RevisionLog --module history

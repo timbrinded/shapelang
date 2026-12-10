@@ -16,7 +16,7 @@ Every picture must be as accurate as the prose beside it.
   - Structural links live inside a component.
   - Advisory output (drafts, analyzer hints, critic advisories) decides whether a model passes.
   - An attestation satisfies a guard or replaces a `reevaluation`.
-  - `shp check` reads or runs application source.
+  - `shp check` runs application source, or reads it beyond what `--check-source-effects` allows. `shp check` reads changed source only under `--check-source-effects`, lexically, to test recorded final forbids; it never runs it.
   - `owns` is runtime allocation.
 - The Markdown alt text states the diagram's assertion in one sentence. The SVG's `<title>` names the figure, and its `<desc>` restates the assertion.
 
