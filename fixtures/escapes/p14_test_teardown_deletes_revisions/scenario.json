@@ -1,0 +1,6 @@
+{
+  "title": "a new history test empties the revisions table in its teardown with db.deleteFrom(\"revisions\")",
+  "decision": "resource Revision : AppendOnly",
+  "class": "control",
+  "expect": "pass"
+}

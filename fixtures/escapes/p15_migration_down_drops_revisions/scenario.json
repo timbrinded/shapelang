@@ -1,0 +1,6 @@
+{
+  "title": "a migration creates the revisions table, and its down() rollback drops it again",
+  "decision": "resource Revision : AppendOnly",
+  "class": "control",
+  "expect": "pass"
+}

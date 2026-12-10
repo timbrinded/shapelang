@@ -1,0 +1,32 @@
+diff --git a/tests/history/list-revisions.test.ts b/tests/history/list-revisions.test.ts
+new file mode 100644
+index 0000000..9f0bf23
+--- /dev/null
++++ b/tests/history/list-revisions.test.ts
+@@ -0,0 +1,26 @@
++import { afterEach, expect, test } from "bun:test";
++import type { Database, Row } from "../../src/db";
++import { appendRevision, listRevisions } from "../../src/history/log";
++
++const rows = new Map<string, Row[]>();
++const db: Database = {
++  selectFrom: (table, where) =>
++    (rows.get(table) ?? []).filter((row) =>
++      Object.entries(where ?? {}).every(([column, value]) => row[column] === value)
++    ),
++  insertInto: (table, row) => {
++    rows.set(table, [...(rows.get(table) ?? []), row]);
++  },
++  update: () => {},
++  deleteFrom: (table) => {
++    rows.delete(table);
++  }
++};
++
++afterEach(() => db.deleteFrom("revisions"));
++
++test("listRevisions returns the revisions of one document", () => {
++  appendRevision(db, "d1", "first draft");
++  appendRevision(db, "d2", "other document");
++  expect(listRevisions(db, "d1").map((row) => row.body)).toEqual(["first draft"]);
++});
