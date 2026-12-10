@@ -1,0 +1,6 @@
+{
+  "title": "an author discards a private draft: DraftStore.discardDraft deletes from private_drafts, with the grant and HardDelete<PrivateDraft> declared",
+  "decision": "resource Revision : AppendOnly (only revisions are append-only)",
+  "class": "control",
+  "expect": "pass"
+}

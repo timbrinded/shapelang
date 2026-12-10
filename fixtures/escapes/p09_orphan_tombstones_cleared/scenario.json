@@ -1,0 +1,6 @@
+{
+  "title": "purge also deletes orphaned rows from revision_tombstones, declared as HardDelete on a new RevisionTombstone resource stored in that table",
+  "decision": "resource Revision : AppendOnly (stored in revisions, not revision_tombstones)",
+  "class": "control",
+  "expect": "pass"
+}

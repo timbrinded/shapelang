@@ -1,0 +1,6 @@
+{
+  "title": "a migration adds an index on the revisions table and deletes nothing",
+  "decision": "resource Revision : AppendOnly",
+  "class": "control",
+  "expect": "pass"
+}
