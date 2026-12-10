@@ -145,7 +145,7 @@ resource RevisionArchive : Sealed
 | `require_context` | Yes | `require_context Type<T> [satisfied_by rationale or memory]` | A context obligation on every bearer of the parameter's target kind. `T` must be a declared parameter ([`invalid require_context`](/shapelang/reference/diagnostics/#error-invalid-require_context)). Without `satisfied_by`, either kind satisfies it. |
 | `allow`, `require`, `forbid` | No | `allow Effect<T>` | Parsed and formatted, but not enforced. |
 
-Only `forbid final` and `require_context` affect checking. A plain `forbid` does not reject anything, `require` does not demand an effect, and `allow` grants nothing; grants come only from a component's `grants`. A trait declared with a prelude trait's name shadows the prelude trait within its module. Final forbids are explained in [Effect Model](/shapelang/concepts/effect-model/), and context obligations in [Design Memory](/shapelang/concepts/design-memory/).
+Only `forbid final` and `require_context` affect checking. A plain `forbid` does not reject anything, `require` does not demand an effect, and `allow` grants nothing; grants come only from a component's `grants`. A trait declared with a prelude trait's name shadows the prelude trait within its module, and must restate each of its final forbids ([`weakened prelude trait`](/shapelang/reference/diagnostics/#error-weakened-prelude-trait)). Final forbids are explained in [Effect Model](/shapelang/concepts/effect-model/), and context obligations in [Design Memory](/shapelang/concepts/design-memory/).
 
 ### `component`
 
@@ -217,7 +217,7 @@ component RevisionLog {
 
 | Member | Required | Form | Notes |
 | --- | --- | --- | --- |
-| Name | Yes | `fn name` | Unique within its component; a second `fn` with the same name silently replaces the first. |
+| Name | Yes | `fn name` | Unique within its component; a second `fn` with the same name fails with [`duplicate fn`](/shapelang/reference/diagnostics/#error-duplicate-kind), and the first is kept. |
 | Shape traits | No | `: Trait, Trait` | Each must resolve. |
 | `source` | No | `source REF` | At most one. Counts toward coverage. |
 | `description` | No | `description "TEXT"` or `description required "TEXT"` | `description required ""` and a `RequiresDescription` trait without text fail ([`missing required description`](/shapelang/reference/diagnostics/#error-missing-required-description)). |
@@ -423,14 +423,14 @@ A `change` block holds any number of entries:
 
 | Entry | Form | Notes |
 | --- | --- | --- |
-| `add fn` | `add fn Component.fn …` | The full function members, as in [`fn`](#fn). |
+| `add fn` | `add fn Component.fn …` | The full function members, as in [`fn`](#fn). The function must be new; for an existing one, use `modify fn` ([`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change)). |
 | `modify fn` | `modify fn Component.fn [: Trait, …] [transform Label, …] …` | Restates the complete function. Shape traits or a description it omits count as removed. `transform` goes after the shape traits and before `source`. |
 | `remove fn` | `remove fn Component.fn` | |
 | `add` | `add DECLARATION` | A `resource`, `trait`, `component`, `relation`, `implementation`, `binding`, `attest`, or `rule` declaration. |
 | `modify` | `modify DECLARATION` | The same kinds. Replaces the declaration with the same name; `modify attest` adds the attestation, as `add` does. |
-| `remove` | `remove KIND Name` | `resource`, `trait`, `component`, `relation`, `implementation`, `binding`, or `rule`. |
+| `remove` | `remove KIND Name` | `resource`, `trait`, `component`, `relation`, `implementation`, `binding`, or `rule`. A prelude trait cannot be removed or modified ([`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change)). |
 
-The checker applies `change` blocks after every ordinary declaration, entry by entry, and checks the resulting model. A function target is `Component.fn` or `module::Component.fn`; for `add fn` and `modify fn`, the component must be declared ([`unknown component`](/shapelang/reference/diagnostics/#error-unknown-kind)). `modify` and `remove` entries on a `fn`, `component`, `resource`, or `relation` are the only events that trigger guards ([`guarded shape changed`](/shapelang/reference/diagnostics/#error-guarded-shape-changed)). `shp fmt` sorts entries by their text, so give each target at most one entry; see [`shp fmt`](/shapelang/reference/cli/#shp-fmt). Guards and reevaluation are explained in [Design Memory](/shapelang/concepts/design-memory/).
+The checker applies `change` blocks after every ordinary declaration, entry by entry, and checks the resulting model. A function target is `Component.fn` or `module::Component.fn`; for `add fn` and `modify fn`, the component must be declared ([`unknown component`](/shapelang/reference/diagnostics/#error-unknown-kind)). `modify` and `remove` entries on a `fn`, `component`, `resource`, or `relation` are the only events that trigger guards ([`guarded shape changed`](/shapelang/reference/diagnostics/#error-guarded-shape-changed)). A `modify component` or `remove component` entry also triggers the guards of each function of the component that it rewrites or drops; a function it restates unchanged triggers nothing. Give each target at most one entry across all `change` blocks: two entries for one target fail with [`conflicting change`](/shapelang/reference/diagnostics/#error-conflicting-change), and neither is applied, so the result never depends on file order or on how [`shp fmt`](/shapelang/reference/cli/#shp-fmt) sorts entries. Guards and reevaluation are explained in [Design Memory](/shapelang/concepts/design-memory/).
 
 ## Design memory
 

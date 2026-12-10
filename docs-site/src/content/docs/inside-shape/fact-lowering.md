@@ -110,7 +110,7 @@ The two halves meet at rule time. `checkFunctions` calls `findFinalForbidden`, w
 
 `emitDerivedFacts` emits one `trait_final_forbid` fact per `forbid` member of every trait, with the pattern's generic target (for example `T`). It emits these facts for plain `forbid` members too, and the fact has no `final` field; only its provenance label shows `final`.
 
-Obligations live on the trait itself: prelude obligations are seeded onto prelude traits, and a user trait's `require_context` members are stored on that trait. A bearer's obligations come from the traits it bears, through `requirementsForTarget`. A same-module trait with a prelude name shadows the prelude trait during name resolution, so a bearer in that module gets only the local trait's obligations. Nothing merges.
+Obligations live on the trait itself: prelude obligations are seeded onto prelude traits, and a user trait's `require_context` members are stored on that trait. A bearer's obligations come from the traits it bears, through `requirementsForTarget`. A same-module trait with a prelude name shadows the prelude trait during name resolution, so a bearer in that module gets only the local trait's obligations. Obligations never merge. Final forbids are the one exception: a trait with a prelude name keeps each prelude final forbid it leaves out, and lowering reports `weakened prelude trait`.
 
 ## Relations
 
@@ -141,18 +141,18 @@ Required context is also decided at rule time. `emitDerivedFacts` emits one `con
 
 ## Changes
 
-`lowerChange` in `lowering/changes.ts` applies one `change` declaration after every ordinary declaration in every module has been lowered. `planChange` copies the model with `stageModelForChange` in `checker/change-planning.ts`, applies each entry to the copy in source order, and takes before and after snapshots of every guarded target. `commitPlannedChange` then appends the resulting change events and publishes the staged copy, so the effective model stays untouched until every entry of that change has been staged.
+`lowerChange` in `lowering/changes.ts` applies one `change` declaration after every ordinary declaration in every module has been lowered. Before any of them runs, `findConflictingChangeEntries` resolves the target of every entry in every `change` declaration and reports each target named by more than one entry as `conflicting_change`; those entries are skipped, so the effective model does not depend on file or entry order. `planChange` copies the model with `stageModelForChange` in `checker/change-planning.ts`, applies each entry to the copy in source order, and takes before and after snapshots of every guarded target. `commitPlannedChange` then appends the resulting change events and publishes the staged copy, so the effective model stays untouched until every entry of that change has been staged.
 
 | Entry | Effect on the model | Change events |
 | --- | --- | --- |
-| `add fn C.f …` | lowers the new function into component `C` | none |
+| `add fn C.f …` | lowers the new function into component `C`; an existing `C.f` is reported as `invalid_change` and kept | none |
 | `modify fn C.f …` | replaces the function with the restated summary | yes |
 | `remove fn C.f` | removes the function | yes |
 | `add <declaration>` | lowers a resource, trait, component, relation, implementation, binding, attestation, or rule | none |
-| `modify <declaration>` | removes the declaration, then lowers the new one (a modified attestation is only added) | for components, resources, and relations |
-| `remove <kind> <Name>` | deletes the declaration from its index (`removeRelation` also updates `incidence`) | for components, resources, and relations |
+| `modify <declaration>` | removes the declaration, then lowers the new one (a modified attestation is only added); a prelude trait is reported as `invalid_change` and kept | for components, resources, and relations, and for each function a component entry rewrites |
+| `remove <kind> <Name>` | deletes the declaration from its index (`removeRelation` also updates `incidence`); a prelude trait is reported as `invalid_change` and kept | for components, resources, and relations, and for each function of a removed component |
 
-The events land in `model.changeEvents` as `ChangeTrigger` records (`shape-domain.ts`). For each transition, `changeEventsForTransition` emits them in a fixed order: `target_changed`, then `shape_trait_removed` for each trait the target lost, then `description_removed`, then `transform_applied` for each `transform` label. Change events are not facts. `checkGuardedChanges` is their only reader, so guards fire only for targets that a `change` declaration modifies or removes.
+The events land in `model.changeEvents` as `ChangeTrigger` records (`shape-domain.ts`). For each transition, `changeEventsForTransition` emits them in a fixed order: `target_changed`, then `shape_trait_removed` for each trait the target lost, then `description_removed`, then `transform_applied` for each `transform` label. A component entry compares each function before and after, ignoring provenance, and emits events only for a function that differs or is gone, so a guard on a function the entry restates unchanged stays quiet. Change events are not facts. `checkGuardedChanges` is their only reader, so guards fire only for targets that a `change` declaration modifies or removes.
 
 The fact list follows function entries but not declaration entries. `add fn`, `modify fn`, and `remove fn` call `removeFunctionFacts` and, except for `remove fn`, re-emit the function's facts with `emitFunctionFacts`. Declaration-level `modify` and `remove` entries update the typed indexes but leave the replaced declaration's facts in `model.facts`. After `remove component Archive`, for example, the `component history::Archive` fact remains; after `modify component RevisionLog { … }`, the original component's facts remain beside the new ones. Rules are unaffected, because they read the indexes. Coverage is unaffected too, because step 4 of the lowering order rebuilds shape-update paths from the final function registry.
 

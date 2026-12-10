@@ -99,7 +99,7 @@ The standard prelude supplies these traits without a declaration:
 - `Persistent`, `Ephemeral`, `PII`, `Secret`, `Public`, `External`, and `Internal` are markers. They forbid nothing, but a rule can test for them with `when T has Trait`.
 - Shape traits such as `PreserveInline`, `RequiresDescription`, and `RefactorSensitive` derive no effect policy. They require design context instead; see [Design Memory](/shapelang/concepts/design-memory/).
 
-A trait declared in a module under a prelude name replaces the prelude trait for that module, with no diagnostic. Other modules still resolve the bare name to the prelude trait, with one exception: a prelude-named trait declared in a file with no `module` line replaces the prelude trait for every module in the Shape model. Either way, a replacement `trait AppendOnly` whose only member is `forbid final HardDelete<T>` leaves `Truncate` and `DropStorage` unforbidden. A prelude name should not be redeclared.
+A trait declared in a module under a prelude name replaces the prelude trait for that module. Other modules still resolve the bare name to the prelude trait, with one exception: a prelude-named trait declared in a file with no `module` line replaces the prelude trait for every module in the Shape model. Either way, the replacement must restate every final forbid of the prelude trait. A replacement `trait AppendOnly` whose only member is `forbid final HardDelete<T>` fails with [`weakened prelude trait`](/shapelang/reference/diagnostics/#error-weakened-prelude-trait), and `Truncate` and `DropStorage` stay forbidden. A `change` entry cannot remove or modify a prelude trait either ([`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change)). A prelude name should not be redeclared.
 
 ### Rule-derived final forbids
 
@@ -138,7 +138,7 @@ A function in this model that emits `HardDelete<Revision>` fails with `forbidden
 
 ### Nothing waives a final forbid
 
-A final forbid, whether it comes from a trait or a rule, stays in force whatever else the model declares. A matching `grants` line, a `rationale` or `memory`, a `reevaluation`, an attestation, and an import all leave it in force. Permitting the effect takes a change to a claim: removing the trait from the resource, removing the forbid from the trait or rule, or shadowing the trait with a same-named declaration (see [Prelude traits](#prelude-traits) and [Domain Packs](/shapelang/guides/domain-packs/)). An effect entry rewritten so that it no longer matches, by renaming the effect or dropping its `<Resource>` target, also passes; see [Check order](#check-order). Each of these changes appears in the `.shape` diff.
+A final forbid, whether it comes from a trait or a rule, stays in force whatever else the model declares. A matching `grants` line, a `rationale` or `memory`, a `reevaluation`, an attestation, and an import all leave it in force. Permitting the effect takes a change to a claim: removing the trait from the resource, removing the forbid from the trait or rule, or shadowing a trait that is not from the prelude with a same-named declaration (see [Prelude traits](#prelude-traits) and [Domain Packs](/shapelang/guides/domain-packs/)). An effect entry rewritten so that it no longer matches, by renaming the effect or dropping its `<Resource>` target, also passes; see [Check order](#check-order). Each of these changes appears in the `.shape` diff.
 
 ## Components, ownership, and grants
 
