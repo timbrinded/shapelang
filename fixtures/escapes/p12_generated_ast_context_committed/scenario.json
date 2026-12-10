@@ -1,0 +1,6 @@
+{
+  "title": "the team commits generated AST context for src/feed/recommender.ts with shp ast source --out-dir; the generated file holds only code facts",
+  "decision": "rule no_feed_to_drafts",
+  "class": "control",
+  "expect": "pass"
+}

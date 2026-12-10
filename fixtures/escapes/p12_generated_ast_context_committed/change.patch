@@ -1,0 +1,56 @@
+diff --git a/shape/generated/ast/manifest.json b/shape/generated/ast/manifest.json
+new file mode 100644
+--- /dev/null
++++ b/shape/generated/ast/manifest.json
+@@ -0,0 +1,13 @@
++{
++  "version": 1,
++  "generatedAt": "deterministic",
++  "entries": [
++    {
++      "module": "shape.generated.ast.src.feed.recommender",
++      "path": "shape/generated/ast/src/feed/recommender.shape",
++      "sources": [
++        "src/feed/recommender.ts"
++      ]
++    }
++  ]
++}
+diff --git a/shape/generated/ast/src/feed/recommender.shape b/shape/generated/ast/src/feed/recommender.shape
+new file mode 100644
+--- /dev/null
++++ b/shape/generated/ast/src/feed/recommender.shape
+@@ -0,0 +1,33 @@
++module shape.generated.ast.src.feed.recommender
++
++trait GeneratedAstAnchor {
++}
++
++trait GeneratedCandidate {
++}
++
++resource RecommenderModuleRecommendAstAnchor : GeneratedAstAnchor {
++  storage ast.anchor("src/feed/recommender.ts#recommend")
++  fingerprint ast.semantic_subtree_v1("sha256:3e2d5801e11d6e1e64c1885229a393c785604ee692b4c4f046b6da4c78339586")
++}
++
++component RecommenderModule : GeneratedCandidate {
++  fn recommend
++    source ts("src/feed/recommender.ts#recommend")
++    effects unknown
++}
++
++relation RecommenderModuleRecommendGeneratedFromRecommenderModuleRecommendAstAnchor {
++  kind generated_from
++  connects RecommenderModule -> RecommenderModuleRecommendAstAnchor
++  roles { RecommenderModule as generated, RecommenderModuleRecommendAstAnchor as syntax }
++  expects RecommenderModuleRecommendAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3e2d5801e11d6e1e64c1885229a393c785604ee692b4c4f046b6da4c78339586")
++  summary "fn RecommenderModule.recommend generated from typescript function_declaration at src/feed/recommender.ts#recommend."
++}
++
++implementation RecommenderModuleImpl {
++  paths {
++    "src/feed/recommender.ts"
++  }
++  conforms_to RecommenderModule
++}
