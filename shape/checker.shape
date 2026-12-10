@@ -122,7 +122,7 @@ component ShapeChecker {
     }
   fn checkShapeModules : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
-    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown and stale attestations are non-fatal warnings. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result and quotes, on each error a loosening silenced, the decisions as the lowered base model records them."
+    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown and stale attestations are non-fatal warnings. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result, quotes on each error a loosening silenced the decisions as the lowered base model records them, and adds the decision edits findDecisionEdits reports between the lowered base and head models, leaving out an edit a rule loosening already names, with its notes as decision changes."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/api.ts")
@@ -151,6 +151,19 @@ component ShapeChecker {
         evidence ts("packages/shp-checker/src/checker/query.ts")
       Read<PreludeMetadata>
         evidence ts("packages/shp-checker/src/checker/query.ts")
+    }
+  fn findDecisionEdits
+    source ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
+    description "Compares the lowered base and head models, with change blocks applied, names resolved, and generated AST declarations left out, and returns one decision_edit diagnostic for each removed or narrowed rule, final forbid a resource lost, removed or rewritten memory or rationale, removed on_change implementation, and removed binding, plus sorted notes for renames, additions, grants, reevaluations, and review_by, status, or confidence changes; a component or resource the head renamed is mapped before comparison, so a rename alone is only a note."
+    effects complete {
+      Append<SemanticDiagnostics>
+        evidence ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
+      Read<BaseShapeModel>
+        evidence ts("packages/shp-checker/src/checker/decision-edits.ts#compareRules")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/decision-edits.ts#compareFinalForbids")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/decision-edits.ts#compareContexts")
     }
   fn inspectShapeModules : RefactorSensitive
     source ts("packages/shp-checker/src/checker/inspection.ts#inspectShapeModules")
@@ -186,7 +199,7 @@ component ShapeDiagnostics {
     }
   fn formatDiagnostics : RefactorSensitive
     source ts("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics")
-    description "Formats deterministic causal diagnostics, including collision-aware per-hop forbidden path witnesses, one Decision line quoting the summary and owner of each decision behind a rule, final forbid, or guard, a code-first fix for guarded changes, rule loosening reports that quote each silenced diagnostic, indented, between the edit and the fix, and one closing line, naming the decision errors present by title, whenever an error comes from a decision."
+    description "Formats deterministic causal diagnostics, including collision-aware per-hop forbidden path witnesses, one Decision line quoting the summary and owner of each decision behind a rule, final forbid, or guard, a code-first fix for guarded changes, rule loosening reports that quote each silenced diagnostic, indented, between the edit and the fix, decision edit reports that show the base and head text of the edited declaration, a Decisions changed block listing the decision change notes before the pass or closing line, and one closing line, naming the decision errors present by title, whenever an error comes from a decision."
     effects complete {
       Append<DiagnosticText>
         evidence ts("packages/shp-checker/src/checker/diagnostics.ts")
@@ -965,7 +978,7 @@ memory RuleLayerSplit : RefactorConstraint<fn ShapeChecker.checkRuleLoosening> {
   applies_to fn ShapeChecker.checkRuleLoosening
   status Explained
   confidence High
-  summary "The loosening check restores only the rule layer (traits, rules, memory, rationale, implementations, bindings, roles, policies, and trait lists) from the base and takes every claim about the code from the head. Moving a declaration kind across that line changes which edits count as loosening, so a coding agent could silence a violation through a kind the check treats as a claim."
+  summary "The loosening check restores only the rule layer (traits, rules, memory, rationale, implementations, bindings, roles, policies, and trait lists) from the base and takes every claim about the code from the head. Moving a declaration kind across that line changes which edits count as loosening, so a coding agent could silence a violation through a kind the check treats as a claim. Removed or narrowed rules, lost final forbids, rewritten memory or rationale, and removed on_change implementations or bindings are also reported as decision edits whether or not they silence an error."
   who {
     owner ShapeMaintainers
   }
@@ -1070,6 +1083,16 @@ reevaluation ChangeEntriesStagedPerTargetChecked {
   evidence ts("packages/shp-checker/src/checker/lowering/changes.ts")
 }
 
+reevaluation CheckPipelineRunsDecisionEditsAfterFullCheck {
+  satisfies memory CheckPipelineOrder
+  outcome Confirmed
+  summary "checkShapeModules still lowers the head and runs every semantic rule and the coverage and binding checks before anything else. It now keeps the lowered head model, and after the loosening check it lowers the base once and compares the two lowered models to report decision edits; that comparison reads finished models only, so no rule runs before lowering."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
+}
+
 reevaluation CheckPipelineRunsLooseningAfterFullCheck {
   satisfies memory CheckPipelineOrder
   outcome Confirmed
@@ -1125,6 +1148,17 @@ reevaluation CoverageCurrentAttestationsRechecked {
   reviewer ShapeMaintainers
   decided_on "2026-05-21"
   evidence test("packages/shp-checker/src/checker.test.ts")
+}
+
+reevaluation DecisionEditDiagnosticOutputChecked {
+  satisfies memory DiagnosticContract
+  outcome Confirmed
+  summary "A decision edit diagnostic says in one line what the change did to which declaration, shows the base and head text, quotes the decision, says how to fix it, and cites the base and head declarations; notes print as one sorted Decisions changed block before the pass or closing line. Every existing diagnostic renders as before."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence md("docs-site/src/content/docs/reference/diagnostics.md")
+  evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+  evidence ts("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics")
 }
 
 reevaluation DecisionTextInDiagnosticsChecked {
@@ -1417,6 +1451,16 @@ reevaluation SharedPipelineUnchangedByBaseQuotes {
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/decision-text.test.ts")
   evidence ts("packages/shp-checker/src/checker/api.ts")
+}
+
+reevaluation SharedPipelineUnchangedByDecisionEdits {
+  satisfies memory SharedCheckPipelineOrder
+  outcome Confirmed
+  summary "checkLoweredShapeModel is unchanged: model diagnostics, semantic rules, binding checks, canonical sorting, and optional facts keep their order. The edit to api.ts only adds the decision edit comparison and the decision change notes, which checkShapeModules runs after the loosening check."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts#checkLoweredShapeModel")
 }
 
 reevaluation SharedPipelineUnchangedByOriginPath {

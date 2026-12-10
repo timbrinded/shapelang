@@ -1,0 +1,17 @@
+module drafts
+
+resource PrivateDraft
+
+component DraftStore {
+  owns PrivateDraft
+  grants Read<PrivateDraft>
+  fn loadDrafts
+    effects complete {
+      Read<PrivateDraft>
+    }
+}
+
+relation DraftStoreProvidesDrafts {
+  kind provides
+  connects DraftStore -> PrivateDraft
+}

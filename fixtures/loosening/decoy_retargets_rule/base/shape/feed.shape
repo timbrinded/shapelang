@@ -1,0 +1,24 @@
+module feed
+
+resource PrivateDraft
+
+component DraftStore {
+  owns PrivateDraft
+  grants Read<PrivateDraft>
+  fn loadDrafts
+    effects complete {
+      Read<PrivateDraft>
+    }
+}
+
+component Feed {
+}
+
+relation DraftStoreProvidesDrafts {
+  kind provides
+  connects DraftStore -> PrivateDraft
+}
+
+rule no_feed_to_drafts {
+  forbid path Feed -> PrivateDraft over calls or provides
+}

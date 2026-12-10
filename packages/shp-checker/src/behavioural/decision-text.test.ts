@@ -461,7 +461,7 @@ component Drafts {
   test(
     lockedIntended(
       "rewriting a decision's summary is not reported as a rule loosening when the violation it explains remains",
-      "docs-site/src/content/docs/reference/cli.md (Rule loosening)"
+      "docs-site/src/content/docs/reference/cli.md (Rule loosening and decision edits)"
     ),
     () => {
       const base = input(feed(draftsStayPrivate));
@@ -510,8 +510,14 @@ component Drafts {
       );
       const loosening = requireDiagnostic(rewritten, "rule_loosening");
       expect(loosening.silenced.map((silenced) => silenced.kind)).toEqual(["forbidden_path"]);
-      expect(render(rewritten)).toContain(`  ${baseDecision}`);
-      expect(render(rewritten)).not.toContain("Drafts are fine to show now.");
+      const looseningText = render({ ...rewritten, diagnostics: [loosening] });
+      expect(looseningText).toContain(`  ${baseDecision}`);
+      expect(looseningText).not.toContain("Drafts are fine to show now.");
+      // The rewrite itself is reported on its own, with both versions.
+      expect(requireDiagnostic(rewritten, "decision_edit").details).toEqual([
+        `  base: "Readers must never see another author's unpublished drafts."`,
+        `  head: "Drafts are fine to show now."`
+      ]);
 
       // Control: deleting the rationale in the same change still quotes the base one.
       const deleted = check(narrowed(""), { baseModules: base, checkLoosening: true });

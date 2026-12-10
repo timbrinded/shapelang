@@ -36,6 +36,7 @@ In the index, `check` stands for every command that runs the semantic checks: `s
 | [`warning: stale attestation`](#warning-stale-attestation) | `stale_attestation` | `check` with `--base-ref` or `--base-model` | [Change sets](#change-sets) |
 | [`error: missing cited path`](#error-missing-cited-path) | `missing_cited_path` | `shp check --check-cited-paths` | [Change sets](#change-sets) |
 | [`error: rule loosening`](#error-rule-loosening) | `rule_loosening` | `shp check --check-loosening` | [Change sets](#change-sets) |
+| [`error: decision edit`](#error-decision-edit) | `decision_edit` | `shp check --check-loosening` | [Change sets](#change-sets) |
 | [`error: missing required context`](#error-missing-required-context) | `missing_required_context` | `check` | [Design memory](#design-memory) |
 | [`error: missing required description`](#error-missing-required-description) | `missing_required_description` | `check` | [Design memory](#design-memory) |
 | [`error: invalid context target`](#error-invalid-context-target) | `invalid_context_target` | `check` | [Design memory](#design-memory) |
@@ -110,7 +111,7 @@ Errors from recorded decisions: forbidden effect. Change the code so each decisi
 3. **`evidence:`** Only `forbidden effect` prints this line, and only when the failing effect entry declares an `evidence` reference. The reference is copied verbatim.
 4. **`Decision`** One line for each recorded decision behind the failing claim: the `rationale` or `memory` that applies to the resource (for `forbidden effect`, plus the rule when a rule declares the final forbid) or to the rule (for `forbidden path`, `forbidden hypercycle`, and `forbidden provides`), and the guarding context for `guarded shape changed` and `guarded source changed`. The line names the context, its `why` and its owner when they are set, and quotes its `summary`; a context without a summary prints `has no summary.` instead. A claim with no recorded decision prints no `Decision` line. [Give a rule its reason](/shapelang/concepts/design-memory/#give-a-rule-its-reason) shows how to attach one.
 5. **`caused by:`** The declarations that produced the diagnostic, one per line, as `FILE: DECLARATION`. `FILE` is the path as it was passed to `shp` or discovered, or `standard prelude` for a built-in declaration such as the prelude `AppendOnly`. Declaration labels omit module qualifiers. Every semantic diagnostic ends with this block; parse errors do not have one.
-6. **Closing line.** When the output contains at least one error that protects a recorded decision (`forbidden effect`, `forbidden path`, `forbidden hypercycle`, `forbidden provides`, `guarded shape changed`, `guarded source changed`, or `rule loosening`), one line after all the diagnostics names those errors by title. It says they are cleared by changing the code or by asking the decision's owner, and not by weakening or removing the rule, trait, memory, rationale or guard behind them. It is printed once, however many such errors there are. It does not cover the other errors in the same output: a `governed source changed without current Shape update`, `missing grant` or `unknown effects` error is still fixed as its own page section says, which can mean adding an attestation, a grant or effect entries. A `missing grant` alone prints no closing line.
+6. **Closing line.** When the output contains at least one error that protects a recorded decision (`forbidden effect`, `forbidden path`, `forbidden hypercycle`, `forbidden provides`, `guarded shape changed`, `guarded source changed`, `rule loosening`, or `decision edit`), one line after all the diagnostics names those errors by title. It says they are cleared by changing the code or by asking the decision's owner, and not by weakening or removing the rule, trait, memory, rationale or guard behind them. It is printed once, however many such errors there are. It does not cover the other errors in the same output: a `governed source changed without current Shape update`, `missing grant` or `unknown effects` error is still fixed as its own page section says, which can mean adding an attestation, a grant or effect entries. A `missing grant` alone prints no closing line.
 
 The graph rules use the same layout with a different body: the rule, one line per relation in the witness, and a `witness:` line with the vertex path. Each rule clause reports one shortest witness, so fixing it can reveal the next; see [Relations and Graph Rules](/shapelang/concepts/relations/).
 
@@ -724,9 +725,34 @@ caused by:
 Errors from recorded decisions: rule loosening. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-**Cause.** The change removed or edited a declaration in the rule layer (a `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, or `policy`), or removed a trait from a resource, component, or function. With that edit put back to its base version, the check reports the quoted error, so the edit is what lets the model pass. Here a nightly job deletes old revisions, and the change removed `AppendOnly` from `Revision` so that the final forbid no longer applies. The first line says what the change did: `removes`, `edits`, or `removes trait`. The quoted error is the one the edit silenced, and `caused by` names the declaration at the base and in the change. [Rule loosening](/shapelang/reference/cli/#rule-loosening) describes how edits are found and which errors count.
+**Cause.** The change removed or edited a declaration in the rule layer (a `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, or `policy`), or removed a trait from a resource, component, or function. With that edit put back to its base version, the check reports the quoted error, so the edit is what lets the model pass. Here a nightly job deletes old revisions, and the change removed `AppendOnly` from `Revision` so that the final forbid no longer applies. The first line says what the change did: `removes`, `edits`, or `removes trait`. The quoted error is the one the edit silenced, and `caused by` names the declaration at the base and in the change. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) describes how edits are found and which errors count.
 
 **Fix.** Restore the base version and change the code instead. The quoted error carries a `Decision` line for each rationale or memory the base model records behind it, quoted as the base wrote it, so a summary rewritten or deleted in the same change does not hide what the edit would undo. If the decision's owner asked for the behaviour, the loosening is their design decision: record their reason as your CI requires, then run the check without `--check-loosening` for that change. [Run Shape in CI](/shapelang/guides/ci/) shows one such policy.
+
+### `error: decision edit`
+
+Kind `decision_edit` · emitted by `shp check --check-loosening` with `--base-ref` or `--base-model`
+
+```text
+error: decision edit
+
+This change narrows rule no_feed_to_drafts.
+  base: forbid path feed::Feed -> feed::PrivateDraft over calls or provides
+  head: forbid path feed::Feed -> feed::PrivateDraft over provides
+Decision (rationale DraftsStayPrivate, why Privacy, owner FeedTeam): "Readers must never see another author's unpublished drafts, so nothing the feed reaches may read private drafts."
+
+Restore the base version and change the code. If the decision's owner asked for this edit, record their reason as your CI requires.
+
+caused by:
+  - base shape/feed.shape: rule no_feed_to_drafts
+  - shape/feed.shape: rule no_feed_to_drafts
+
+Errors from recorded decisions: decision edit. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
+```
+
+**Cause.** Compared with the base, the change removed or narrowed a recorded decision. Here a `change` block narrowed `no_feed_to_drafts` to `over provides`, so the feed may now call the draft store. The first line says what the change did and names the declaration last: `removes rule`, `narrows rule`, `drops final forbids ... from resource`, `removes resource`, `removes` or `rewrites the summary of` a rationale or memory, `retargets`, `drops guards from`, and so on. The `base:` and `head:` lines show both versions, with module-qualified names; a base endpoint that the change renamed shows its new name as `(now ...)`, and an endpoint that resolves to a different declaration than before shows up as a changed name. The `Decision` lines quote the rationales and memories the base records behind an edited rule or resource. Unlike `rule loosening`, this error does not depend on the edit silencing anything. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) lists every edit it reports and the changes it only lists.
+
+**Fix.** Restore the base version of the decision and change the code instead. If the decision's owner asked for the edit, it is their decision: record their reason as your CI requires.
 
 ## Design memory
 

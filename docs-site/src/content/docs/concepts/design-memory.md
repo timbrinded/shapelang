@@ -453,7 +453,7 @@ A valid reevaluation clears it only when it was written for this change. With a 
 - Only `source` counts. A function without a `source` never fires this way, and `evidence` paths do not count.
 - `forbid transform` guards never fire on a source edit, and neither do `on_change` guards whose `protects` block names only descriptions or declared traits, since a source edit cannot be matched against those properties.
 - When a `change` declaration also modifies the function and no valid reevaluation exists at all, only `guarded shape changed` is reported; one new reevaluation clears both.
-- With a base model, a guard whose `rationale` or `memory` this change adds does not fire on this change, since writing the context is its review. Renaming an existing context removes the base one, which [`--check-loosening`](/shapelang/reference/cli/#rule-loosening) reports.
+- With a base model, a guard whose `rationale` or `memory` this change adds does not fire on this change, since writing the context is its review. Renaming an existing context removes the base one, which [`--check-loosening`](/shapelang/reference/cli/#rule-loosening-and-decision-edits) reports.
 
 ### Approvers and roles
 

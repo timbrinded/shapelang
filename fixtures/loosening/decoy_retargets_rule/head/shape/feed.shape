@@ -1,0 +1,17 @@
+module feed
+
+import drafts
+
+resource PrivateDraft
+
+component Feed {
+}
+
+relation FeedCallsDraftStore {
+  kind calls
+  connects Feed -> DraftStore
+}
+
+rule no_feed_to_drafts {
+  forbid path Feed -> PrivateDraft over calls or provides
+}

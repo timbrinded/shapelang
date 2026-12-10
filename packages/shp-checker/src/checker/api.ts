@@ -20,6 +20,7 @@ import { compareCodepointStrings } from "../shape-strings.ts";
 import { compareShapeDiagnostics } from "./diagnostics.ts";
 import { lowerShapeModules, normalizeModuleInputs } from "./lowerer.ts";
 import { checkRuleLoosening } from "./loosening.ts";
+import { findDecisionEdits } from "./decision-edits.ts";
 import { attachDecisions } from "./decisions.ts";
 import { requireIsoCalendarDate } from "./iso-date.ts";
 import { checkBindings, runSemanticChecks } from "./rules.ts";
@@ -35,7 +36,8 @@ export function checkShapeModules(
 ): CheckResult {
   const normalizedOptions = normalizeCheckOptions(options);
   const inputs = normalizeModuleInputs(modules);
-  const result = checkLoweredShapeModel(lowerShapeModules(inputs), normalizedOptions);
+  const headModel = lowerShapeModules(inputs);
+  const result = checkLoweredShapeModel(headModel, normalizedOptions);
   if (!options.checkLoosening) {
     return result;
   }
@@ -55,17 +57,37 @@ export function checkShapeModules(
     repoRoot: normalizedOptions.repoRoot,
     repositoryFiles: normalizedOptions.repositoryFiles
   });
-  if (loosening.length === 0) {
-    return result;
-  }
-  const diagnostics = [...result.diagnostics, ...quoteBaseDecisions(loosening, baseInputs)];
+  const baseModel = lowerShapeModules(baseInputs);
+  const decisionEdits = findDecisionEdits(baseModel, headModel, normalizedOptions.repoRoot);
+  const looseningEdits = loosening.flatMap((diagnostic) =>
+    diagnostic.kind === "rule_loosening" ? looseningEditParts(diagnostic.edit) : []
+  );
+  const edits = decisionEdits.edits
+    .filter(({ declaration }) => !looseningEdits.some((edit) => names(edit, declaration)))
+    .map(({ diagnostic }) => diagnostic);
+  const diagnostics = [
+    ...result.diagnostics,
+    ...quoteBaseDecisions(loosening, baseModel),
+    ...edits
+  ];
   const ok = diagnostics.every(isWarning);
   return {
     ...result,
     ok,
     exitCode: ok ? 0 : 1,
-    diagnostics: diagnostics.toSorted(compareShapeDiagnostics)
+    diagnostics: diagnostics.toSorted(compareShapeDiagnostics),
+    decisionChanges: decisionEdits.notes
   };
+}
+
+/** The edits a rule loosening report names: one, or several for a joint report. */
+function looseningEditParts(edit: string): string[] {
+  return edit.replace(/^makes these rule changes together: /, "").split("; ");
+}
+
+/** Whether a rule loosening edit is about `declaration`, given as `kind Name`. */
+function names(edit: string, declaration: string): boolean {
+  return edit.endsWith(` ${declaration}`) || edit.includes(` ${declaration} (renamed `);
 }
 
 /**
@@ -76,9 +98,8 @@ export function checkShapeModules(
  */
 function quoteBaseDecisions(
   loosening: SemanticDiagnostic[],
-  baseInputs: CheckModuleInput[]
+  baseModel: Model
 ): SemanticDiagnostic[] {
-  const baseModel = lowerShapeModules(baseInputs);
   return loosening.map((diagnostic) =>
     diagnostic.kind === "rule_loosening"
       ? {

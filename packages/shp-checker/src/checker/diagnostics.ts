@@ -21,7 +21,8 @@ const DECISION_DIAGNOSTIC_TITLES: ReadonlyMap<ShapeDiagnostic["kind"], string> =
   ["forbidden_provides", "forbidden provides"],
   ["guarded_shape_changed", "guarded shape changed"],
   ["guarded_source_changed", "guarded source changed"],
-  ["rule_loosening", "rule loosening"]
+  ["rule_loosening", "rule loosening"],
+  ["decision_edit", "decision edit"]
 ]);
 
 /**
@@ -44,16 +45,27 @@ function formatDecisionClosingLine(diagnostics: readonly ShapeDiagnostic[]): str
 }
 
 export function formatDiagnostics(result: CheckResult): string {
+  const changes = formatDecisionChanges(result.decisionChanges);
   if (result.diagnostics.length === 0) {
-    return "Shape check passed.\n";
+    return [...changes, "Shape check passed.\n"].join("\n\n");
   }
 
   const diagnostics = result.diagnostics.map(formatDiagnostic).join("\n\n");
   if (result.ok) {
-    return `${diagnostics}\n\nShape check passed with warnings.\n`;
+    return [diagnostics, ...changes, "Shape check passed with warnings.\n"].join("\n\n");
   }
   const closingLine = formatDecisionClosingLine(result.diagnostics);
-  return closingLine === undefined ? `${diagnostics}\n` : `${diagnostics}\n\n${closingLine}\n`;
+  return `${[diagnostics, ...changes, ...(closingLine === undefined ? [] : [closingLine])].join("\n\n")}\n`;
+}
+
+/** The decision changes that do not fail the check, as one block, or nothing. */
+function formatDecisionChanges(changes: readonly string[] | undefined): string[] {
+  if (changes === undefined || changes.length === 0) {
+    return [];
+  }
+  return [
+    ["Decisions changed in this change:", ...changes.map((line) => `  - ${line}`)].join("\n")
+  ];
 }
 
 // Canonical diagnostic order: by kind, then by rendered text. Checker output
@@ -141,6 +153,8 @@ function formatDiagnostic(diagnostic: ShapeDiagnostic): string {
       return formatMissingCitedPathDiagnostic(diagnostic);
     case "rule_loosening":
       return formatRuleLooseningDiagnostic(diagnostic);
+    case "decision_edit":
+      return formatDecisionEditDiagnostic(diagnostic);
   }
 }
 
@@ -646,6 +660,21 @@ function formatRuleLooseningDiagnostic(
     silenced,
     "",
     "Restore the base version and change the code. If the owner asked for this loosening, record their reason as your CI requires.",
+    formatCausedBy(diagnostic.causedBy)
+  ].join("\n");
+}
+
+function formatDecisionEditDiagnostic(
+  diagnostic: Extract<SemanticDiagnostic, { kind: "decision_edit" }>
+): string {
+  return [
+    "error: decision edit",
+    "",
+    `This change ${diagnostic.edit}.`,
+    ...diagnostic.details,
+    ...formatDecisionLines(diagnostic.decisions),
+    "",
+    "Restore the base version and change the code. If the decision's owner asked for this edit, record their reason as your CI requires.",
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }

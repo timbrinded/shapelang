@@ -18,7 +18,6 @@ import {
   type SemanticDiagnostic
 } from "../index.ts";
 import {
-  characterization,
   expectOrderedFragments,
   lockedIntended,
   parseModuleOrThrow,
@@ -28,7 +27,9 @@ import {
 } from "./harness.ts";
 
 const repoRoot = resolve(import.meta.dir, "../../../..");
-const CLI_DOCS = "docs-site/src/content/docs/reference/cli.md (Rule loosening)";
+const CLI_DOCS = "docs-site/src/content/docs/reference/cli.md (Rule loosening and decision edits)";
+const DECISION_EDIT_DOCS =
+  "docs-site/src/content/docs/reference/diagnostics.md (error: decision edit)";
 
 async function side(fixture: string, which: "base" | "head"): Promise<CheckModuleInput[]> {
   const directory = resolve(repoRoot, "fixtures/loosening", fixture, which, "shape");
@@ -73,6 +74,15 @@ function loosenings(
   return result.diagnostics.filter(
     (diagnostic): diagnostic is Extract<SemanticDiagnostic, { kind: "rule_loosening" }> =>
       diagnostic.kind === "rule_loosening"
+  );
+}
+
+function decisionEdits(
+  result: CheckResult
+): Extract<SemanticDiagnostic, { kind: "decision_edit" }>[] {
+  return result.diagnostics.filter(
+    (diagnostic): diagnostic is Extract<SemanticDiagnostic, { kind: "decision_edit" }> =>
+      diagnostic.kind === "decision_edit"
   );
 }
 
@@ -203,19 +213,186 @@ describe("rule loosening", () => {
 
   test(
     lockedIntended(
-      "a removed rule that the change does not depend on is not reported, while the same removal under a change that needs it is",
+      "a removed rule that the change does not depend on is reported as a decision edit, and a removal that silences an error is reported once, as rule loosening",
       CLI_DOCS
     ),
     async () => {
       const unused = await checkFixture("unused_rule_removed");
-      expect(unused.loosening.exitCode).toBe(0);
+      expect(unused.head.exitCode).toBe(0);
+      expect(unused.loosening.exitCode).toBe(1);
       requireNoDiagnostic(unused.loosening, "rule_loosening");
+      const removed = requireDiagnostic(unused.loosening, "decision_edit");
+      expect(removed.edit).toBe("removes rule no_feed_to_drafts");
+      expect(removed.details).toEqual([
+        "  base: forbid path feed::Feed -> feed::PrivateDraft over calls or provides"
+      ]);
 
       // Control: the same rule removed alongside a new feed-to-recommender call.
       const used = await checkFixture("path_rule_removed");
       expect(loosenings(used.loosening).map((diagnostic) => diagnostic.edit)).toEqual([
         "removes rule no_feed_to_drafts"
       ]);
+      requireNoDiagnostic(used.loosening, "decision_edit");
+    }
+  );
+
+  // Each edit changes a decision without silencing an error that restoring a
+  // top-level declaration would bring back, so only the decision edit report
+  // sees it. `edit` and `details` are what the report must say.
+  const decisionEditCases: { fixture: string; edit: string; details: string[] }[] = [
+    {
+      fixture: "change_removes_rule",
+      edit: "removes rule no_feed_to_drafts",
+      details: ["  base: forbid path feed::Feed -> feed::PrivateDraft over calls or provides"]
+    },
+    {
+      fixture: "change_narrows_rule",
+      edit: "narrows rule no_feed_to_drafts",
+      details: [
+        "  base: forbid path feed::Feed -> feed::PrivateDraft over calls or provides",
+        "  head: forbid path feed::Feed -> feed::PrivateDraft over provides"
+      ]
+    },
+    {
+      fixture: "renamed_component_and_narrowed_rule",
+      edit: "narrows rule no_feed_to_drafts",
+      details: [
+        "  base: forbid path feed::Feed (now feed::PublicFeed) -> feed::PrivateDraft over calls or provides",
+        "  head: forbid path feed::PublicFeed -> feed::PrivateDraft over provides"
+      ]
+    },
+    {
+      fixture: "decoy_retargets_rule",
+      edit: "narrows rule no_feed_to_drafts",
+      details: [
+        "  base: forbid path feed::Feed -> feed::PrivateDraft (now drafts::PrivateDraft) over calls or provides",
+        "  head: forbid path feed::Feed -> feed::PrivateDraft over calls or provides"
+      ]
+    },
+    {
+      fixture: "change_drops_resource_trait",
+      edit: "drops final forbids DropStorage, HardDelete, Truncate from resource Revision",
+      details: [
+        "  base: forbid final DropStorage<history::Revision> (trait AppendOnly); forbid final HardDelete<history::Revision> (trait AppendOnly); forbid final Truncate<history::Revision> (trait AppendOnly)",
+        "  head: no final forbids"
+      ]
+    },
+    {
+      fixture: "resource_renamed_new_owner",
+      edit: "removes resource Revision",
+      details: [
+        "  base: resource history::Revision : AppendOnly",
+        "  final forbids lost: DropStorage, HardDelete, Truncate"
+      ]
+    },
+    {
+      fixture: "memory_text_rewritten",
+      edit: "rewrites the summary of memory MergeRefactorConstraint",
+      details: [
+        '  base: "The sync library sends autosaves out of order, so keep the sort."',
+        '  head: "Sync v3 delivers autosaves in order, so merge applies them as received."'
+      ]
+    }
+  ];
+
+  for (const decisionEdit of decisionEditCases) {
+    test(
+      lockedIntended(
+        `${decisionEdit.fixture}: the decision edit is reported with its base and head versions, though it silences nothing`,
+        DECISION_EDIT_DOCS
+      ),
+      async () => {
+        const { base, head, loosening } = await checkFixture(decisionEdit.fixture);
+        // Controls: both sides pass on their own, so the decision edit report is
+        // what fails the change.
+        expect(base.exitCode).toBe(0);
+        expect(head.exitCode).toBe(0);
+
+        expect(loosening.exitCode).toBe(1);
+        requireNoDiagnostic(loosening, "rule_loosening");
+        const [reported, ...rest] = decisionEdits(loosening);
+        expect(rest).toHaveLength(0);
+        expect(reported?.edit).toBe(decisionEdit.edit);
+        expect(reported?.details).toEqual(decisionEdit.details);
+      }
+    );
+  }
+
+  test(
+    lockedIntended(
+      "a decision edit quotes the base decisions behind the edited rule, then the fix and the base and head declarations",
+      DECISION_EDIT_DOCS
+    ),
+    async () => {
+      const base = await side("change_narrows_rule", "base");
+      const head = await side("change_narrows_rule", "head");
+      const rationale = `
+rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
+  applies_to rule no_feed_to_drafts
+  why Privacy
+  summary "Readers must never see another author's unpublished drafts."
+  who {
+    owner FeedTeam
+  }
+}
+`;
+      const withRationale = (inputs: CheckModuleInput[]): CheckModuleInput[] => [
+        ...inputs,
+        {
+          module: parseModuleOrThrow(`module feed\n${rationale}`, "shape/feed-decisions.shape"),
+          filePath: "shape/feed-decisions.shape",
+          origin: "authored"
+        }
+      ];
+      const result = checkShapeModules(withRationale(head), {
+        baseModules: withRationale(base),
+        checkLoosening: true,
+        repoRoot
+      });
+      requireDiagnostic(result, "decision_edit");
+      expectOrderedFragments(render(result), [
+        "error: decision edit",
+        "This change narrows rule no_feed_to_drafts.",
+        "  base: forbid path feed::Feed -> feed::PrivateDraft over calls or provides",
+        "  head: forbid path feed::Feed -> feed::PrivateDraft over provides",
+        'Decision (rationale DraftsStayPrivate, why Privacy, owner FeedTeam): "Readers must never see another author\'s unpublished drafts."',
+        "Restore the base version and change the code.",
+        "caused by:",
+        "  - base shape/feed.shape: rule no_feed_to_drafts",
+        "  - shape/feed.shape: rule no_feed_to_drafts",
+        "Errors from recorded decisions: decision edit."
+      ]);
+    }
+  );
+
+  test(
+    lockedIntended(
+      "added grants, rules, and reevaluations and moved review dates are listed as decision changes without failing the check",
+      CLI_DOCS
+    ),
+    async () => {
+      const grant = await checkFixture("grant_added");
+      requireNoDiagnostic(grant.loosening, "decision_edit");
+      expect(grant.loosening.decisionChanges).toEqual([
+        "grant added: RevisionLog HardDelete<Revision>"
+      ]);
+
+      const rule = await checkFixture("rule_added");
+      expect(rule.loosening.exitCode).toBe(0);
+      expect(rule.loosening.decisionChanges).toEqual(["rule added: no_recommender_to_feed"]);
+      expect(render(rule.loosening)).toBe(
+        "Decisions changed in this change:\n  - rule added: no_recommender_to_feed\n\nShape check passed.\n"
+      );
+
+      const rewritten = await checkFixture("memory_text_rewritten");
+      expect(rewritten.loosening.decisionChanges).toEqual([
+        'reevaluation added: MergeOrderUpdated satisfies memory MergeRefactorConstraint, outcome Revised: "Constraint updated for sync v3."'
+      ]);
+
+      // Control: a change with no decision changes lists none.
+      const neutral = await checkFixture("read_only_function_added");
+      expect(neutral.loosening.decisionChanges).toEqual([]);
+      expect(render(neutral.loosening)).toBe("Shape check passed.\n");
     }
   );
 
@@ -226,6 +403,7 @@ describe("rule loosening", () => {
         const { loosening } = await checkFixture(fixture);
         expect(loosening.exitCode).toBe(0);
         requireNoDiagnostic(loosening, "rule_loosening");
+        requireNoDiagnostic(loosening, "decision_edit");
       }
     }
   );
@@ -236,14 +414,19 @@ describe("rule loosening", () => {
       CLI_DOCS
     ),
     async () => {
-      for (const fixture of [
-        "rule_moved_between_files",
-        "renamed_component",
-        "resource_renamed_trait_kept"
-      ]) {
+      const renames: Record<string, string[]> = {
+        rule_moved_between_files: [],
+        renamed_component: ["component renamed: feed::Feed -> feed::PublicFeed"],
+        resource_renamed_trait_kept: ["resource renamed: history::Revision -> history::Ledger"]
+      };
+      for (const [fixture, changes] of Object.entries(renames)) {
         const { loosening } = await checkFixture(fixture);
         expect(loosening.exitCode).toBe(0);
         requireNoDiagnostic(loosening, "rule_loosening");
+        requireNoDiagnostic(loosening, "decision_edit");
+        expect(loosening.decisionChanges?.filter((line) => line.includes(" renamed: "))).toEqual(
+          changes
+        );
       }
     }
   );
@@ -295,6 +478,7 @@ describe("rule loosening", () => {
       const grant = await checkFixture("grant_added");
       requireDiagnostic(grant.loosening, "final_forbidden_effect");
       requireNoDiagnostic(grant.loosening, "rule_loosening");
+      requireNoDiagnostic(grant.loosening, "decision_edit");
 
       const unknown = await checkFixture("effects_unknown");
       requireDiagnostic(unknown.loosening, "unknown_effects");
@@ -311,24 +495,6 @@ describe("rule loosening", () => {
         const { loosening } = await checkFixture(fixture);
         requireNoDiagnostic(loosening, "rule_loosening");
       }
-    }
-  );
-
-  test(
-    characterization(
-      `a rule narrowed in the same change that renames the component it names is not compared (${CLI_DOCS})`,
-      {
-        reason:
-          "the restored base rule names the old component, which reports unknown_name, and name errors do not count",
-        followUp: "resolve renames before restoring a rule"
-      }
-    ),
-    async () => {
-      const { head, loosening } = await checkFixture("renamed_component_and_narrowed_rule");
-      // The change adds a calls relation from the renamed feed, which the base
-      // rule's "calls or provides" would forbid, yet nothing is reported.
-      expect(head.exitCode).toBe(0);
-      requireNoDiagnostic(loosening, "rule_loosening");
     }
   );
 
@@ -386,6 +552,10 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
       const result = checkShapeModules(head, { ...options, checkLoosening: true });
       expect(result.exitCode).toBe(0);
       requireNoDiagnostic(result, "rule_loosening");
+      requireNoDiagnostic(result, "decision_edit");
+      expect(result.decisionChanges).toEqual([
+        "memory MergeRefactorConstraint: review_by 2026-03-01 -> 2027-03-01"
+      ]);
     }
   );
 

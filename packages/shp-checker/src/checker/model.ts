@@ -342,6 +342,18 @@ export type SemanticDiagnostic =
       silenced: SemanticDiagnostic[];
       filePath?: string;
       causedBy: string[];
+    }
+  | {
+      /** A change to a recorded decision relative to the base model. */
+      kind: "decision_edit";
+      /** What the change did, completing "This change ..."; ends with the declaration's name. */
+      edit: string;
+      /** The base and head versions of what changed, one indented line each. */
+      details: string[];
+      /** The rationales and memories behind the edited rule or resource, as the base records them. */
+      decisions?: DecisionText[];
+      filePath?: string;
+      causedBy: string[];
     };
 
 /**
@@ -364,6 +376,12 @@ export type CheckResult = {
   exitCode: 0 | 1 | 2;
   diagnostics: ShapeDiagnostic[];
   facts?: Fact[];
+  /**
+   * With `checkLoosening`: decision changes relative to the base that are
+   * reported but do not fail the check, such as added grants, rules, and
+   * reevaluations, and moved review dates. One sorted line each.
+   */
+  decisionChanges?: string[];
 };
 
 export type CheckOptions = {
@@ -386,7 +404,11 @@ export type CheckOptions = {
    * design memory, rationale, implementations, bindings, roles, policies, and the
    * trait lists on resources, components, and functions) to its base version and
    * checks again; an edit that silences an error is reported as
-   * `rule_loosening`. Only `checkShapeModules` and `checkShapeFiles` read it.
+   * `rule_loosening`. It also compares the lowered base and head models and
+   * reports every removed or narrowed rule, lost final forbid, and rewritten
+   * rationale or memory as `decision_edit`, and lists the other decision
+   * changes in `CheckResult.decisionChanges`. Only `checkShapeModules` and
+   * `checkShapeFiles` read it.
    */
   checkLoosening?: boolean;
   changedFiles?: string[];
