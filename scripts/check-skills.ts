@@ -28,6 +28,8 @@ const OUTPUT_CONTRACT_MARKERS: Record<ShippedSkill, readonly string[]> = {
   "shape-contract-preflight": [
     "proceed",
     "blocked_by_contract",
+    "loosens_contract",
+    "proposal_invalid",
     "baseline_invalid",
     "tooling_unavailable"
   ],

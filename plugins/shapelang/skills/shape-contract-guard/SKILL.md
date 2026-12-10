@@ -53,7 +53,7 @@ Before retaining a change, check for:
 1. Resolve the user-provided comparison, otherwise the merge base with upstream or the normal default branch. Include staged and unstaged authored edits for local review.
 2. Build an exact newline-delimited changed-file list without switching the worktree.
 3. Inspect the authored `.shape` diff, base content for deletions, and candidate declarations outside generated AST.
-4. Run `<SHAPE_CMD> check --changed-files <list>` when the changed list exists; otherwise run static `check`. When the base is known, also run `<SHAPE_CMD> check --changed-files <list> --base-ref <base> --check-loosening`; each `rule loosening` it reports is a candidate for the change ledger.
+4. Run `<SHAPE_CMD> check --changed-files <list>` when the changed list exists; otherwise run static `check`. When the base is known, also run `<SHAPE_CMD> check --changed-files <list> --base-ref <base> --check-loosening`; each `rule loosening` and `decision edit` it reports is a candidate for the change ledger; lines under `Decisions changed in this change:` are information only.
 5. Present deterministic diagnostics separately.
 6. Inspect the exact changed declaration, then focused `explain` and `graph show` output for touched symbols.
 7. Run `memory` and `obligations` only for guarded context. Run global graph output only when focused incidence cannot resolve a global path or rule.

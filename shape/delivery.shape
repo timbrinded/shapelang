@@ -1246,3 +1246,18 @@ reevaluation WindowsNativeParserPackagingRechecked {
   evidence ts("scripts/prepare-tree-sitter-parser-assets.ts")
   evidence yaml(".github/workflows/shape.yml")
 }
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-contract-preflight/SKILL.md")
+  reason "The preflight skill now lists the loosens_contract and proposal_invalid answers that precheck.sh returns after checking the proposal with --check-loosening, and says that a misspelled modify or remove target is not caught yet; the skill's workflow and the release canary claims that cite it are unchanged."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-contract-preflight/references/change-blocks.md")
+  reason "The change-block reference now says precheck.sh checks a proposal with --check-loosening against a copy of the baseline and returns proposal_invalid or loosens_contract, and that a misspelled modify or remove target is not caught yet; the claims that cite it are unchanged."
+}
+
+attest no_shape_change {
+  source sh("plugins/shapelang/skills/shape-contract-preflight/scripts/precheck.sh")
+  reason "precheck.sh now checks the proposal against a copy of the baseline with --check-loosening and returns proposal_invalid for an unknown, ambiguous or duplicate name and loosens_contract for a decision edit or rule loosening; the baseline step and the release canary claims that cite it are unchanged."
+}

@@ -123,7 +123,7 @@ bun run docs:check
 | `bun test` | Every workspace test. Behavioural tests follow [packages/shp-checker/TESTING.md](packages/shp-checker/TESTING.md). | Test |
 | `bun run typecheck` | `tsgo -p tsconfig.json --noEmit` | Typecheck |
 | `bun run shape:ci` | The Shape gate, described [below](#the-shape-gate). | Shape |
-| `bun run shape:loosening` | `shp check --check-loosening` against `changed-base.txt`: fails when the change removes or narrows a rule, drops a final forbid, or removes or rewrites a memory or rationale, and when an edit to a rule, trait, memory, or governed path is what lets the change pass. See [Rule loosening](#rule-loosening). | Rule Loosening |
+| `bun run shape:loosening` | `shp check --check-loosening` against `changed-base.txt`: fails when the change removes or narrows a rule or trait, drops a final forbid, removes or rewrites a memory or rationale, or removes an `on_change` implementation or binding, and when an edit to a rule, trait, memory, or governed path is what lets the change pass. See [Rule loosening](#rule-loosening). | Rule Loosening |
 | `bun run docs:check` | `astro check`, the Shape-fence verifier, and the static site build. | Docs |
 
 These commands cover the CI jobs that you reproduce locally. The other jobs are
@@ -207,16 +207,19 @@ count.
 ### Rule loosening
 
 `bun run shape:loosening` checks the change against the decisions at its base.
-It fails with `error: decision edit` for every rule the change removes or
-narrows, every final forbid a resource loses, and every memory or rationale it
-removes or rewrites, whether or not anything depends on it. It also puts back,
+It fails with `error: decision edit` for every rule or trait the change
+removes or narrows, every final forbid a resource loses, every memory or
+rationale it removes or rewrites, and every `on_change` implementation or
+binding it removes, whether or not anything depends on it. Renames and moves are
+followed by content, so a pure rename passes with a note. It also puts back,
 one at a time, each trait, rule, memory, rationale, implementation, binding,
 role, policy, or trait list the change removed or edited, and fails with
 `error: rule loosening` when that brings back an error. Added grants, new
 reevaluations, and other additions are listed under
 `Decisions changed in this change:` and do not fail. A base model that does
 not parse fails with `error: rule loosening and decision edits were not
-checked`. Fix the code instead of the decision where you can. When the edit is
+checked`. Its `base-model` reason line covers the whole comparison, so the
+reviewer reads the `.shape` diff by hand. Fix the code instead of the decision where you can. When the edit is
 intended, the pull request body must give every reported edit a reason under a
 `## Rule loosening` heading, one line each that names the edited declaration,
 says why, and links to where the maintainer asked:

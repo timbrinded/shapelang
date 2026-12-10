@@ -96,7 +96,7 @@ An attestation has generic support when its reason is empty-looking, generic, co
 
 A new or edited reevaluation whose summary contradicts its memory's or rationale's summary, or does not address it, is `suspicious`: it clears the guard without saying how the change keeps the decision. Compare the two summaries with `explain` on the memory or rationale.
 
-A rewritten `summary` or `why` on an existing memory or rationale is not reported by `--check-loosening`, because the checker compares errors, not quoted text. Read the before and after text: a summary that now permits what it used to forbid is a loosening of the decision.
+A rewritten `summary`, `why` or owner on an existing memory or rationale is reported by `--check-loosening` as `error: decision edit`, with the base and head text. The checker only sees that the text changed. Read the before and after text: a summary that now permits what it used to forbid is a loosening of the decision, even when the pull request body gives a reason.
 
 ## Recommended Actions
 
