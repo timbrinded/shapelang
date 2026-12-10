@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource ImplModuleCheckAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/commands/check/impl.ts#check")
-  fingerprint ast.semantic_subtree_v1("sha256:65b4a14877f9271ffdf281fbec6ad79a2264360948232a6b1cf5b4038e859ba3")
+  fingerprint ast.semantic_subtree_v1("sha256:752fc142df752594bdca9b553db9833ff71326488f752e9045380b19f094011f")
 }
 
 component ImplModule : GeneratedCandidate {
@@ -21,7 +21,7 @@ relation ImplModuleCheckGeneratedFromImplModuleCheckAstAnchor {
   kind generated_from
   connects ImplModule -> ImplModuleCheckAstAnchor
   roles { ImplModule as generated, ImplModuleCheckAstAnchor as syntax }
-  expects ImplModuleCheckAstAnchor fingerprint ast.semantic_subtree_v1("sha256:65b4a14877f9271ffdf281fbec6ad79a2264360948232a6b1cf5b4038e859ba3")
+  expects ImplModuleCheckAstAnchor fingerprint ast.semantic_subtree_v1("sha256:752fc142df752594bdca9b553db9833ff71326488f752e9045380b19f094011f")
   summary "fn ImplModule.check generated from typescript function_declaration at packages/shp-cli/src/commands/check/impl.ts#check."
 }
 

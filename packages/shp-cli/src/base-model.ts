@@ -30,6 +30,22 @@ export async function loadBaseModules(
   flags: BaseModelFlags,
   providedFiles: readonly string[]
 ): Promise<CheckModuleInput[] | undefined> {
+  return (await loadBaseModel(context, flags, providedFiles)).modules;
+}
+
+export type LoadedBaseModel = {
+  /** Undefined when no base was requested or a base file did not parse. */
+  modules?: CheckModuleInput[];
+  /** The first base file that did not parse, at its repository path. */
+  unparsedFile?: string;
+};
+
+/** {@link loadBaseModules}, also naming the base file that did not parse. */
+export async function loadBaseModel(
+  context: CliContext,
+  flags: BaseModelFlags,
+  providedFiles: readonly string[]
+): Promise<LoadedBaseModel> {
   if (flags.baseRef !== undefined && flags.baseModel !== undefined) {
     throw new CliDiagnosticError("error: --base-ref and --base-model cannot be combined\n");
   }
@@ -54,7 +70,7 @@ export async function loadBaseModules(
       );
     }
   } else {
-    return undefined;
+    return {};
   }
 
   const modules: CheckModuleInput[] = [];
@@ -65,11 +81,11 @@ export async function loadBaseModules(
         context,
         `warning: could not parse base model file ${source.filePath}; attestations count when their .shape file changed\n`
       );
-      return undefined;
+      return { unparsedFile: source.filePath };
     }
     modules.push({ module: parsed.module, filePath: source.filePath, origin: "authored" });
   }
-  return modules;
+  return { modules };
 }
 
 async function readBaseRefSources(

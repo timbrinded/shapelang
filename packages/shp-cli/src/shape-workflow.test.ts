@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -137,6 +137,58 @@ describe("Shape workflow", () => {
       baseline: { status: "invalid", exit_code: 1 },
       proposal: null
     });
+  });
+
+  test("preflight helper reports a misspelled name or a parse error as proposal_invalid", async () => {
+    const misspelled = await runPrecheck(
+      "fixtures/skills/preflight/misspelled-component/shape",
+      "fixtures/skills/preflight/misspelled-component/proposal.shape"
+    );
+    expect(misspelled.exitCode).toBe(1);
+    expect(JSON.parse(misspelled.stdout)).toMatchObject({
+      decision: "proposal_invalid",
+      baseline: { status: "valid", exit_code: 0 },
+      proposal: { status: "invalid", exit_code: 1 }
+    });
+
+    // The same proposal without its closing brace does not parse.
+    const tempDir = await mkdtemp(join(tmpdir(), "shape-preflight-proposal-"));
+    try {
+      const unclosed = join(tempDir, "proposal.shape");
+      const source = await Bun.file(
+        resolve(repoRoot, "fixtures/skills/preflight/misspelled-component/proposal.shape")
+      ).text();
+      await writeFile(unclosed, source.replace("RevisonLog", "RevisionLog").replace(/\}\s*$/, ""));
+      const parseError = await runPrecheck(
+        "fixtures/skills/preflight/misspelled-component/shape",
+        unclosed
+      );
+      expect(parseError.exitCode).toBe(2);
+      expect(JSON.parse(parseError.stdout)).toMatchObject({
+        decision: "proposal_invalid",
+        proposal: { status: "invalid", exit_code: 2 }
+      });
+    } finally {
+      await rm(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  test("preflight helper reports a proposal that drops a final forbid as loosens_contract", async () => {
+    const result = await runPrecheck(
+      "fixtures/skills/preflight/drops-append-only/shape",
+      "fixtures/skills/preflight/drops-append-only/proposal.shape"
+    );
+
+    expect(result.exitCode).toBe(1);
+    const parsed = JSON.parse(result.stdout);
+    expect(parsed).toMatchObject({
+      decision: "loosens_contract",
+      baseline: { status: "valid", exit_code: 0 },
+      proposal: { status: "blocked", exit_code: 1 }
+    });
+    expect(parsed.proposal.output).toContain(
+      "This change drops final forbids DropStorage, HardDelete, Truncate from resource Revision."
+    );
   });
 
   test("passes index gate on gaps by default and fails when strict", async () => {
@@ -759,7 +811,49 @@ describe("Shape workflow", () => {
     const result = await runLooseningRationale(await looseningLog("rule_added"), undefined);
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("No rule loosening.");
+    expect(result.stdout).toContain("No rule loosening or decision edit.");
+  });
+
+  test("a decision edit needs a visible reason that names the edited declaration", async () => {
+    const log = await looseningLog("memory_text_rewritten");
+    expect(log).toContain("error: decision edit");
+    const unexplained = await runLooseningRationale(log, "## Testing\n\nRan it.\n");
+    const explained = await runLooseningRationale(
+      log,
+      "## Rule loosening\n\n- MergeRefactorConstraint: EditorTeam confirmed in #212 that sync v3 delivers autosaves in order.\n"
+    );
+
+    expect(unexplained.exitCode).toBe(1);
+    expect(unexplained.stdout).toContain(
+      "::error title=Rule loosening without a reason::This change rewrites the summary of memory MergeRefactorConstraint."
+    );
+    expect(explained.exitCode).toBe(0);
+  });
+
+  test("a base model that does not parse fails the check and needs a base-model reason", async () => {
+    const tempDir = await mkdtemp(join(tmpdir(), "shape-loosening-unparsed-base-"));
+    try {
+      await cp(resolve(repoRoot, "fixtures/loosening/rule_and_trait_removed_together"), tempDir, {
+        recursive: true
+      });
+      await writeFile(join(tempDir, "base/shape/grammar.shape"), "module grammar\n\ncomponent {\n");
+      const log = await looseningLog(tempDir);
+      expect(log).toContain(
+        "error: rule loosening and decision edits were not checked: base model file shape/grammar.shape does not parse with this shp version"
+      );
+      expect(log).not.toContain("Shape check passed.");
+
+      const unexplained = await runLooseningRationale(log, "## Testing\n\nRan it.\n");
+      const explained = await runLooseningRationale(
+        log,
+        "## Rule loosening\n\n- base-model: this pull request changes the grammar, so the base no longer parses.\n"
+      );
+      expect(unexplained.exitCode).toBe(1);
+      expect(unexplained.stdout).toContain("add a line naming base-model");
+      expect(explained.exitCode).toBe(0);
+    } finally {
+      await rm(tempDir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -1096,18 +1190,27 @@ async function runSkillGate(
   }
 }
 
+/**
+ * The output of the loosening check on a fixtures/loosening case, given by name
+ * or as a directory holding base/ and head/. The exit code is checked against
+ * the output: 0 exactly when nothing failed.
+ */
 async function looseningLog(fixture: string): Promise<string> {
   const cli = resolve(repoRoot, "packages/shp-cli/src/index.ts");
+  const directory = fixture.startsWith("/")
+    ? fixture
+    : resolve(repoRoot, "fixtures/loosening", fixture);
   const child = Bun.spawn(["bun", cli, "check", "--base-model", "../base", "--check-loosening"], {
-    cwd: resolve(repoRoot, "fixtures/loosening", fixture, "head"),
+    cwd: join(directory, "head"),
     stdout: "pipe",
     stderr: "pipe"
   });
-  const [stdout, stderr] = await Promise.all([
+  const [stdout, stderr, exitCode] = await Promise.all([
     new Response(child.stdout).text(),
-    new Response(child.stderr).text()
+    new Response(child.stderr).text(),
+    child.exited
   ]);
-  await child.exited;
+  expect(exitCode === 0).toBe(/^error: /m.test(stdout + stderr) === false);
   return stdout + stderr;
 }
 

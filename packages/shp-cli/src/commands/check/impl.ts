@@ -1,8 +1,7 @@
-import { loadBaseModules, type BaseModelFlags } from "../../base-model";
+import { loadBaseModel, type BaseModelFlags } from "../../base-model";
 import { runShapeFileCheck } from "../../check-runner";
 import type { CliContext } from "../../context";
 import { CliDiagnosticError } from "../../errors";
-import { stderr } from "../../io";
 import { resolveFreshnessDate } from "../../freshness";
 import { repositoryFiles } from "../../git";
 import { readChangedFiles } from "../../shape-files";
@@ -26,20 +25,25 @@ export default async function check(
   }
   const changedFiles =
     flags.changedFiles !== undefined ? await readChangedFiles(flags.changedFiles) : undefined;
-  const baseModules = await loadBaseModules(this, flags, providedFiles);
-  if (flags.checkLoosening && baseModules === undefined) {
-    stderr(
-      this,
-      "warning: rule loosening was not checked because the base model could not be read\n"
-    );
-  }
-  await runShapeFileCheck(this, providedFiles, {
-    allowUnknownEffects: flags.allowUnknownEffects,
-    baseModules,
-    checkLoosening: flags.checkLoosening === true && baseModules !== undefined,
-    changedFiles,
-    enforceBindings: true,
-    freshnessDate: resolveFreshnessDate(flags),
-    repositoryFiles: flags.checkCitedPaths ? await repositoryFiles() : undefined
-  });
+  const { modules: baseModules, unparsedFile } = await loadBaseModel(this, flags, providedFiles);
+  // Without a readable base the loosening check cannot run, so a run that asked
+  // for it fails rather than passing a change it never compared.
+  const notChecked =
+    flags.checkLoosening && unparsedFile !== undefined
+      ? `error: rule loosening and decision edits were not checked: base model file ${unparsedFile} does not parse with this shp version\n`
+      : undefined;
+  await runShapeFileCheck(
+    this,
+    providedFiles,
+    {
+      allowUnknownEffects: flags.allowUnknownEffects,
+      baseModules,
+      checkLoosening: flags.checkLoosening === true && baseModules !== undefined,
+      changedFiles,
+      enforceBindings: true,
+      freshnessDate: resolveFreshnessDate(flags),
+      repositoryFiles: flags.checkCitedPaths ? await repositoryFiles() : undefined
+    },
+    notChecked
+  );
 }
