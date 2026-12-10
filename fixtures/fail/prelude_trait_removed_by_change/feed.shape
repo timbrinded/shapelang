@@ -1,0 +1,5 @@
+module feed
+
+change tidy_traits {
+  remove trait AppendOnly
+}

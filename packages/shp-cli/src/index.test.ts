@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 const repoRoot = resolve(import.meta.dir, "../../..");
 const cliPath = resolve(repoRoot, "packages/shp-cli/src/index.ts");
@@ -1272,6 +1272,40 @@ component AuditStore {
       ]);
       expect(checkResult.exitCode).toBe(0);
       expect(checkResult.stderr).not.toContain("model.shape");
+    } finally {
+      await rm(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  test("[locked-intended] a hand-added file in a generated AST module is stale until regeneration removes it — anchor: docs-site/src/content/docs/guides/ast-drafts.md (manifest)", async () => {
+    const tempDir = await mkdtemp(join(repoRoot, ".tmp-shp-cli-test-"));
+    const outDir = join(tempDir, "shape/generated/ast");
+    const authoredShape = join(outDir, "notes.shape");
+    const addedShape = join(outDir, "src/feed/recommender.shape");
+    const sourcePath = join(tempDir, "recommender.ts");
+    const args = ["ast", "source", "--language", "typescript", "--out-dir", outDir, sourcePath];
+    try {
+      await writeFile(sourcePath, "export function recommend() { return []; }\n");
+      expect((await runCli(args)).exitCode).toBe(0);
+      await writeFile(authoredShape, "module feed.notes\n\ncomponent FeedNotes {\n}\n");
+      expect((await runCli([...args, "--check"])).exitCode).toBe(0);
+
+      // The manifest does not list this file, but its module is in the
+      // generator's namespace, so the checker would load it as generated.
+      await mkdir(dirname(addedShape), { recursive: true });
+      await writeFile(
+        addedShape,
+        "module shape.generated.ast.src.feed.recommender\n\ncomponent RecommenderModule {\n}\n"
+      );
+      const stale = await runCli([...args, "--check"]);
+      expect(stale.exitCode).toBe(1);
+      expect(stale.stderr).toContain("src/feed/recommender.shape");
+      expect(stale.stderr).not.toContain("notes.shape");
+
+      expect((await runCli(args)).exitCode).toBe(0);
+      expect(await Bun.file(addedShape).exists()).toBe(false);
+      expect(await readFile(authoredShape, "utf8")).toContain("component FeedNotes");
+      expect((await runCli([...args, "--check"])).exitCode).toBe(0);
     } finally {
       await rm(tempDir, { recursive: true, force: true });
     }

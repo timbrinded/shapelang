@@ -109,8 +109,10 @@ export type RuleLooseningInput = {
 /**
  * Reports each rule-layer edit in `head`, relative to `base`, whose revert makes
  * `check` report a rule violation that `headDiagnostics` does not contain.
- * Edits that add rules or traits are not reverted, since they can only tighten
- * the model.
+ * Added declarations are not reverted. An added trait can loosen the model by
+ * shadowing a prelude trait, but lowering already rejects one that drops a
+ * prelude final forbid (weakened_prelude_trait), and a change entry cannot
+ * remove or modify a prelude trait (invalid_change).
  */
 export function checkRuleLoosening(input: RuleLooseningInput): SemanticDiagnostic[] {
   const { head, base, headDiagnostics, check, repoRoot } = input;

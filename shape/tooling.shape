@@ -995,6 +995,17 @@ memory UpdateBinaryIntegrity : RefactorConstraint<fn ShpCli.updateInstalledBinar
   }
 }
 
+reevaluation AstCheckListsUnlistedGeneratedModules {
+  satisfies memory CliCommandDispatchOrder
+  outcome Confirmed
+  summary "ast source --out-dir now also treats a .shape file the manifest does not list as stale when it declares a generated AST module name: --check lists it and regeneration removes it. Authored files in the same directory are still left alone, ambiguous output modes are still rejected before any work, and source identity still comes from the workspace root."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence md("docs-site/src/content/docs/guides/ast-drafts.md")
+  evidence test("packages/shp-cli/src/index.test.ts")
+  evidence ts("packages/shp-cli/src/commands/ast/impl.ts")
+}
+
 reevaluation AstGenerationDraftSafetyRechecked {
   satisfies memory AstGenerationUnknownSafety
   outcome Confirmed

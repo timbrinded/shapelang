@@ -23,10 +23,26 @@ import {
   isRuleDecl,
   isTraitDecl
 } from "../../language/generated/ast.ts";
-import type { ComponentInfo, LoweringContext, Model, Provenance, ShapeTarget } from "../model.ts";
-import { functionTarget, splitFunctionTarget, splitQualifiedName } from "../display.ts";
+import type {
+  ComponentInfo,
+  FunctionInfo,
+  LoweringContext,
+  Model,
+  Provenance,
+  ShapeTarget
+} from "../model.ts";
+import {
+  declKey,
+  displaySymbol,
+  functionKey,
+  functionTarget,
+  splitFunctionTarget,
+  splitQualifiedName
+} from "../display.ts";
 import { describeProvenance, provenance } from "../provenance.ts";
-import { resolveDeclName, resolveFunctionTargetName } from "../symbols.ts";
+import { resolveDeclName, resolveDeclReference, resolveFunctionTargetName } from "../symbols.ts";
+import { KNOWN_PRELUDE_TRAITS } from "../../prelude.ts";
+import { compareCodepointStrings } from "../../shape-strings.ts";
 import {
   changeEventsForTransition,
   commitPlannedChange,
@@ -49,23 +65,35 @@ import {
 import { emitFunctionFacts, removeFunctionFacts } from "./facts.ts";
 import { lowerRelation, removeRelation } from "./relations.ts";
 
-export function lowerChange(change: ChangeDecl, context: LoweringContext, model: Model): void {
-  commitPlannedChange(model, planChange(change, context, model));
+type ChangeEntry = ChangeDecl["entries"][number];
+
+export function lowerChange(
+  change: ChangeDecl,
+  context: LoweringContext,
+  model: Model,
+  conflictingEntries: ReadonlySet<ChangeEntry> = new Set()
+): void {
+  commitPlannedChange(model, planChange(change, context, model, conflictingEntries));
 }
 
+/**
+ * Stages one change declaration. Entries in `conflictingEntries` share their
+ * target with another entry and are left out, so the result never depends on
+ * which of them is applied last.
+ */
 export function planChange(
   change: ChangeDecl,
   context: LoweringContext,
-  model: Model
+  model: Model,
+  conflictingEntries: ReadonlySet<ChangeEntry> = new Set()
 ): PlannedChange {
   const stagedModel = stageModelForChange(model, {
     copyHypergraph: change.entries.some(changesRelation)
   });
   const transitions: ChangeTransition[] = [];
   for (const entry of change.entries) {
-    const transition = applyChangeEntry(change, entry, context, stagedModel);
-    if (transition) {
-      transitions.push(transition);
+    if (!conflictingEntries.has(entry)) {
+      transitions.push(...applyChangeEntry(change, entry, context, stagedModel));
     }
   }
   return {
@@ -74,16 +102,121 @@ export function planChange(
   };
 }
 
-function applyChangeEntry(
-  change: ChangeDecl,
-  entry: ChangeDecl["entries"][number],
+/**
+ * Finds the change entries, across every change declaration, that name the
+ * same target as another entry, and reports each such target once as
+ * conflicting_change. Applying them in turn would make the model depend on
+ * file and entry order, which `shp fmt` and a file rename can both change.
+ * Attestation entries add to a list rather than replace a target, so they
+ * never conflict.
+ */
+export function findConflictingChangeEntries(
+  changes: readonly { change: ChangeDecl; context: LoweringContext }[],
+  model: Model
+): Set<ChangeEntry> {
+  const byTarget = new Map<
+    string,
+    { kind: string; name: string; entries: { entry: ChangeEntry; label: Provenance }[] }
+  >();
+  for (const { change, context } of changes) {
+    for (const entry of change.entries) {
+      const target = changeEntryTarget(entry, context, model);
+      if (!target) {
+        continue;
+      }
+      const key = `${target.kind} ${target.name}`;
+      const group = byTarget.get(key) ?? { ...target, entries: [] };
+      group.entries.push({
+        entry,
+        label: provenance(
+          context.filePath,
+          `change ${change.name} ${changeEntryVerb(entry)} ${target.kind} ${target.name}`
+        )
+      });
+      byTarget.set(key, group);
+    }
+  }
+  const conflicting = new Set<ChangeEntry>();
+  for (const group of byTarget.values()) {
+    if (group.entries.length < 2) {
+      continue;
+    }
+    const sources = group.entries
+      .map(({ label }) => ({ filePath: label.filePath, text: describeProvenance(label) }))
+      .sort((left, right) => compareCodepointStrings(left.text, right.text));
+    model.diagnostics.push({
+      kind: "conflicting_change",
+      targetKind: group.kind,
+      target: group.name,
+      filePath: sources[0]?.filePath,
+      causedBy: sources.map((source) => source.text)
+    });
+    for (const { entry } of group.entries) {
+      conflicting.add(entry);
+    }
+  }
+  return conflicting;
+}
+
+/** The target an entry replaces or removes, resolved the way applying it resolves it. */
+function changeEntryTarget(
+  entry: ChangeEntry,
   context: LoweringContext,
   model: Model
-): ChangeTransition | undefined {
+): { kind: string; name: string } | undefined {
+  if (
+    isAddFunctionChange(entry) ||
+    isModifyFunctionChange(entry) ||
+    isRemoveFunctionChange(entry)
+  ) {
+    const [componentName, functionName] = splitFunctionTarget(entry.target);
+    if (!componentName || !functionName) {
+      return undefined;
+    }
+    const component = resolveDeclReference(componentName, "component", context, model).name;
+    return { kind: "fn", name: functionKey(component, functionName) };
+  }
+  if (isRemoveDeclarationChange(entry)) {
+    return {
+      kind: entry.kind,
+      name: resolveDeclReference(entry.name, entry.kind, context, model).name
+    };
+  }
+  const kind = declarationKind(entry.declaration);
+  if (kind === "attestation") {
+    return undefined;
+  }
+  const localName = declarationName(entry.declaration);
+  return {
+    kind,
+    name: isAddDeclarationChange(entry)
+      ? declKey(context.name, localName)
+      : resolveDeclReference(localName, kind, context, model).name
+  };
+}
+
+function changeEntryVerb(entry: ChangeEntry): string {
+  if (isAddFunctionChange(entry) || isAddDeclarationChange(entry)) {
+    return "add";
+  }
+  if (isModifyFunctionChange(entry) || isModifyDeclarationChange(entry)) {
+    return "modify";
+  }
+  return "remove";
+}
+
+function applyChangeEntry(
+  change: ChangeDecl,
+  entry: ChangeEntry,
+  context: LoweringContext,
+  model: Model
+): ChangeTransition[] {
   if (isAddFunctionChange(entry) || isModifyFunctionChange(entry)) {
-    return applyFunctionChangeEntry(change, entry, context, model);
+    const transition = applyFunctionChangeEntry(change, entry, context, model);
+    return transition ? [transition] : [];
   } else if (isRemoveFunctionChange(entry)) {
-    return applyRemoveFunctionChangeEntry(change, entry, context, model);
+    const transition = applyRemoveFunctionChangeEntry(change, entry, context, model);
+    return transition ? [transition] : [];
   } else if (isAddDeclarationChange(entry)) {
     lowerDeclaration(entry.declaration, context, model);
   } else if (isModifyDeclarationChange(entry)) {
@@ -92,40 +225,138 @@ function applyChangeEntry(
       const localName = declarationName(entry.declaration);
       const targetContext = contextForDeclarationChange(kind, localName, context, model);
       const resolvedName = resolveDeclName(localName, kind, targetContext, model);
-      const target = guardedDeclarationTarget(kind, resolvedName);
-      const before = target ? snapshotChangeTarget(model, target) : undefined;
+      if (rejectPreludeTraitChange(change, "modify", kind, resolvedName, context, model)) {
+        return [];
+      }
+      const label = `change ${change.name} modify ${kind} ${resolvedName}`;
+      const before = snapshotDeclarationChange(kind, resolvedName, model);
       removeDeclaration(kind, localName, targetContext, model);
       lowerDeclaration(entry.declaration, targetContext, model);
-      return target && before
-        ? transitionAfter(
-            target,
-            before,
-            [],
-            provenance(context.filePath, `change ${change.name} modify ${kind} ${resolvedName}`),
-            model
-          )
-        : undefined;
+      return transitionsAfter(before, provenance(context.filePath, label), model);
     }
     lowerDeclaration(entry.declaration, context, model);
   } else if (isRemoveDeclarationChange(entry)) {
     const resolvedName = resolveDeclName(entry.name, entry.kind, context, model);
-    const target = guardedDeclarationTarget(entry.kind, resolvedName);
-    const before = target ? snapshotChangeTarget(model, target) : undefined;
+    if (rejectPreludeTraitChange(change, "remove", entry.kind, resolvedName, context, model)) {
+      return [];
+    }
+    const label = `change ${change.name} remove ${entry.kind} ${resolvedName}`;
+    const before = snapshotDeclarationChange(entry.kind, resolvedName, model);
     removeDeclaration(entry.kind, entry.name, context, model);
-    return target && before
-      ? transitionAfter(
-          target,
-          before,
-          [],
-          provenance(
-            context.filePath,
-            `change ${change.name} remove ${entry.kind} ${resolvedName}`
-          ),
-          model
-        )
-      : undefined;
+    return transitionsAfter(before, provenance(context.filePath, label), model);
   }
-  return undefined;
+  return [];
+}
+
+/**
+ * Prelude traits apply to every module, so a change entry may not remove or
+ * replace one. Reports invalid_change and returns true when the entry targets
+ * a prelude trait; the caller then skips it.
+ */
+function rejectPreludeTraitChange(
+  change: ChangeDecl,
+  verb: "modify" | "remove",
+  kind: RemoveDeclarationChange["kind"],
+  resolvedName: string,
+  context: LoweringContext,
+  model: Model
+): boolean {
+  if (kind !== "trait" || !KNOWN_PRELUDE_TRAITS.has(resolvedName)) {
+    return false;
+  }
+  model.diagnostics.push({
+    kind: "invalid_change",
+    change: change.name,
+    reason: `it cannot ${verb} the prelude trait ${resolvedName}, because prelude traits apply to every module`,
+    filePath: context.filePath,
+    causedBy: [
+      describeProvenance(
+        provenance(context.filePath, `change ${change.name} ${verb} trait ${resolvedName}`)
+      )
+    ]
+  });
+  return true;
+}
+
+type DeclarationChangeSnapshot = {
+  target: ShapeTarget;
+  before: ChangeTargetSnapshot;
+}[];
+
+/**
+ * The guard-relevant state before a declaration entry: the target itself for a
+ * component, resource, or relation, and for a component also each of its
+ * functions, so a guard on a function fires when a component entry rewrites
+ * or drops it.
+ */
+function snapshotDeclarationChange(
+  kind: RemoveDeclarationChange["kind"],
+  resolvedName: string,
+  model: Model
+): { snapshots: DeclarationChangeSnapshot; functions: Map<string, string> } {
+  const target = guardedDeclarationTarget(kind, resolvedName);
+  if (!target) {
+    return { snapshots: [], functions: new Map() };
+  }
+  const component = kind === "component" ? model.components.get(resolvedName) : undefined;
+  const functionTargets = [...(component?.functions.keys() ?? [])].map((name) =>
+    functionTarget(resolvedName, name)
+  );
+  return {
+    snapshots: [target, ...functionTargets].map((each) => ({
+      target: each,
+      before: snapshotChangeTarget(model, each)
+    })),
+    functions: new Map(
+      [...(component?.functions.values() ?? [])].map((fn) => [fn.name, functionContentKey(fn)])
+    )
+  };
+}
+
+/**
+ * The transitions a declaration entry produced: always the declaration
+ * target, and each function of a component that the entry dropped or whose
+ * claims differ afterwards. An unchanged function emits nothing, so its guards
+ * stay quiet.
+ */
+function transitionsAfter(
+  before: ReturnType<typeof snapshotDeclarationChange>,
+  provenanceInfo: Provenance,
+  model: Model
+): ChangeTransition[] {
+  return before.snapshots.flatMap(({ target, before: snapshot }) => {
+    if (target.kind === "fn") {
+      const [componentName, functionName] = splitFunctionTarget(target.name);
+      const after =
+        componentName && functionName
+          ? model.components.get(componentName)?.functions.get(functionName)
+          : undefined;
+      if (
+        after &&
+        functionName &&
+        before.functions.get(functionName) === functionContentKey(after)
+      ) {
+        return [];
+      }
+    }
+    return [transitionAfter(target, snapshot, [], provenanceInfo, model)];
+  });
+}
+
+/**
+ * A function's claims without where they were written, so the same function
+ * restated in a change entry compares equal to the declaration it replaces.
+ */
+function functionContentKey(fn: FunctionInfo): string {
+  return JSON.stringify(fn, (key, value: unknown) => {
+    if (key === "provenance") {
+      return undefined;
+    }
+    if (value instanceof Map) {
+      return [...value.keys()].sort(compareCodepointStrings);
+    }
+    return value;
+  });
 }
 
 function changesRelation(entry: ChangeDecl["entries"][number]): boolean {
@@ -152,6 +383,22 @@ function applyFunctionChangeEntry(
         describeProvenance(
           provenance(context.filePath, `change ${change.name} ${entry.$type} ${entry.target}`)
         )
+      ]
+    });
+    return undefined;
+  }
+  if (
+    isAddFunctionChange(entry) &&
+    model.components.get(componentName)?.functions.has(functionName) === true
+  ) {
+    const target = functionKey(componentName, functionName);
+    model.diagnostics.push({
+      kind: "invalid_change",
+      change: change.name,
+      reason: `add fn ${displaySymbol(target)} names an existing function; use modify fn so its guards apply`,
+      filePath: context.filePath,
+      causedBy: [
+        describeProvenance(provenance(context.filePath, `change ${change.name} add fn ${target}`))
       ]
     });
     return undefined;

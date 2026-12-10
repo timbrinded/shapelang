@@ -1,0 +1,25 @@
+module shape.generated.ast.src.feed.recommender
+
+import feed
+
+trait GeneratedAstAnchor {
+}
+
+trait GeneratedCandidate {
+}
+
+component RecommenderModule : GeneratedCandidate {
+  fn recommend
+    source ts("src/feed/recommender.ts#recommend")
+    effects unknown
+}
+
+rule no_recommender_to_feed {
+  forbid path Recommender -> Feed over calls
+}
+
+change GeneratedCleanup {
+  modify rule no_feed_to_drafts {
+    forbid path Feed -> PrivateDraft over provides
+  }
+}

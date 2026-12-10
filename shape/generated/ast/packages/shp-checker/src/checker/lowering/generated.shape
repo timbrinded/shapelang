@@ -1,0 +1,65 @@
+module shape.generated.ast.packages.shp_checker.src.checker.lowering.generated
+
+trait GeneratedAstAnchor {
+}
+
+trait GeneratedCandidate {
+}
+
+resource GeneratedModuleApplicableDeclarationsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/lowering/generated.ts#applicableDeclarations")
+  fingerprint ast.semantic_subtree_v1("sha256:ba9742b104104506bcc45aae4938e70245fa8c559dabed2f41369c80b8dbacec")
+}
+
+resource GeneratedModuleDeclarationKeywordAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/lowering/generated.ts#declarationKeyword")
+  fingerprint ast.semantic_subtree_v1("sha256:23fd68080b984d7dd66502d84859f2b105c989bb2bfbf9864355d279640531ed")
+}
+
+resource GeneratedModuleDisallowedGeneratedDeclarationAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/lowering/generated.ts#disallowedGeneratedDeclaration")
+  fingerprint ast.semantic_subtree_v1("sha256:8ea65ae66ec36e5c6722da060083ab6ab3e29a1daba05c82ebe263d09ff3313d")
+}
+
+component GeneratedModule : GeneratedCandidate {
+  fn applicableDeclarations
+    source ts("packages/shp-checker/src/checker/lowering/generated.ts#applicableDeclarations")
+    effects unknown
+  fn declarationKeyword
+    source ts("packages/shp-checker/src/checker/lowering/generated.ts#declarationKeyword")
+    effects unknown
+  fn disallowedGeneratedDeclaration
+    source ts("packages/shp-checker/src/checker/lowering/generated.ts#disallowedGeneratedDeclaration")
+    effects unknown
+}
+
+relation GeneratedModuleApplicableDeclarationsGeneratedFromGeneratedModuleApplicableDeclarationsAstAnchor {
+  kind generated_from
+  connects GeneratedModule -> GeneratedModuleApplicableDeclarationsAstAnchor
+  roles { GeneratedModule as generated, GeneratedModuleApplicableDeclarationsAstAnchor as syntax }
+  expects GeneratedModuleApplicableDeclarationsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ba9742b104104506bcc45aae4938e70245fa8c559dabed2f41369c80b8dbacec")
+  summary "fn GeneratedModule.applicableDeclarations generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/generated.ts#applicableDeclarations."
+}
+
+relation GeneratedModuleDeclarationKeywordGeneratedFromGeneratedModuleDeclarationKeywordAstAnchor {
+  kind generated_from
+  connects GeneratedModule -> GeneratedModuleDeclarationKeywordAstAnchor
+  roles { GeneratedModule as generated, GeneratedModuleDeclarationKeywordAstAnchor as syntax }
+  expects GeneratedModuleDeclarationKeywordAstAnchor fingerprint ast.semantic_subtree_v1("sha256:23fd68080b984d7dd66502d84859f2b105c989bb2bfbf9864355d279640531ed")
+  summary "fn GeneratedModule.declarationKeyword generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/generated.ts#declarationKeyword."
+}
+
+relation GeneratedModuleDisallowedGeneratedDeclarationGeneratedFromGeneratedModuleDisallowedGeneratedDeclarationAstAnchor {
+  kind generated_from
+  connects GeneratedModule -> GeneratedModuleDisallowedGeneratedDeclarationAstAnchor
+  roles { GeneratedModule as generated, GeneratedModuleDisallowedGeneratedDeclarationAstAnchor as syntax }
+  expects GeneratedModuleDisallowedGeneratedDeclarationAstAnchor fingerprint ast.semantic_subtree_v1("sha256:8ea65ae66ec36e5c6722da060083ab6ab3e29a1daba05c82ebe263d09ff3313d")
+  summary "fn GeneratedModule.disallowedGeneratedDeclaration generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/generated.ts#disallowedGeneratedDeclaration."
+}
+
+implementation GeneratedModuleImpl {
+  paths {
+    "packages/shp-checker/src/checker/lowering/generated.ts"
+  }
+  conforms_to GeneratedModule
+}

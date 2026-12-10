@@ -84,8 +84,44 @@ export type SemanticDiagnostic =
         | "binding"
         | "rationale"
         | "memory"
-        | "reevaluation";
+        | "reevaluation"
+        | "fn";
       name: string;
+      filePath?: string;
+      causedBy: string[];
+    }
+  | {
+      /** A trait named after a prelude trait that drops one of its final forbids. */
+      kind: "weakened_prelude_trait";
+      trait: string;
+      preludeTrait: string;
+      /** The prelude's final forbids the trait does not restate, as `Effect<T>`. */
+      missing: string[];
+      filePath?: string;
+      causedBy: string[];
+    }
+  | {
+      /** A change entry the checker refuses to apply. */
+      kind: "invalid_change";
+      change: string;
+      reason: string;
+      filePath?: string;
+      causedBy: string[];
+    }
+  | {
+      /** Two or more change entries name one target, so none of them is applied. */
+      kind: "conflicting_change";
+      /** The declaration kind the entries change: fn, component, trait, rule, and so on. */
+      targetKind: string;
+      target: string;
+      filePath?: string;
+      causedBy: string[];
+    }
+  | {
+      /** A declaration a generated AST module may not hold; it is not applied. */
+      kind: "invalid_generated_declaration";
+      module: string;
+      declaration: string;
       filePath?: string;
       causedBy: string[];
     }

@@ -71,9 +71,9 @@ import type {
   TermInfo,
   TraitContextRequirement
 } from "../model.ts";
-import type { ContextKind } from "../../prelude.ts";
-import { isPreludeTrait } from "../prelude-seed.ts";
-import { declKey, formatTerm, splitFunctionTarget, termKey } from "../display.ts";
+import { PRELUDE_TRAITS, type ContextKind } from "../../prelude.ts";
+import { isPreludeTrait, preludeTraitSeed } from "../prelude-seed.ts";
+import { declKey, formatTerm, functionKey, splitFunctionTarget, termKey } from "../display.ts";
 import { describeProvenance, provenance } from "../provenance.ts";
 import {
   resolveDeclName,
@@ -219,10 +219,53 @@ export function lowerTrait(trait: TraitDecl, context: LoweringContext, model: Mo
   model.traits.set(name, {
     name,
     typeParams,
-    finalForbids,
+    finalForbids: [
+      ...finalForbids,
+      ...droppedPreludeForbids(trait, name, finalForbids, model, prov)
+    ],
     contextRequirements,
     provenance: prov
   });
+}
+
+/**
+ * A trait named after a prelude trait replaces it where the name resolves to
+ * it, so it must not drop any of the prelude's final forbids. Each dropped
+ * forbid is reported and still returned, so the trait keeps it.
+ */
+function droppedPreludeForbids(
+  trait: TraitDecl,
+  name: string,
+  finalForbids: readonly FinalForbidPattern[],
+  model: Model,
+  prov: Provenance
+): FinalForbidPattern[] {
+  const preludeTrait = PRELUDE_TRAITS.find((candidate) => candidate.name === trait.name);
+  if (!preludeTrait) {
+    return [];
+  }
+  const restated = (effect: string): boolean =>
+    finalForbids.some(
+      (forbid) =>
+        forbid.final &&
+        forbid.effect === effect &&
+        (forbid.targetBinding === "generic" || forbid.targetBinding === "omitted")
+    );
+  const dropped = preludeTraitSeed()
+    .get(preludeTrait.name)
+    ?.finalForbids.filter((forbid) => !restated(forbid.effect));
+  if (!dropped || dropped.length === 0) {
+    return [];
+  }
+  model.diagnostics.push({
+    kind: "weakened_prelude_trait",
+    trait: name,
+    preludeTrait: preludeTrait.name,
+    missing: dropped.map((forbid) => formatTerm(forbid.effect, forbid.target ?? "")),
+    filePath: prov.filePath,
+    causedBy: [describeProvenance(prov)]
+  });
+  return dropped;
 }
 
 /**
@@ -340,6 +383,23 @@ export function lowerComponent(
         provenance: memberProv
       });
     } else if (isFunctionSummary(member)) {
+      const existing = info.functions.get(member.name);
+      if (existing) {
+        // Keep the first copy, as for other declarations, so a second fn can
+        // never replace the claims a reviewer reads first.
+        const fnKey = functionKey(name, member.name);
+        model.diagnostics.push({
+          kind: "duplicate_declaration",
+          declarationKind: "fn",
+          name: fnKey,
+          filePath: context.filePath,
+          causedBy: [
+            describeProvenance(existing.provenance),
+            describeProvenance(provenance(context.filePath, `fn ${fnKey}`))
+          ]
+        });
+        continue;
+      }
       const fn = lowerFunction(member, name, context, model);
       info.functions.set(fn.name, fn);
       emitFunctionFacts(fn, model);

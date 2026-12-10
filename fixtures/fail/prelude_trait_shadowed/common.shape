@@ -1,0 +1,3 @@
+trait AppendOnly<T: Resource> {
+  forbid final HardDelete<T>
+}

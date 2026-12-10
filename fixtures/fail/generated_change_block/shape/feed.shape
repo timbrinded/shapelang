@@ -1,0 +1,32 @@
+module feed
+
+resource PrivateDraft
+
+component DraftStore {
+  owns PrivateDraft
+}
+
+component Feed {
+}
+
+component Recommender {
+}
+
+relation DraftStoreProvidesDrafts {
+  kind provides
+  connects DraftStore -> PrivateDraft
+}
+
+relation FeedCallsRecommender {
+  kind calls
+  connects Feed -> Recommender
+}
+
+relation RecommenderCallsDraftStore {
+  kind calls
+  connects Recommender -> DraftStore
+}
+
+rule no_feed_to_drafts {
+  forbid path Feed -> PrivateDraft over calls or provides
+}

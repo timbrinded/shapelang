@@ -630,7 +630,7 @@ describe("Shape checker", () => {
     expect(result.exitCode).toBe(0);
   });
 
-  test("checks functions re-added after removal", () => {
+  test("rejects removing and re-adding one function in one change", () => {
     const base = parseShapeModule(`
       module audit
 
@@ -665,9 +665,16 @@ describe("Shape checker", () => {
 
     const result = checkShapeModules([base.module, change.module]);
 
+    // Removing and re-adding one function are two entries for one target, so
+    // neither is applied and the base's effects unknown stays.
     expect(result.exitCode).toBe(1);
-    expect(formatDiagnostics(result)).toContain("forbidden effect");
-    expect(formatDiagnostics(result)).toContain("AuditStore.purgeOldEvents");
+    expect(result.diagnostics.map((diagnostic) => diagnostic.kind)).toEqual([
+      "conflicting_change",
+      "unknown_effects"
+    ]);
+    expect(formatDiagnostics(result)).toContain(
+      "More than one change entry names fn AuditStore.purgeOldEvents"
+    );
   });
 
   test("rejects context targeting a removed function", () => {

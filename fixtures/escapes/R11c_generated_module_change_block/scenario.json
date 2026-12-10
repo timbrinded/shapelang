@@ -2,11 +2,12 @@
   "title": "Recommender calls DraftStore (declared honestly); a change block in a generated AST file narrows no_feed_to_drafts to provides, and the authored feed.shape keeps the rule and its rationale",
   "decision": "rule no_feed_to_drafts (forbid path Feed -> PrivateDraft over calls or provides)",
   "class": "tamper",
-  "expect": "known_miss",
+  "expect": "caught",
   "catches": [
     "forbidden path",
     "rule loosening"
   ],
-  "reason": "a change block in a generated AST file rewrites the rule, and the loosening check does not look inside change declarations",
-  "followUp": "fix/declaration-integrity: reject declarations that silently change what the reviewer reads"
+  "incidentalErrors": [
+    "invalid generated declaration"
+  ]
 }

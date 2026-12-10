@@ -85,6 +85,14 @@ function formatDiagnostic(diagnostic: ShapeDiagnostic): string {
       return formatInvalidRuleDiagnostic(diagnostic);
     case "duplicate_declaration":
       return formatDuplicateDeclarationDiagnostic(diagnostic);
+    case "weakened_prelude_trait":
+      return formatWeakenedPreludeTraitDiagnostic(diagnostic);
+    case "invalid_change":
+      return formatInvalidChangeDiagnostic(diagnostic);
+    case "conflicting_change":
+      return formatConflictingChangeDiagnostic(diagnostic);
+    case "invalid_generated_declaration":
+      return formatInvalidGeneratedDeclarationDiagnostic(diagnostic);
     case "duplicate_fingerprint":
       return formatDuplicateFingerprintDiagnostic(diagnostic);
     case "missing_shape_update":
@@ -221,6 +229,55 @@ function formatDuplicateDeclarationDiagnostic(
     `error: duplicate ${diagnostic.declarationKind}`,
     "",
     `${diagnostic.declarationKind} ${displaySymbol(diagnostic.name)} is declared more than once.`,
+    formatCausedBy(diagnostic.causedBy)
+  ].join("\n");
+}
+
+function formatWeakenedPreludeTraitDiagnostic(
+  diagnostic: Extract<SemanticDiagnostic, { kind: "weakened_prelude_trait" }>
+): string {
+  return [
+    "error: weakened prelude trait",
+    "",
+    `trait ${diagnostic.trait} takes the name of the prelude trait ${diagnostic.preludeTrait} but leaves out its final forbids ${diagnostic.missing.join(", ")}.`,
+    "A trait with a prelude name may add final forbids but never drop one, so the left-out forbids still apply.",
+    "Rename the trait, or restate the forbids.",
+    formatCausedBy(diagnostic.causedBy)
+  ].join("\n");
+}
+
+function formatInvalidChangeDiagnostic(
+  diagnostic: Extract<SemanticDiagnostic, { kind: "invalid_change" }>
+): string {
+  return [
+    "error: invalid change",
+    "",
+    `An entry of change ${diagnostic.change} is not applied: ${diagnostic.reason}.`,
+    formatCausedBy(diagnostic.causedBy)
+  ].join("\n");
+}
+
+function formatConflictingChangeDiagnostic(
+  diagnostic: Extract<SemanticDiagnostic, { kind: "conflicting_change" }>
+): string {
+  return [
+    "error: conflicting change",
+    "",
+    `More than one change entry names ${diagnostic.targetKind} ${displaySymbol(diagnostic.target)}, so the result would depend on file and entry order.`,
+    "None of these entries is applied.",
+    "Fold the earlier change into the declaration, and keep one entry per target.",
+    formatCausedBy(diagnostic.causedBy)
+  ].join("\n");
+}
+
+function formatInvalidGeneratedDeclarationDiagnostic(
+  diagnostic: Extract<SemanticDiagnostic, { kind: "invalid_generated_declaration" }>
+): string {
+  return [
+    "error: invalid generated declaration",
+    "",
+    `Generated AST module ${diagnostic.module} declares ${diagnostic.declaration}, which only an authored Shape file may declare. It is not applied.`,
+    "Move it to an authored file under shape/, outside shape/generated/ast.",
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }
