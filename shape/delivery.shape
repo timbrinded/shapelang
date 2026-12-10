@@ -972,6 +972,16 @@ binding DocsVerifierDocs {
   allow attest docs_not_needed
 }
 
+binding EscapeCorpusGate {
+  when_changed paths {
+    "fixtures/escapes/gate.json"
+  }
+  require_changed paths {
+    "docs-site/src/content/docs/guides/ci.md"
+  }
+  allow attest docs_not_needed
+}
+
 binding GrammarDocs {
   when_changed paths {
     "docs-site/src/syntax/**/*.mjs"
@@ -1233,7 +1243,12 @@ reevaluation WindowsNativeParserPackagingRechecked {
   evidence yaml(".github/workflows/shape.yml")
 }
 
+attest docs_not_needed {
+  source json("fixtures/escapes/gate.json")
+  reason "gate.json is new and copies the pull-request shp check from guides/ci.md unchanged, so the guide needs no edit."
+}
+
 attest no_shape_change {
-  source yaml(".github/workflows/release.yml")
-  reason "Extract the published release body with jq -j so the verifier compares its actual bytes without appending a newline. Exact notes equality, metadata checks, asset checksums, installers, and release approval requirements remain unchanged."
+  source ts("scripts/generate-ast-shapes.ts")
+  reason "Excludes fixtures/escapes from the AST source set because it holds sample repositories, not this repository's code; the effects on GeneratedAstManifest and the generated modules are unchanged."
 }
