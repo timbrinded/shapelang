@@ -122,7 +122,7 @@ component ShapeChecker {
     }
   fn checkShapeModules : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
-    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown and stale attestations are non-fatal warnings. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result."
+    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown and stale attestations are non-fatal warnings. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result and quotes, on each error a loosening silenced, the decisions as the lowered base model records them."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/api.ts")
@@ -141,7 +141,7 @@ component ShapeChecker {
     }
   fn explainShapeModules
     source ts("packages/shp-checker/src/checker/query.ts#explainShapeModules")
-    description "Explains resources, functions, components, relations, rationales, memories, rules, reevaluations, and traits; decisions print their why, summary, evidence, and reevaluations newest first, guard sections quote each guard's summary, and a protects shape label that names no trait is marked as label only."
+    description "Explains resources, functions, components, relations, rationales, memories, rules, reevaluations, and traits, looking up rules, reevaluations, and traits only when no other kind matches and treating a trait name a module shadows as ambiguous; decisions print their why, summary, evidence, and reevaluations newest first with invalid ones marked, guard sections quote each guard's summary, and a protects shape label that names no trait is marked as label only."
     effects complete {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/query.ts")
@@ -186,7 +186,7 @@ component ShapeDiagnostics {
     }
   fn formatDiagnostics : RefactorSensitive
     source ts("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics")
-    description "Formats deterministic causal diagnostics, including collision-aware per-hop forbidden path witnesses, one Decision line quoting the summary and owner of each decision behind a rule, final forbid, or guard, a code-first fix for guarded changes, rule loosening reports that quote each silenced diagnostic, indented, between the edit and the fix, and one closing line whenever an error comes from a decision."
+    description "Formats deterministic causal diagnostics, including collision-aware per-hop forbidden path witnesses, one Decision line quoting the summary and owner of each decision behind a rule, final forbid, or guard, a code-first fix for guarded changes, rule loosening reports that quote each silenced diagnostic, indented, between the edit and the fix, and one closing line, naming the decision errors present by title, whenever an error comes from a decision."
     effects complete {
       Append<DiagnosticText>
         evidence ts("packages/shp-checker/src/checker/diagnostics.ts")
@@ -357,7 +357,7 @@ component ShapeRuleEngine {
   grants Update<ShapeHypergraph>
   fn attachDecisions
     source ts("packages/shp-checker/src/checker/decisions.ts#attachDecisions")
-    description "After the semantic checks run, adds to each guarded change, rule violation, and final forbidden effect the why, summary, and owner of the rationale or memory behind it: the guard itself, the contexts that apply to the rule, or the contexts that apply to the resource."
+    description "After the semantic checks run, adds to each guarded change, rule violation, and final forbidden effect the why, summary, and owner of the rationale or memory behind it: the guard itself, the contexts that apply to the rule, or the contexts that apply to the resource and, for a final forbid a rule declares, to that rule."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/rules.ts#runSemanticChecks")
@@ -486,7 +486,7 @@ component ShapeRuleEngine {
     }
   fn deriveFinalForbidsForResource : RefactorSensitive
     source ts("packages/shp-checker/src/checker/derivations.ts#deriveFinalForbidsForResource")
-    description "Derives final forbids from the effective model and returns them without reading lowered facts or appending diagnostics."
+    description "Derives final forbids from the effective model and returns them, each naming the rule that declares it when a rule does, without reading lowered facts or appending diagnostics."
     effects complete {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/derivations.ts")
@@ -1112,7 +1112,7 @@ reevaluation CoverageCurrentAttestationsRechecked {
 reevaluation DecisionTextInDiagnosticsChecked {
   satisfies memory DiagnosticContract
   outcome Confirmed
-  summary "Decision lines are added after the claim chain and before caused by, so the causal path still reads in order; each quotes a decision's name, why, owner, and JSON-quoted summary, sorted by kind and name. The guarded-change fix now leads with keeping the code, and the closing line is printed once after all diagnostics, so the output stays deterministic and reviewer-readable."
+  summary "Decision lines are added after the claim chain for forbids and after the protected-by line for guards, always before Required and caused by, so the causal path still reads in order; each quotes a decision's name, why, owner, and JSON-quoted summary, sorted by kind and name. The guarded-change fix now leads with keeping the code. The closing line is printed once after all diagnostics and names the decision errors present by title, so it never covers a coverage, grant, or effect-list error in the same output. Output stays deterministic and reviewer-readable."
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence md("docs-site/src/content/docs/reference/diagnostics.md")
@@ -1149,6 +1149,16 @@ reevaluation FinalForbidRuleConditionsRechecked {
   evidence md("docs-site/src/content/docs/reference/language-syntax.md")
   evidence test("packages/shp-checker/src/checker.rule-validation.test.ts")
   evidence test("packages/shp-checker/src/checker.test.ts")
+}
+
+reevaluation FinalForbidRuleNameChecked {
+  satisfies memory FinalForbidPrecedence
+  outcome Confirmed
+  summary "deriveFinalForbidsForResource now also returns the name of the rule that declares a forbid, so the diagnostic can quote the rule's decisions. Which forbids are derived, their concrete targets, their precedence over grants, and the fact that no rationale or memory waives them are unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/decision-text.test.ts")
+  evidence ts("packages/shp-checker/src/checker/derivations.ts")
 }
 
 reevaluation ForbiddenPathCheckOrderRechecked {
@@ -1270,6 +1280,16 @@ reevaluation LooseningIgnoresQuotedDecisionText {
   evidence ts("packages/shp-checker/src/checker/loosening.ts")
 }
 
+reevaluation LooseningQuotesBaseDecisionsChecked {
+  satisfies memory CheckPipelineOrder
+  outcome Confirmed
+  summary "checkShapeModules still lowers and checks the head first and runs the loosening check after it. The only change is that it lowers the base model once more, after both, to quote the base decisions on each silenced error; no rule reads that text, so the phase order and every pass or fail result are unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/decision-text.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts")
+}
+
 reevaluation LoweringFunctionRegistryRechecked {
   satisfies memory LoweringBeforeRules
   outcome Confirmed
@@ -1317,4 +1337,14 @@ reevaluation RuleLooseningDiagnosticOutputChecked {
   decided_on "2026-09-28"
   evidence md("docs-site/src/content/docs/reference/diagnostics.md")
   evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+}
+
+reevaluation SharedPipelineUnchangedByBaseQuotes {
+  satisfies memory SharedCheckPipelineOrder
+  outcome Confirmed
+  summary "checkLoweredShapeModel is unchanged: model diagnostics, semantic rules, binding checks, canonical sorting, and optional facts keep their order. The edit to api.ts only adds quoteBaseDecisions, which checkShapeModules calls after the loosening check."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/decision-text.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts")
 }

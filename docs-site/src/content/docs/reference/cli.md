@@ -235,15 +235,15 @@ shp explain SYMBOL [files...]
 
 Prints the derived facts and incident relations for one symbol.
 
-`SYMBOL` is a resource, component, relation, rule, trait, rationale, memory, or reevaluation name, or a function written `Component.fn`. It may be module-qualified (`editor::Editor`). An unmatched symbol prints `No shape facts found for SYMBOL.` A name that matches more than one declaration prints `Ambiguous shape symbol SYMBOL.` and its candidates. Both cases exit `0`.
+`SYMBOL` is a resource, component, relation, rule, trait, rationale, memory, or reevaluation name, or a function written `Component.fn`. It may be module-qualified (`editor::Editor`). An unmatched symbol prints `No shape facts found for SYMBOL.` A name that matches more than one declaration prints `Ambiguous shape symbol SYMBOL.` and its candidates. Rules, reevaluations, and traits are looked up only when no resource, component, relation, function, rationale, or memory matches, so a rationale named after its rule explains the rationale. A bare trait name that is both a prelude trait and a trait a module declares is ambiguous, because the module's trait replaces the prelude one inside that module. Both cases exit `0`.
 
 What each kind prints:
 
 - A function, component, or resource: its traits, required context, the rationale and memory that target it, the contexts that guard it with each one's summary under `memory guards:`, its effects, and its relations.
-- A `rationale` or `memory`: its type, target, `status`, `confidence`, owner, `review_by`, `why`, `summary`, `protects` entries, guards, `evidence`, `observed`, and the reevaluations that satisfy it, newest first. A `protects` entry the checker cannot detect is marked `(label only; guard fires on any change)`.
+- A `rationale` or `memory`: its type, target, `status`, `confidence`, owner, `review_by`, `why`, `summary`, `protects` entries, guards, `evidence`, `observed`, and the reevaluations that satisfy it, newest first. A reevaluation that fails validation, and so satisfies no guard, is marked `(invalid: REASONS)`. A `protects` entry `shape NAME` that the checker cannot match against a change ([Narrowing a guard with protects](/shapelang/concepts/design-memory/#narrowing-a-guard-with-protects)) is marked `(label only; guard fires on any change)`, or `(label only; not checked)` when the context has no reevaluation guard.
 - A `rule`: its members in Shape syntax, then a `Decision` line for each rationale or memory that targets the rule.
-- A `reevaluation`: what it satisfies, its `outcome`, `reviewer`, `approver`, `decided_on`, `summary`, and `evidence`.
-- A `trait`, including a prelude trait: its type parameters, its final and ordinary forbidden effects, and the context it requires.
+- A `reevaluation`: what it satisfies, its `outcome`, `reviewer`, `approver`, `decided_on`, `summary`, and `evidence`, then `invalid:` and the reasons when it fails validation.
+- A `trait` declared in the model, or a built-in shape trait such as `AppendOnly` or `RefactorSensitive`: its type parameters, its final and ordinary forbidden effects, and the context it requires.
 
 ```text
 $ shp explain Revision
@@ -450,7 +450,7 @@ shp memory [files...]
 
 Lists every `rationale` and `memory` entry, grouped by the target it applies to.
 
-Each entry shows its type and, when declared, `status`, `confidence`, `protects`, `owner`, `review_by`, `why`, and `summary`. A `protects` entry the checker cannot detect is marked `(label only; guard fires on any change)`, because it does not narrow the guard. A model with neither kind prints `No active memory guards.`
+Each entry shows its type and, when declared, `status`, `confidence`, `protects`, `owner`, `review_by`, `why`, and `summary`. A `protects` entry `shape NAME` that the checker cannot match against a change ([Narrowing a guard with protects](/shapelang/concepts/design-memory/#narrowing-a-guard-with-protects)) is marked `(label only; guard fires on any change)`, because it does not narrow the guard, or `(label only; not checked)` when the context has no reevaluation guard. A model with neither kind prints `No active memory guards.`
 
 ```text
 $ shp memory

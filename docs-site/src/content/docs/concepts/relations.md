@@ -139,7 +139,7 @@ caused by:
   - shape/publishing.shape: relation EditorProvidesStories
   - shape/publishing.shape: rule publisher_only_story_endpoint forbids provides StoryEndpoint
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: forbidden provides. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 `PublisherProvidesStories` is allowed, and removing or redirecting `EditorProvidesStories` makes the model pass. The rule emits one diagnostic per offending relation. Written without `except`, as `forbid provides StoryEndpoint` in a rule named `no_story_endpoint`, it reports both relations, and each diagnostic's second line reads `rule no_story_endpoint forbids provides StoryEndpoint.`
@@ -189,7 +189,7 @@ caused by:
   - shape/feed.shape: relation FeedCallsRecommender
   - shape/feed.shape: relation RecommenderProvidesDrafts
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: forbidden path. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 A `forbid path` rule must meet these requirements, and a rule that fails one reports the listed diagnostic instead of searching:
@@ -225,7 +225,7 @@ caused by:
   - shape/editor.shape: relation EditorCallsLog
   - shape/editor.shape: relation LogCallsEditor
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: forbidden hypercycle. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 The `over` list is not validated. A custom or misspelled kind contributes no steps, so a rule whose `over` list names only such kinds never matches; it does not fall back to searching every kind. In the first model, `RevisionWritePath` steps from RevisionLog to Revision and `RevisionLineage` links Revision back to RevisionLog, yet the model still passes (`Shape check passed.`) with this rule added:

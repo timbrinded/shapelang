@@ -18,7 +18,7 @@ resource QueryModuleAppendContextAndGuardSectionsAstAnchor : GeneratedAstAnchor 
 
 resource QueryModuleAppendContextExplanationFieldsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/query.ts#appendContextExplanationFields")
-  fingerprint ast.semantic_subtree_v1("sha256:523dea244633b972c9b8f0ddfb4ca2b7f4a0fc44dec1ded9d2426030abb0313e")
+  fingerprint ast.semantic_subtree_v1("sha256:c65310342a3759532d66329145a9dd22415776ca29d23b69d65cccb41a658c81")
 }
 
 resource QueryModuleAppendContextListFieldsAstAnchor : GeneratedAstAnchor {
@@ -61,14 +61,19 @@ resource QueryModuleCompareReevaluationsNewestFirstAstAnchor : GeneratedAstAncho
   fingerprint ast.semantic_subtree_v1("sha256:9122f5e62d002127f94fd3569718e26cafdd0b79ad06bff7b2ed40b226e7d7a8")
 }
 
+resource QueryModuleExplainDecisionSymbolAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/query.ts#explainDecisionSymbol")
+  fingerprint ast.semantic_subtree_v1("sha256:898ae54302e5eeebb3006d40176c632f5e3d30b6f53943857f07bf5159b4c793")
+}
+
 resource QueryModuleExplainShapeModulesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/query.ts#explainShapeModules")
-  fingerprint ast.semantic_subtree_v1("sha256:f1d650a3e25d18939cf9b02a264ab04aa92ef47abe99e8356641277f26cbbebb")
+  fingerprint ast.semantic_subtree_v1("sha256:8233f8cd303577c9b9c7269b7b00863d02c8e7e1f1884c72a8b63b99b3a719a3")
 }
 
 resource QueryModuleFormatAmbiguousQuerySymbolAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/query.ts#formatAmbiguousQuerySymbol")
-  fingerprint ast.semantic_subtree_v1("sha256:68cc68eeee030d3da67d9286d6df5b684ff963f6d6c049ca23ed601a6a5c7738")
+  fingerprint ast.semantic_subtree_v1("sha256:ffea16275b5969b4cef11b6b7507dfc5ccbab28c82c72eb6f4f332db77627001")
 }
 
 resource QueryModuleFormatHyperedgeLineAstAnchor : GeneratedAstAnchor {
@@ -103,7 +108,7 @@ resource QueryModuleFormatRationaleMemoryListEntryAstAnchor : GeneratedAstAnchor
 
 resource QueryModuleFormatReevaluationExplanationAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/query.ts#formatReevaluationExplanation")
-  fingerprint ast.semantic_subtree_v1("sha256:fb3b04c1b3bdce9dde697bc97108f2897f08bacc0e83ef7c9c817a7743b8d407")
+  fingerprint ast.semantic_subtree_v1("sha256:6b0ef292ad92990fcc2661743029de444cd4928fe2241c0de788ee99f037fd09")
 }
 
 resource QueryModuleFormatRelationExplanationAstAnchor : GeneratedAstAnchor {
@@ -163,7 +168,7 @@ resource QueryModulePluralSuffixAstAnchor : GeneratedAstAnchor {
 
 resource QueryModuleProtectedPropertyTextAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/query.ts#protectedPropertyText")
-  fingerprint ast.semantic_subtree_v1("sha256:5d3429e3244129bb11d4526aea1ed1644908a5bb89ad3879e4ee58fbfa8981db")
+  fingerprint ast.semantic_subtree_v1("sha256:1e42e18913a4f5123091bafd1b4b76e40dcdb46185b6c302b15f0906526a5c92")
 }
 
 resource QueryModuleQuerySymbolMatchesAstAnchor : GeneratedAstAnchor {
@@ -173,7 +178,7 @@ resource QueryModuleQuerySymbolMatchesAstAnchor : GeneratedAstAnchor {
 
 resource QueryModuleReevaluationLineAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/query.ts#reevaluationLine")
-  fingerprint ast.semantic_subtree_v1("sha256:3cd60e1228093d5ca9117efd1631dc39d1629b3eb863788f5b57c5e9ad9defc6")
+  fingerprint ast.semantic_subtree_v1("sha256:2f9b00221235195adfc5182ad8da93836f98dd14d0bfccae85b6a7e159be9e0d")
 }
 
 resource QueryModuleResolveQuerySymbolAstAnchor : GeneratedAstAnchor {
@@ -189,6 +194,11 @@ resource QueryModuleRuleMemberLinesAstAnchor : GeneratedAstAnchor {
 resource QueryModuleStatsShapeHypergraphAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/query.ts#statsShapeHypergraph")
   fingerprint ast.semantic_subtree_v1("sha256:25faea71f16628c910e373f61a5efe8dcd08b14e76a2809d64d99256d25eb1c4")
+}
+
+resource QueryModuleTraitQueryMatchesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/query.ts#traitQueryMatches")
+  fingerprint ast.semantic_subtree_v1("sha256:a1133e9a8d59a74281ca0e2d17e52ebd1b7a4fbbe28c813d4a8795da5fe86ddd")
 }
 
 resource QueryModuleVertexKindLabelAstAnchor : GeneratedAstAnchor {
@@ -229,6 +239,9 @@ component QueryModule : GeneratedCandidate {
     effects unknown
   fn compareReevaluationsNewestFirst
     source ts("packages/shp-checker/src/checker/query.ts#compareReevaluationsNewestFirst")
+    effects unknown
+  fn explainDecisionSymbol
+    source ts("packages/shp-checker/src/checker/query.ts#explainDecisionSymbol")
     effects unknown
   fn explainShapeModules
     source ts("packages/shp-checker/src/checker/query.ts#explainShapeModules")
@@ -308,6 +321,9 @@ component QueryModule : GeneratedCandidate {
   fn statsShapeHypergraph
     source ts("packages/shp-checker/src/checker/query.ts#statsShapeHypergraph")
     effects unknown
+  fn traitQueryMatches
+    source ts("packages/shp-checker/src/checker/query.ts#traitQueryMatches")
+    effects unknown
   fn vertexKindLabel
     source ts("packages/shp-checker/src/checker/query.ts#vertexKindLabel")
     effects unknown
@@ -333,7 +349,7 @@ relation QueryModuleAppendContextExplanationFieldsGeneratedFromQueryModuleAppend
   kind generated_from
   connects QueryModule -> QueryModuleAppendContextExplanationFieldsAstAnchor
   roles { QueryModule as generated, QueryModuleAppendContextExplanationFieldsAstAnchor as syntax }
-  expects QueryModuleAppendContextExplanationFieldsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:523dea244633b972c9b8f0ddfb4ca2b7f4a0fc44dec1ded9d2426030abb0313e")
+  expects QueryModuleAppendContextExplanationFieldsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c65310342a3759532d66329145a9dd22415776ca29d23b69d65cccb41a658c81")
   summary "fn QueryModule.appendContextExplanationFields generated from typescript function_declaration at packages/shp-checker/src/checker/query.ts#appendContextExplanationFields."
 }
 
@@ -401,11 +417,19 @@ relation QueryModuleCompareReevaluationsNewestFirstGeneratedFromQueryModuleCompa
   summary "fn QueryModule.compareReevaluationsNewestFirst generated from typescript function_declaration at packages/shp-checker/src/checker/query.ts#compareReevaluationsNewestFirst."
 }
 
+relation QueryModuleExplainDecisionSymbolGeneratedFromQueryModuleExplainDecisionSymbolAstAnchor {
+  kind generated_from
+  connects QueryModule -> QueryModuleExplainDecisionSymbolAstAnchor
+  roles { QueryModule as generated, QueryModuleExplainDecisionSymbolAstAnchor as syntax }
+  expects QueryModuleExplainDecisionSymbolAstAnchor fingerprint ast.semantic_subtree_v1("sha256:898ae54302e5eeebb3006d40176c632f5e3d30b6f53943857f07bf5159b4c793")
+  summary "fn QueryModule.explainDecisionSymbol generated from typescript function_declaration at packages/shp-checker/src/checker/query.ts#explainDecisionSymbol."
+}
+
 relation QueryModuleExplainShapeModulesGeneratedFromQueryModuleExplainShapeModulesAstAnchor {
   kind generated_from
   connects QueryModule -> QueryModuleExplainShapeModulesAstAnchor
   roles { QueryModule as generated, QueryModuleExplainShapeModulesAstAnchor as syntax }
-  expects QueryModuleExplainShapeModulesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:f1d650a3e25d18939cf9b02a264ab04aa92ef47abe99e8356641277f26cbbebb")
+  expects QueryModuleExplainShapeModulesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:8233f8cd303577c9b9c7269b7b00863d02c8e7e1f1884c72a8b63b99b3a719a3")
   summary "fn QueryModule.explainShapeModules generated from typescript function_declaration at packages/shp-checker/src/checker/query.ts#explainShapeModules."
 }
 
@@ -413,7 +437,7 @@ relation QueryModuleFormatAmbiguousQuerySymbolGeneratedFromQueryModuleFormatAmbi
   kind generated_from
   connects QueryModule -> QueryModuleFormatAmbiguousQuerySymbolAstAnchor
   roles { QueryModule as generated, QueryModuleFormatAmbiguousQuerySymbolAstAnchor as syntax }
-  expects QueryModuleFormatAmbiguousQuerySymbolAstAnchor fingerprint ast.semantic_subtree_v1("sha256:68cc68eeee030d3da67d9286d6df5b684ff963f6d6c049ca23ed601a6a5c7738")
+  expects QueryModuleFormatAmbiguousQuerySymbolAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ffea16275b5969b4cef11b6b7507dfc5ccbab28c82c72eb6f4f332db77627001")
   summary "fn QueryModule.formatAmbiguousQuerySymbol generated from typescript function_declaration at packages/shp-checker/src/checker/query.ts#formatAmbiguousQuerySymbol."
 }
 
@@ -469,7 +493,7 @@ relation QueryModuleFormatReevaluationExplanationGeneratedFromQueryModuleFormatR
   kind generated_from
   connects QueryModule -> QueryModuleFormatReevaluationExplanationAstAnchor
   roles { QueryModule as generated, QueryModuleFormatReevaluationExplanationAstAnchor as syntax }
-  expects QueryModuleFormatReevaluationExplanationAstAnchor fingerprint ast.semantic_subtree_v1("sha256:fb3b04c1b3bdce9dde697bc97108f2897f08bacc0e83ef7c9c817a7743b8d407")
+  expects QueryModuleFormatReevaluationExplanationAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6b0ef292ad92990fcc2661743029de444cd4928fe2241c0de788ee99f037fd09")
   summary "fn QueryModule.formatReevaluationExplanation generated from typescript function_declaration at packages/shp-checker/src/checker/query.ts#formatReevaluationExplanation."
 }
 
@@ -565,7 +589,7 @@ relation QueryModuleProtectedPropertyTextGeneratedFromQueryModuleProtectedProper
   kind generated_from
   connects QueryModule -> QueryModuleProtectedPropertyTextAstAnchor
   roles { QueryModule as generated, QueryModuleProtectedPropertyTextAstAnchor as syntax }
-  expects QueryModuleProtectedPropertyTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5d3429e3244129bb11d4526aea1ed1644908a5bb89ad3879e4ee58fbfa8981db")
+  expects QueryModuleProtectedPropertyTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:1e42e18913a4f5123091bafd1b4b76e40dcdb46185b6c302b15f0906526a5c92")
   summary "fn QueryModule.protectedPropertyText generated from typescript function_declaration at packages/shp-checker/src/checker/query.ts#protectedPropertyText."
 }
 
@@ -581,7 +605,7 @@ relation QueryModuleReevaluationLineGeneratedFromQueryModuleReevaluationLineAstA
   kind generated_from
   connects QueryModule -> QueryModuleReevaluationLineAstAnchor
   roles { QueryModule as generated, QueryModuleReevaluationLineAstAnchor as syntax }
-  expects QueryModuleReevaluationLineAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3cd60e1228093d5ca9117efd1631dc39d1629b3eb863788f5b57c5e9ad9defc6")
+  expects QueryModuleReevaluationLineAstAnchor fingerprint ast.semantic_subtree_v1("sha256:2f9b00221235195adfc5182ad8da93836f98dd14d0bfccae85b6a7e159be9e0d")
   summary "fn QueryModule.reevaluationLine generated from typescript function_declaration at packages/shp-checker/src/checker/query.ts#reevaluationLine."
 }
 
@@ -607,6 +631,14 @@ relation QueryModuleStatsShapeHypergraphGeneratedFromQueryModuleStatsShapeHyperg
   roles { QueryModule as generated, QueryModuleStatsShapeHypergraphAstAnchor as syntax }
   expects QueryModuleStatsShapeHypergraphAstAnchor fingerprint ast.semantic_subtree_v1("sha256:25faea71f16628c910e373f61a5efe8dcd08b14e76a2809d64d99256d25eb1c4")
   summary "fn QueryModule.statsShapeHypergraph generated from typescript function_declaration at packages/shp-checker/src/checker/query.ts#statsShapeHypergraph."
+}
+
+relation QueryModuleTraitQueryMatchesGeneratedFromQueryModuleTraitQueryMatchesAstAnchor {
+  kind generated_from
+  connects QueryModule -> QueryModuleTraitQueryMatchesAstAnchor
+  roles { QueryModule as generated, QueryModuleTraitQueryMatchesAstAnchor as syntax }
+  expects QueryModuleTraitQueryMatchesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a1133e9a8d59a74281ca0e2d17e52ebd1b7a4fbbe28c813d4a8795da5fe86ddd")
+  summary "fn QueryModule.traitQueryMatches generated from typescript function_declaration at packages/shp-checker/src/checker/query.ts#traitQueryMatches."
 }
 
 relation QueryModuleVertexKindLabelGeneratedFromQueryModuleVertexKindLabelAstAnchor {

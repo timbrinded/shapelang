@@ -99,7 +99,7 @@ caused by:
   - shape/history.shape: resource Revision : AppendOnly
   - standard prelude: trait AppendOnly forbids final HardDelete<T>
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: forbidden effect. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 The diagnostic names the claim that failed and the declarations that caused it. The grant does not help, because a final forbid on a resource's trait wins over any grant.

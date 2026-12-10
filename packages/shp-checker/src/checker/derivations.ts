@@ -333,11 +333,21 @@ export function resourceRuleConditionCompatibility(
   return { kind: "compatible" };
 }
 
+/** A final forbid that applies to a resource, from one of its traits or from a rule. */
+export type DerivedFinalForbid = {
+  effect: string;
+  target: string;
+  trait: string;
+  /** The rule that declares the forbid, when it comes from a rule rather than a trait. */
+  rule?: string;
+  provenance: Provenance;
+};
+
 export function deriveFinalForbidsForResource(
   resource: ResourceInfo,
   model: Model
-): { effect: string; target: string; trait: string; provenance: Provenance }[] {
-  const forbids: { effect: string; target: string; trait: string; provenance: Provenance }[] = [];
+): DerivedFinalForbid[] {
+  const forbids: DerivedFinalForbid[] = [];
 
   for (const traitName of resource.traits.keys()) {
     const trait = model.traits.get(traitName);
@@ -387,6 +397,7 @@ export function deriveFinalForbidsForResource(
         effect: forbid.effect,
         target: instantiateFinalForbidTarget(forbid, resource.name),
         trait: diagnosticTrait,
+        rule: rule.name,
         provenance: forbid.provenance
       });
     }
@@ -399,7 +410,7 @@ export function findFinalForbidden(
   effectName: string,
   resource: ResourceInfo,
   model: Model
-): { trait: string; provenance: Provenance } | undefined {
+): DerivedFinalForbid | undefined {
   return deriveFinalForbidsForResource(resource, model).find(
     (forbid) => forbid.effect === effectName && forbid.target === resource.name
   );
@@ -412,9 +423,7 @@ function instantiateFinalForbidTarget(forbid: FinalForbidPattern, resourceName: 
   return forbid.target ?? resourceName;
 }
 
-function dedupeForbids(
-  forbids: { effect: string; target: string; trait: string; provenance: Provenance }[]
-): { effect: string; target: string; trait: string; provenance: Provenance }[] {
+function dedupeForbids(forbids: DerivedFinalForbid[]): DerivedFinalForbid[] {
   const seen = new Set<string>();
   return forbids.filter((forbid) => {
     const key = `${forbid.effect}<${forbid.target}>:${forbid.trait}`;

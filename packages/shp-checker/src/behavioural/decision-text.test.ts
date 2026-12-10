@@ -25,8 +25,8 @@ const READING = "docs-site/src/content/docs/reference/diagnostics.md (Reading a 
 const RULE_REASON = "docs-site/src/content/docs/concepts/design-memory.md (Give a rule its reason)";
 const EXPLAIN = "docs-site/src/content/docs/reference/cli.md (shp explain)";
 
-const CLOSING_LINE =
-  "These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.";
+const closingLine = (titles: string) =>
+  `Errors from recorded decisions: ${titles}. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.`;
 
 const input = (source: string, filePath = "shape/model.shape"): CheckModuleInput[] => [
   { module: parseModuleOrThrow(source, filePath), filePath }
@@ -193,6 +193,12 @@ describe("decision text in diagnostics", () => {
         "  keep this behaviour, or leave src/editor/merge.ts unchanged;",
         "  if it drops the decision, stop and ask EditorTeam."
       ]);
+
+      // Control: the same edit under an unowned guard names no team.
+      const unowned = render(check(editor("", ""), { changedFiles: ["src/editor/merge.ts"] }));
+      expect(unowned).toContain("Decision (memory MergeRefactorConstraint): ");
+      expect(unowned).toContain("  if it drops the decision, stop and ask the decision's owner.");
+      expect(unowned).not.toContain("EditorTeam");
     }
   );
 
@@ -226,6 +232,132 @@ describe("decision text in diagnostics", () => {
       );
       expect(requireDiagnostic(elsewhere, "forbidden_path").decisions).toEqual([]);
       expect(render(elsewhere)).not.toContain("Decision (");
+    }
+  );
+
+  test(
+    lockedIntended(
+      "hypercycle and provides violations quote the decisions on their rules, and only those",
+      RULE_REASON
+    ),
+    () => {
+      const cycleAndProvider = (reasons: string) =>
+        feed(reasons) +
+        `
+relation DraftStoreCallsFeed {
+  kind calls
+  connects DraftStore -> Feed
+}
+
+rule drafts_have_one_store {
+  forbid provides PrivateDraft except Feed
+}
+`;
+      const reason = (name: string, rule: string, summary: string) => `
+memory ${name} : DesignRationale<rule ${rule}> {
+  applies_to rule ${rule}
+  summary "${summary}"
+  who {
+    owner FeedTeam
+  }
+}
+`;
+      const result = check(
+        cycleAndProvider(
+          reason("FeedHasNoCycles", "no_feed_cycles", "Feed calls never loop back.") +
+            reason("OneDraftSource", "drafts_have_one_store", "Only the feed hands out drafts.")
+        )
+      );
+      expect(requireDiagnostic(result, "forbidden_hypercycle").decisions).toEqual([
+        {
+          kind: "memory",
+          name: "feed::FeedHasNoCycles",
+          owner: "FeedTeam",
+          summary: "Feed calls never loop back."
+        }
+      ]);
+      expect(requireDiagnostic(result, "forbidden_provides").decisions).toEqual([
+        {
+          kind: "memory",
+          name: "feed::OneDraftSource",
+          owner: "FeedTeam",
+          summary: "Only the feed hands out drafts."
+        }
+      ]);
+      const output = render(result);
+      expectOrderedFragments(output, [
+        "error: forbidden hypercycle",
+        'Decision (memory FeedHasNoCycles, owner FeedTeam): "Feed calls never loop back."',
+        "caused by:",
+        "error: forbidden provides",
+        'Decision (memory OneDraftSource, owner FeedTeam): "Only the feed hands out drafts."',
+        "caused by:"
+      ]);
+
+      // Control: with no context on either rule, both still fail without a Decision line.
+      const bare = check(cycleAndProvider(""));
+      expect(requireDiagnostic(bare, "forbidden_hypercycle").decisions).toEqual([]);
+      expect(requireDiagnostic(bare, "forbidden_provides").decisions).toEqual([]);
+      expect(render(bare)).not.toContain("Decision (");
+    }
+  );
+
+  test(
+    lockedIntended(
+      "a final forbid declared by a rule quotes the decisions on the rule as well as on the resource",
+      RULE_REASON
+    ),
+    () => {
+      const kept = (reasons: string) => `module history
+
+trait Kept<T: Resource> {
+}
+
+resource Revision : Kept
+
+component RevisionLog {
+  owns Revision
+  fn purgeOldRevisions
+    effects complete {
+      HardDelete<Revision>
+    }
+}
+
+rule revisions_are_kept {
+  forbid final HardDelete<T>
+  when T has Kept
+}
+${reasons}`;
+      const onRule = `
+rationale RevisionsStayKept : DesignRationale<rule revisions_are_kept> {
+  applies_to rule revisions_are_kept
+  why Recoverability
+  summary "Writers restore old revisions, so revisions are never hard deleted."
+  who {
+    owner HistoryTeam
+  }
+}
+`;
+      const result = check(kept(onRule + recoverable));
+      const diagnostic = requireDiagnostic(result, "final_forbidden_effect");
+      expect(diagnostic.rule).toBe("history::revisions_are_kept");
+      expect(diagnostic.decisions?.map((decision) => decision.name)).toEqual([
+        "history::RevisionsAreRecoverable",
+        "history::RevisionsStayKept"
+      ]);
+      expectOrderedFragments(render(result), [
+        "Kept forbids final HardDelete<Revision>.",
+        'Decision (rationale RevisionsAreRecoverable, why Recoverability, owner HistoryTeam): "Writers must always be able to recover an earlier revision."',
+        'Decision (rationale RevisionsStayKept, why Recoverability, owner HistoryTeam): "Writers restore old revisions, so revisions are never hard deleted."',
+        "caused by:"
+      ]);
+
+      // Control: a context on another rule is not quoted.
+      const elsewhere = check(
+        kept(onRule.replaceAll("rule revisions_are_kept", "rule other_rule")) +
+          "\nrule other_rule {\n  forbid final Truncate<T>\n  when T has Kept\n}\n"
+      );
+      expect(requireDiagnostic(elsewhere, "final_forbidden_effect").decisions).toEqual([]);
     }
   );
 
@@ -276,14 +408,53 @@ ${effects}
         result.diagnostics.filter((diagnostic) => diagnostic.kind === "final_forbidden_effect")
       ).toHaveLength(10);
       const output = render(result);
-      expect(output.split(CLOSING_LINE)).toHaveLength(2);
-      expect(output.endsWith(`\n\n${CLOSING_LINE}\n`)).toBe(true);
+      expect(output.split("Errors from recorded decisions:")).toHaveLength(2);
+      expect(output.endsWith(`\n\n${closingLine("forbidden effect")}\n`)).toBe(true);
 
       // Control: a missing grant is fixed by adding the grant when the component
       // should have it, so it carries no closing line.
       const missingGrant = check(history("", "Read<Revision>"));
       requireDiagnostic(missingGrant, "missing_grant");
-      expect(render(missingGrant)).not.toContain(CLOSING_LINE);
+      expect(render(missingGrant)).not.toContain("Errors from recorded decisions:");
+    }
+  );
+
+  test(
+    lockedIntended(
+      "the closing line names only the decision errors, so the other errors in the same output keep their own fix",
+      READING
+    ),
+    () => {
+      const mixed = check(
+        editor(owned, "") +
+          `
+resource Draft
+
+component Drafts {
+  owns Draft
+  fn purge
+    effects complete {
+      HardDelete<Draft>
+    }
+}
+`,
+        { changedFiles: ["src/editor/merge.ts"] }
+      );
+      requireDiagnostic(mixed, "guarded_source_changed");
+      requireDiagnostic(mixed, "missing_grant");
+      const output = render(mixed);
+      expect(output.endsWith(`\n\n${closingLine("guarded source changed")}\n`)).toBe(true);
+      expect(output).not.toContain("Errors from recorded decisions: missing grant");
+
+      // Control: a final forbid in the same output is named too, in output order.
+      const both = render(
+        check(editor(owned, "") + history("").replace("module history\n", ""), {
+          changedFiles: ["src/editor/merge.ts"]
+        })
+      );
+      expect(
+        both.endsWith(`\n\n${closingLine("forbidden effect, guarded source changed")}\n`)
+      ).toBe(true);
     }
   );
 
@@ -312,6 +483,42 @@ ${effects}
       requireDiagnostic(removed, "rule_loosening");
     }
   );
+
+  test(
+    lockedIntended(
+      "a rule loosening quotes the decision as the base recorded it, not as the same change rewrote or deleted it",
+      "docs-site/src/content/docs/reference/diagnostics.md (error: rule loosening)"
+    ),
+    () => {
+      const base = input(feed(draftsStayPrivate));
+      const baseDecision =
+        'Decision (rationale DraftsStayPrivate, why Privacy, owner FeedTeam): "Readers must never see another author\'s unpublished drafts."';
+      const narrowed = (reasons: string) =>
+        feed(reasons).replace(
+          "forbid path Feed -> PrivateDraft over calls or provides",
+          "forbid path Feed -> PrivateDraft over provides"
+        );
+
+      const rewritten = check(
+        narrowed(
+          draftsStayPrivate.replace(
+            "Readers must never see another author's unpublished drafts.",
+            "Drafts are fine to show now."
+          )
+        ),
+        { baseModules: base, checkLoosening: true }
+      );
+      const loosening = requireDiagnostic(rewritten, "rule_loosening");
+      expect(loosening.silenced.map((silenced) => silenced.kind)).toEqual(["forbidden_path"]);
+      expect(render(rewritten)).toContain(`  ${baseDecision}`);
+      expect(render(rewritten)).not.toContain("Drafts are fine to show now.");
+
+      // Control: deleting the rationale in the same change still quotes the base one.
+      const deleted = check(narrowed(""), { baseModules: base, checkLoosening: true });
+      requireDiagnostic(deleted, "rule_loosening");
+      expect(render(deleted)).toContain(`  ${baseDecision}`);
+    }
+  );
 });
 
 describe("decision text in queries", () => {
@@ -335,6 +542,29 @@ describe("decision text in queries", () => {
       );
       // Control: a rule with no recorded reason prints its members only.
       expect(explainShapeModules(input(feed("")), "no_feed_to_drafts")).not.toContain("Decision (");
+    }
+  );
+
+  test(
+    lockedIntended(
+      "a rationale named after its rule is still explained, because rules are looked up last",
+      EXPLAIN
+    ),
+    () => {
+      const sameName = input(
+        feed(
+          draftsStayPrivate.replace("rationale DraftsStayPrivate", "rationale no_feed_to_drafts")
+        )
+      );
+      for (const symbol of ["no_feed_to_drafts", "feed::no_feed_to_drafts"]) {
+        expectOrderedFragments(explainShapeModules(sameName, symbol), [
+          "feed::no_feed_to_drafts",
+          "  kind: rationale",
+          "  target: rule no_feed_to_drafts"
+        ]);
+      }
+      // Control: without the rationale, the same name explains the rule.
+      expect(explainShapeModules(input(feed("")), "no_feed_to_drafts")).toContain("  kind: rule");
     }
   );
 
@@ -383,6 +613,36 @@ reevaluation ${name} {
           ""
         ].join("\n")
       );
+      // Control: swapping the dates swaps the order, so the listing follows the
+      // review date rather than the name.
+      const swapped = explainShapeModules(
+        input(
+          editor(
+            owned,
+            reevaluation("MergeKeptSortEarlier", "2026-09-28", "Merge still sorts by timestamp.") +
+              reevaluation("MergeKeptSortLater", "2026-04-02", "The new merge keeps the sort.")
+          )
+        ),
+        "MergeRefactorConstraint"
+      );
+      expectOrderedFragments(swapped, [
+        "    2026-09-28 Confirmed by EditorTeam (MergeKeptSortEarlier)",
+        "    2026-04-02 Confirmed by EditorTeam (MergeKeptSortLater)"
+      ]);
+      // A reevaluation that fails validation satisfies no guard, and says so.
+      const undated = input(
+        editor(
+          owned,
+          reevaluation("MergeUndated", "", "Undated review.").replace('  decided_on ""\n', "")
+        )
+      );
+      expect(explainShapeModules(undated, "MergeRefactorConstraint")).toContain(
+        '    undated Confirmed by EditorTeam (MergeUndated) (invalid: missing decided_on): "Undated review."'
+      );
+      expect(explainShapeModules(undated, "MergeUndated")).toContain(
+        "  invalid: missing decided_on"
+      );
+      expect(explainShapeModules(model, "MergeKeptSortLater")).not.toContain("invalid");
       // The function's guard section quotes the guard's summary too.
       expectOrderedFragments(explainShapeModules(model, "Editor.mergeAutosaves"), [
         "  memory guards:",
@@ -414,6 +674,29 @@ reevaluation ${name} {
       expect(explainShapeModules(model, "NoSuchDecision")).toBe(
         "No shape facts found for NoSuchDecision.\n"
       );
+
+      // A module trait with a prelude trait's name replaces it inside that
+      // module, so the bare name is ambiguous instead of showing the prelude
+      // forbids the resource no longer has.
+      const shadowed = input(
+        history("").replace(
+          "resource Revision : AppendOnly",
+          "trait AppendOnly<T: Resource> {\n}\n\nresource Revision : AppendOnly"
+        )
+      );
+      expect(explainShapeModules(shadowed, "AppendOnly")).toBe(
+        [
+          "Ambiguous shape symbol AppendOnly.",
+          "Candidates:",
+          "  trait AppendOnly",
+          "  trait history::AppendOnly",
+          "Use a module-qualified reference.",
+          ""
+        ].join("\n")
+      );
+      expect(explainShapeModules(shadowed, "history::AppendOnly")).toBe(
+        ["history::AppendOnly", "  kind: trait", "  type parameters: T: Resource", ""].join("\n")
+      );
     }
   );
 
@@ -435,6 +718,17 @@ reevaluation ${name} {
       const checked = listMemoryGuardsShapeModules(input(protecting("RefactorSensitive")));
       expect(checked).toContain("protects: shape RefactorSensitive\n");
       expect(checked).not.toContain("label only");
+      // Control: with no reevaluation guard nothing fires, so the label says it is not checked.
+      const unguarded = listMemoryGuardsShapeModules(
+        input(
+          protecting("SortOrder").replace(
+            "  guards {\n    on_change require ReEvaluation<Self>\n  }\n",
+            ""
+          )
+        )
+      );
+      expect(unguarded).toContain("protects: shape SortOrder (label only; not checked)\n");
+      expect(unguarded).not.toContain("guard fires");
     }
   );
 });

@@ -49,8 +49,9 @@ function contextDecision(model: Model, kind: ContextKind, name: string): Decisio
 /**
  * Adds the text of the decisions behind a violation: the guarding context for a
  * guarded change, the contexts that apply to the rule for a rule violation, and
- * the contexts that apply to the resource for a final forbidden effect. Other
- * diagnostics are returned unchanged.
+ * for a final forbidden effect the contexts that apply to the resource and, when
+ * a rule declares the forbid, to that rule. Other diagnostics are returned
+ * unchanged.
  */
 export function attachDecisions(model: Model, diagnostic: SemanticDiagnostic): SemanticDiagnostic {
   switch (diagnostic.kind) {
@@ -70,7 +71,12 @@ export function attachDecisions(model: Model, diagnostic: SemanticDiagnostic): S
     case "final_forbidden_effect":
       return {
         ...diagnostic,
-        decisions: decisionsForTarget({ kind: "resource", name: diagnostic.target }, model)
+        decisions: [
+          ...decisionsForTarget({ kind: "resource", name: diagnostic.target }, model),
+          ...(diagnostic.rule === undefined
+            ? []
+            : decisionsForTarget({ kind: "rule", name: diagnostic.rule }, model))
+        ].sort(compareKindName)
       };
     default:
       return diagnostic;

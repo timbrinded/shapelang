@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource DecisionsModuleAttachDecisionsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/decisions.ts#attachDecisions")
-  fingerprint ast.semantic_subtree_v1("sha256:da807005ae965f3423726c584e295b90e909b01d87259973822144e7c096f6e3")
+  fingerprint ast.semantic_subtree_v1("sha256:c8c1760f42249dd4e680df4b468da91b2a0d990a7c8aed13cca0a4dec3dc7799")
 }
 
 resource DecisionsModuleContextDecisionAstAnchor : GeneratedAstAnchor {
@@ -45,7 +45,7 @@ relation DecisionsModuleAttachDecisionsGeneratedFromDecisionsModuleAttachDecisio
   kind generated_from
   connects DecisionsModule -> DecisionsModuleAttachDecisionsAstAnchor
   roles { DecisionsModule as generated, DecisionsModuleAttachDecisionsAstAnchor as syntax }
-  expects DecisionsModuleAttachDecisionsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:da807005ae965f3423726c584e295b90e909b01d87259973822144e7c096f6e3")
+  expects DecisionsModuleAttachDecisionsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c8c1760f42249dd4e680df4b468da91b2a0d990a7c8aed13cca0a4dec3dc7799")
   summary "fn DecisionsModule.attachDecisions generated from typescript function_declaration at packages/shp-checker/src/checker/decisions.ts#attachDecisions."
 }
 

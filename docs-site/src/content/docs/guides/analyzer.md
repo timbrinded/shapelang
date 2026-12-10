@@ -120,7 +120,7 @@ caused by:
   - shape/history.shape: resource Revision : AppendOnly
   - standard prelude: trait AppendOnly forbids final HardDelete<T>
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: forbidden effect. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 The purge conflicts with the append-only claim, so either the source change or the claim has to change. Declaring the delete does not make it allowed: no grant, design memory, or analyzer result waives a [final forbid](/shapelang/concepts/effect-model/).

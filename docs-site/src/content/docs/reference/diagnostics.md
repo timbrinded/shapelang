@@ -98,15 +98,15 @@ caused by:
   - history.shape: resource Revision : AppendOnly
   - standard prelude: trait AppendOnly forbids final HardDelete<T>
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: forbidden effect. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 1. **Title.** The first line is the severity, `error:` or `warning:`, followed by a title that names the kind of claim that failed.
 2. **Body.** The lines after the blank line state the chain of claims in the model's own terms: the function emits the effect, the resource has the trait, and the trait forbids that effect finally. Some bodies end with a `Required:` line or block that names what would satisfy the check.
 3. **`evidence:`** Only `forbidden effect` prints this line, and only when the failing effect entry declares an `evidence` reference. The reference is copied verbatim.
-4. **`Decision`** One line for each recorded decision behind the failing claim: the `rationale` or `memory` that applies to the resource (for `forbidden effect`) or to the rule (for `forbidden path`, `forbidden hypercycle`, and `forbidden provides`), and the guarding context for `guarded shape changed` and `guarded source changed`. The line names the context, its `why` and its owner when they are set, and quotes its `summary`; a context without a summary prints `has no summary.` instead. A claim with no recorded decision prints no `Decision` line. [Give a rule its reason](/shapelang/concepts/design-memory/#give-a-rule-its-reason) shows how to attach one.
+4. **`Decision`** One line for each recorded decision behind the failing claim: the `rationale` or `memory` that applies to the resource (for `forbidden effect`, plus the rule when a rule declares the final forbid) or to the rule (for `forbidden path`, `forbidden hypercycle`, and `forbidden provides`), and the guarding context for `guarded shape changed` and `guarded source changed`. The line names the context, its `why` and its owner when they are set, and quotes its `summary`; a context without a summary prints `has no summary.` instead. A claim with no recorded decision prints no `Decision` line. [Give a rule its reason](/shapelang/concepts/design-memory/#give-a-rule-its-reason) shows how to attach one.
 5. **`caused by:`** The declarations that produced the diagnostic, one per line, as `FILE: DECLARATION`. `FILE` is the path as it was passed to `shp` or discovered, or `standard prelude` for a built-in declaration such as the prelude `AppendOnly`. Declaration labels omit module qualifiers. Every semantic diagnostic ends with this block; parse errors do not have one.
-6. **Closing line.** When the output contains at least one error that protects a recorded decision (`forbidden effect`, `forbidden path`, `forbidden hypercycle`, `forbidden provides`, `guarded shape changed`, `guarded source changed`, or `rule loosening`), one line after all the diagnostics says that these errors are cleared by changing the code or by asking the decision's owner, not by editing the model. It is printed once, however many such errors there are. Other errors, such as `missing grant`, do not print it.
+6. **Closing line.** When the output contains at least one error that protects a recorded decision (`forbidden effect`, `forbidden path`, `forbidden hypercycle`, `forbidden provides`, `guarded shape changed`, `guarded source changed`, or `rule loosening`), one line after all the diagnostics names those errors by title. It says they are cleared by changing the code or by asking the decision's owner, and not by weakening or removing the rule, trait, memory, rationale or guard behind them. It is printed once, however many such errors there are. It does not cover the other errors in the same output: a `governed source changed without current Shape update`, `missing grant` or `unknown effects` error is still fixed as its own page section says, which can mean adding an attestation, a grant or effect entries. A `missing grant` alone prints no closing line.
 
 The graph rules use the same layout with a different body: the rule, one line per relation in the witness, and a `witness:` line with the vertex path. Each rule clause reports one shortest witness, so fixing it can reveal the next; see [Relations and Graph Rules](/shapelang/concepts/relations/).
 
@@ -382,7 +382,7 @@ caused by:
   - feed.shape: relation FeedCallsRecommender
   - feed.shape: relation RecommenderProvidesDrafts
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: forbidden path. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 **Cause.** A `forbid path SOURCE -> TARGET over KIND …` clause found a directed path from `SOURCE` to `TARGET` whose every step uses a listed kind. Each step line reads `KIND RELATION: FROM -> TO`. The clause reports its one fewest-step witness. Relations with an unresolved or ambiguous endpoint, and `provides` relations with invalid endpoint kinds, contribute no steps.
@@ -406,7 +406,7 @@ caused by:
   - editor.shape: relation EditorCallsLog
   - editor.shape: relation LogCallsEditor
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: forbidden hypercycle. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 **Cause.** A `forbid hypercycle` clause found a directed cycle among relations of the listed kinds, or of every kind when `over` is omitted. The relation lines follow the witness walk, which starts at the codepoint-smallest vertex, and the `witness:` line ends where it began. Each clause reports its one shortest cycle. Custom kinds contribute no steps, so `over` with only custom kinds is accepted but never matches.
@@ -427,7 +427,7 @@ caused by:
   - publishing.shape: relation PreviewProvidesStories
   - publishing.shape: rule publisher_only_story_endpoint forbids provides StoryEndpoint
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: forbidden provides. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 **Cause.** A `forbid provides RESOURCE except COMPONENT` clause found a `provides` relation that supplies `RESOURCE` from a provider other than `COMPONENT`. `except` is optional; without it, every provider is rejected and the second line reads, for example, `rule no_story_endpoint forbids provides StoryEndpoint.` One diagnostic is emitted per offending relation.
@@ -626,12 +626,12 @@ caused by:
   - base shape/history.shape: resource Revision : AppendOnly
   - shape/history.shape: resource Revision
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: rule loosening. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 **Cause.** The change removed or edited a declaration in the rule layer (a `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, or `policy`), or removed a trait from a resource, component, or function. With that edit put back to its base version, the check reports the quoted error, so the edit is what lets the model pass. Here a nightly job deletes old revisions, and the change removed `AppendOnly` from `Revision` so that the final forbid no longer applies. The first line says what the change did: `removes`, `edits`, or `removes trait`. The quoted error is the one the edit silenced, and `caused by` names the declaration at the base and in the change. [Rule loosening](/shapelang/reference/cli/#rule-loosening) describes how edits are found and which errors count.
 
-**Fix.** Restore the base version and change the code instead. The quoted error carries its `Decision` line when the silenced rule has one, which says what the edit would undo. If the decision's owner asked for the behaviour, the loosening is their design decision: record their reason as your CI requires, then run the check without `--check-loosening` for that change. [Run Shape in CI](/shapelang/guides/ci/) shows one such policy.
+**Fix.** Restore the base version and change the code instead. The quoted error carries a `Decision` line for each rationale or memory the base model records behind it, quoted as the base wrote it, so a summary rewritten or deleted in the same change does not hide what the edit would undo. If the decision's owner asked for the behaviour, the loosening is their design decision: record their reason as your CI requires, then run the check without `--check-loosening` for that change. [Run Shape in CI](/shapelang/guides/ci/) shows one such policy.
 
 ## Design memory
 
@@ -750,7 +750,7 @@ caused by:
   - editor.shape: change RefactorMerge modify fn Editor.mergeAutosaves
   - editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: guarded shape changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 **Cause.** A `modify` or `remove` entry in a `change` block targets a function, component, resource, or relation that a `rationale` or `memory` guards, and no valid `reevaluation` satisfies that context. Editing a declaration in place produces no change event and never triggers this diagnostic. The `Decision` line quotes the guarding context, and the line after it says which guard fired:
@@ -780,7 +780,7 @@ caused by:
   - shape/editor.shape: fn Editor.mergeAutosaves
   - shape/editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: guarded source changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 **Cause.** A changed file is the `source` of a function that a `rationale` or `memory` guards with `on_change require ReEvaluation`, and no valid reevaluation of that context was written for this change: new relative to the base model when there is one, or declared in a changed `.shape` file when there is not. `caused by` names the function and the guard clause. [When the guarded code changes](/shapelang/concepts/design-memory/#when-the-guarded-code-changes) lists the guards that do not fire this way.

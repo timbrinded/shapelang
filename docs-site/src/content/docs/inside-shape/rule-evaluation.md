@@ -61,7 +61,7 @@ These behaviours span more than one check, or a check and the result assembly. T
   - An invalid or unresolved condition contributes no forbids.
   - A generic target such as `HardDelete<T>` binds to the matching resource. A concrete target such as `HardDelete<history::Revision>` stays that exact resource after module and import resolution.
   - Plain `forbid` members in a rule derive nothing.
-  - A `final_forbidden_effect` from a rule names the first `when` trait as its trait.
+  - A `final_forbidden_effect` from a rule names the first `when` trait as its trait, and carries the rule's name so its `Decision` lines quote the contexts on the rule as well as those on the resource.
 
 ## Graph witnesses
 

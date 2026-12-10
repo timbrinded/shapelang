@@ -9,24 +9,39 @@ import { compareCodepointStrings } from "../shape-strings.ts";
 import { displaySymbol, formatDecisionLine, formatTarget, formatTerm } from "./display.ts";
 
 /**
- * Errors that a recorded decision raises: a rule, a final forbid, or a guard
- * rejects the change, or the change loosened one of them. Missing grants are
- * not included, because adding a grant is the right fix when the component
- * should have it.
+ * Errors that a recorded decision raises, by kind, with the title each prints:
+ * a rule, a final forbid, or a guard rejects the change, or the change loosened
+ * one of them. Missing grants are not included, because adding a grant is the
+ * right fix when the component should have it.
  */
-const DECISION_DIAGNOSTIC_KINDS: ReadonlySet<ShapeDiagnostic["kind"]> = new Set([
-  "final_forbidden_effect",
-  "forbidden_hypercycle",
-  "forbidden_path",
-  "forbidden_provides",
-  "guarded_shape_changed",
-  "guarded_source_changed",
-  "rule_loosening"
+const DECISION_DIAGNOSTIC_TITLES: ReadonlyMap<ShapeDiagnostic["kind"], string> = new Map([
+  ["final_forbidden_effect", "forbidden effect"],
+  ["forbidden_hypercycle", "forbidden hypercycle"],
+  ["forbidden_path", "forbidden path"],
+  ["forbidden_provides", "forbidden provides"],
+  ["guarded_shape_changed", "guarded shape changed"],
+  ["guarded_source_changed", "guarded source changed"],
+  ["rule_loosening", "rule loosening"]
 ]);
 
-/** Printed once after the diagnostics whenever any of them comes from a decision. */
-export const DECISION_CLOSING_LINE =
-  "These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.";
+/**
+ * The line printed once after the diagnostics when any of them comes from a
+ * decision. It names those errors by title, so the other errors in the same
+ * output (a coverage or effect-list error, say) keep the fix their own
+ * Required line gives. Adding a reevaluation, a grant, an attestation, or
+ * matching effects is not weakening a decision, so it is not forbidden here.
+ */
+function formatDecisionClosingLine(diagnostics: readonly ShapeDiagnostic[]): string | undefined {
+  const titles = [
+    ...new Set(
+      diagnostics.flatMap((diagnostic) => DECISION_DIAGNOSTIC_TITLES.get(diagnostic.kind) ?? [])
+    )
+  ];
+  if (titles.length === 0) {
+    return undefined;
+  }
+  return `Errors from recorded decisions: ${titles.join(", ")}. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.`;
+}
 
 export function formatDiagnostics(result: CheckResult): string {
   if (result.diagnostics.length === 0) {
@@ -37,10 +52,8 @@ export function formatDiagnostics(result: CheckResult): string {
   if (result.ok) {
     return `${diagnostics}\n\nShape check passed with warnings.\n`;
   }
-  const fromDecision = result.diagnostics.some((diagnostic) =>
-    DECISION_DIAGNOSTIC_KINDS.has(diagnostic.kind)
-  );
-  return fromDecision ? `${diagnostics}\n\n${DECISION_CLOSING_LINE}\n` : `${diagnostics}\n`;
+  const closingLine = formatDecisionClosingLine(result.diagnostics);
+  return closingLine === undefined ? `${diagnostics}\n` : `${diagnostics}\n\n${closingLine}\n`;
 }
 
 // Canonical diagnostic order: by kind, then by rendered text. Checker output

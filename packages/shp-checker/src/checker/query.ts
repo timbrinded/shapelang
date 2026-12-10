@@ -40,7 +40,9 @@ import {
   deriveFinalForbidsForResource,
   hasGuardAction,
   matchingContextsForTarget,
-  requirementsForTarget
+  reevaluationValidationReasons,
+  requirementsForTarget,
+  requiresReevaluation
 } from "./derivations.ts";
 import { lowerShapeModules } from "./lowerer.ts";
 import { checkShapeModules } from "./api.ts";
@@ -160,16 +162,12 @@ export function explainShapeModules(
   symbol: string
 ): string {
   const model = lowerShapeModules(modules);
-  const rules = new Map(model.rules.map((rule) => [rule.name, rule]));
   const symbolAmbiguity = formatAmbiguousQuerySymbol(symbol, [
     { kind: "resource", map: model.resources },
     { kind: "component", map: model.components },
     { kind: "relation", map: model.hypergraph.edges },
     { kind: "rationale", map: model.rationales },
-    { kind: "memory", map: model.memories },
-    { kind: "rule", map: rules },
-    { kind: "reevaluation", map: model.reevaluations },
-    { kind: "trait", map: model.traits }
+    { kind: "memory", map: model.memories }
   ]);
   if (symbolAmbiguity) {
     return symbolAmbiguity;
@@ -315,6 +313,25 @@ export function explainShapeModules(
     return `${formatRelationExplanation(relation, model)}\n`;
   }
 
+  return explainDecisionSymbol(model, symbol) ?? `No shape facts found for ${symbol}.\n`;
+}
+
+/**
+ * Rules, reevaluations, and traits are looked up only after every other kind,
+ * so a name they share with a resource, component, relation, or context still
+ * explains that declaration as it did before these kinds were explainable.
+ */
+function explainDecisionSymbol(model: Model, symbol: string): string | undefined {
+  const rules = new Map(model.rules.map((rule) => [rule.name, rule]));
+  const symbolAmbiguity = formatAmbiguousQuerySymbol(symbol, [
+    { kind: "rule", map: rules },
+    { kind: "reevaluation", map: model.reevaluations },
+    { kind: "trait", map: model.traits, matches: traitQueryMatches }
+  ]);
+  if (symbolAmbiguity) {
+    return symbolAmbiguity;
+  }
+
   const ruleKey = resolveQuerySymbol(symbol, rules);
   const rule = ruleKey ? rules.get(ruleKey) : undefined;
   if (rule) {
@@ -324,16 +341,31 @@ export function explainShapeModules(
   const reevaluationKey = resolveQuerySymbol(symbol, model.reevaluations);
   const reevaluation = reevaluationKey ? model.reevaluations.get(reevaluationKey) : undefined;
   if (reevaluation) {
-    return `${formatReevaluationExplanation(reevaluation)}\n`;
+    return `${formatReevaluationExplanation(reevaluation, model)}\n`;
   }
 
-  const traitKey = resolveQuerySymbol(symbol, model.traits);
-  const trait = traitKey ? model.traits.get(traitKey) : undefined;
+  const traitKeys = traitQueryMatches(symbol, model.traits);
+  const trait = traitKeys.length === 1 ? model.traits.get(traitKeys[0] ?? "") : undefined;
   if (trait) {
     return `${formatTraitExplanation(trait)}\n`;
   }
+  return undefined;
+}
 
-  return `No shape facts found for ${symbol}.\n`;
+/**
+ * Trait matches for a query. A module may declare a trait with the same name as
+ * a prelude trait, which shadows the prelude one inside that module only, so a
+ * bare name that is both the prelude key and a declared trait's local name is
+ * ambiguous rather than resolved to the prelude.
+ */
+function traitQueryMatches<T extends { name: string }>(
+  symbol: string,
+  traits: ReadonlyMap<string, T>
+): string[] {
+  const declared = [...traits.keys()]
+    .filter((key) => key !== symbol && localNameOf(key) === symbol)
+    .sort(compareCodepointStrings);
+  return traits.has(symbol) ? [symbol, ...declared] : declared;
 }
 
 /**
@@ -416,10 +448,17 @@ function querySymbolMatches<T extends { name: string }>(
 
 function formatAmbiguousQuerySymbol(
   symbol: string,
-  groups: { kind: string; map: ReadonlyMap<string, { name: string }> }[]
+  groups: {
+    kind: string;
+    map: ReadonlyMap<string, { name: string }>;
+    matches?: (symbol: string, map: ReadonlyMap<string, { name: string }>) => string[];
+  }[]
 ): string | undefined {
   const candidates = groups.flatMap((group) =>
-    querySymbolMatches(symbol, group.map).map((name) => ({ kind: group.kind, name }))
+    (group.matches ?? querySymbolMatches)(symbol, group.map).map((name) => ({
+      kind: group.kind,
+      name
+    }))
   );
   if (candidates.length < 2) {
     return undefined;
@@ -739,7 +778,9 @@ function appendContextExplanationFields(
     .sort(compareReevaluationsNewestFirst);
   if (reevaluations.length > 0) {
     lines.push("  reevaluations:");
-    lines.push(...reevaluations.map((reevaluation) => `    ${reevaluationLine(reevaluation)}`));
+    lines.push(
+      ...reevaluations.map((reevaluation) => `    ${reevaluationLine(reevaluation, model)}`)
+    );
   }
 }
 
@@ -776,18 +817,25 @@ function compareReevaluationsNewestFirst(left: ReevaluationInfo, right: Reevalua
   );
 }
 
-/** `2026-04-02 Confirmed by EditorTeam (Name): "summary"`, newest first in listings. */
-function reevaluationLine(reevaluation: ReevaluationInfo): string {
+/**
+ * `2026-04-02 Confirmed by EditorTeam (Name): "summary"`, newest first in
+ * listings. A reevaluation that fails validation satisfies no guard, so the
+ * line says why instead of reading like a confirmed review.
+ */
+function reevaluationLine(reevaluation: ReevaluationInfo, model: Model): string {
   const reviewer = reevaluation.reviewer ? ` by ${reevaluation.reviewer}` : "";
+  const reasons = reevaluationValidationReasons(reevaluation, model);
+  const invalid = reasons.length === 0 ? "" : ` (invalid: ${reasons.join(", ")})`;
   const summary =
     reevaluation.summary === undefined ? "" : `: ${JSON.stringify(reevaluation.summary)}`;
-  return `${reevaluation.decidedOn ?? "undated"} ${reevaluation.outcome ?? "no outcome"}${reviewer} (${displaySymbol(reevaluation.name)})${summary}`;
+  return `${reevaluation.decidedOn ?? "undated"} ${reevaluation.outcome ?? "no outcome"}${reviewer} (${displaySymbol(reevaluation.name)})${invalid}${summary}`;
 }
 
 /**
  * Renders a protected property for listings, omitting an empty value. A
- * `shape` label that names no trait is marked: a source edit cannot be matched
- * against it, so its guard fires on any change.
+ * `shape` label that names no trait is marked: a change cannot be matched
+ * against it, so a reevaluation guard on the context fires on any change to
+ * the target, and without one the label checks nothing.
  */
 function protectedPropertyText(
   property: ProtectedProperty,
@@ -799,7 +847,12 @@ function protectedPropertyText(
   const labelOnly =
     property.kind === "shape" &&
     classifyProtectedProperty(model, property, target.kind).kind === "opaque";
-  return labelOnly ? `${text} (label only; guard fires on any change)` : text;
+  if (!labelOnly) {
+    return text;
+  }
+  return context.guards.some(requiresReevaluation)
+    ? `${text} (label only; guard fires on any change)`
+    : `${text} (label only; not checked)`;
 }
 
 function formatRuleExplanation(rule: RuleInfo, model: Model): string {
@@ -835,7 +888,7 @@ function ruleMemberLines(rule: RuleInfo): string[] {
   ];
 }
 
-function formatReevaluationExplanation(reevaluation: ReevaluationInfo): string {
+function formatReevaluationExplanation(reevaluation: ReevaluationInfo, model: Model): string {
   const lines = [reevaluation.name, "  kind: reevaluation"];
   if (reevaluation.satisfiesKind && reevaluation.satisfiesName) {
     lines.push(
@@ -856,6 +909,10 @@ function formatReevaluationExplanation(reevaluation: ReevaluationInfo): string {
     lines.push(`  summary: ${JSON.stringify(reevaluation.summary)}`);
   }
   appendSourceRefs(lines, "evidence", reevaluation.evidence);
+  const reasons = reevaluationValidationReasons(reevaluation, model);
+  if (reasons.length > 0) {
+    lines.push(`  invalid: ${reasons.join(", ")}`);
+  }
   return lines.join("\n");
 }
 

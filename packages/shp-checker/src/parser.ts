@@ -94,10 +94,9 @@ function parserDiagnostic(error: unknown, filePath: string): ParseDiagnostic {
   return {
     kind: "parse",
     filePath,
-    message: messageProperty(error).replace(
-      / but found ``\.?$/,
-      " but reached the end of the file."
-    ),
+    message: messageProperty(error)
+      .replace(/ but found ``\.?$/, " but reached the end of the file.")
+      .replace(/\nbut found: ''$/, "\nbut reached the end of the file."),
     line: numberProperty(previous, "endLine"),
     column: endColumn === undefined ? undefined : endColumn + 1
   };

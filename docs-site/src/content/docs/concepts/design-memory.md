@@ -336,7 +336,7 @@ caused by:
   - shape/editor.shape: change RefactorMerge modify fn Editor.mergeAutosaves
   - shape/editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: guarded shape changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 `shp obligations` reports the same work:
@@ -444,7 +444,7 @@ caused by:
   - shape/editor.shape: fn Editor.mergeAutosaves
   - shape/editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: guarded source changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 A valid reevaluation clears it only when it was written for this change. With a base model (`--base-ref` or `--base-model`), that means no reevaluation in the base has the same `satisfies`, name, `outcome`, `summary`, `reviewer`, `approver`, `decided_on`, and `evidence`. Without a base, it means the reevaluation is declared in a `.shape` file in the changed-file list. A reevaluation carried over from an earlier change does not count here, although it still satisfies the guard for `change` declarations.
@@ -552,7 +552,7 @@ caused by:
   - shape/editor.shape: change RefactorMerge modify fn Editor.mergeAutosaves
   - shape/editor.shape: rationale MergeInline guards on_change require ReEvaluation<Self>
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: guarded shape changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 A `modify fn` that keeps `PreserveInline` in its trait list does not trigger this guard, whatever else it changes.
@@ -608,7 +608,7 @@ caused by:
   - shape/editor.shape: change RefactorMerge modify fn Editor.mergeAutosaves
   - shape/editor.shape: rationale MergeInline guards forbid transform ExtractHelper
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: guarded shape changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 Labels such as `ExtractHelper` have no built-in meaning. The guard fires only when a `modify fn` for the guarded function declares exactly that label. A change that declares a different label, or none, does not trigger it, and the checker does not detect an extraction that the change does not declare. Only `modify fn` entries carry `transform`, so transform guards apply only to functions. A reevaluation that satisfies `MergeInline` clears the guard.
@@ -662,7 +662,7 @@ caused by:
   - shape/editor.shape: change RerouteLogCalls modify relation EditorCallsLog
   - shape/editor.shape: memory EditorLogCoupling guards on_change require ReEvaluation<Self>
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: guarded shape changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 `shp explain EditorCallsLog` lists `memory editor::EditorLogCoupling` under `memory guards:`. [Relations and Graph Rules](/shapelang/concepts/relations/) covers relation kinds.
@@ -722,7 +722,7 @@ caused by:
   - feed.shape: relation FeedCallsRecommender
   - feed.shape: relation RecommenderProvidesDrafts
 
-These errors come from recorded decisions. Change the code so they hold, or stop and ask the decision's owner. Do not edit a rule, trait, effect list, memory or attestation to clear them.
+Errors from recorded decisions: forbidden path. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 A context on a `resource` does the same for `forbidden effect`: the final forbids of the resource's traits quote it. A context on a rule satisfies no required context and needs no guard; the rule itself already fails the check. Write the summary for the person who meets the error: what would break, and for whom.
@@ -815,7 +815,7 @@ fn Editor.mergeAutosaves
   summary: "Merge steps stay inline so reviewers can read the conflict rules in one place."
 ```
 
-A `protects` entry that the checker cannot detect is marked, because it does not narrow the guard (see [Narrowing a guard with protects](#narrowing-a-guard-with-protects)). With `protects { shape Persistent }` on `MergeRefactorConstraint`, its entry reads:
+A `protects` entry `shape NAME` that the checker cannot detect is marked, because it does not narrow the guard (see [Narrowing a guard with protects](#narrowing-a-guard-with-protects)). With `protects { shape Persistent }` on `MergeRefactorConstraint`, its entry reads as follows; on a context with no reevaluation guard it reads `(label only; not checked)` instead:
 
 ```text
   protects: shape Persistent (label only; guard fires on any change)

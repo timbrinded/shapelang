@@ -26,6 +26,8 @@ export type SemanticDiagnostic =
       effect: string;
       target: string;
       trait: string;
+      /** The rule that declares the final forbid, when a rule rather than a trait does. */
+      rule?: string;
       evidence?: string;
       /** The recorded decisions behind the rule or resource, filled in after the checks run. */
       decisions?: DecisionText[];

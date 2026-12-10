@@ -33,7 +33,7 @@ resource ParserModuleParseShapeModuleAstAnchor : GeneratedAstAnchor {
 
 resource ParserModuleParserDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/parser.ts#parserDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:e806bd734583bdb9d2fd4e58fbcc237bd2e7576af62ddbb6b4de30bf4864f09b")
+  fingerprint ast.semantic_subtree_v1("sha256:31afae1ba9aea2dfbce786b90d7e5bd21f198744493c2225f9d084f118146d7a")
 }
 
 resource ParserModuleRecordPropertyAstAnchor : GeneratedAstAnchor {
@@ -117,7 +117,7 @@ relation ParserModuleParserDiagnosticGeneratedFromParserModuleParserDiagnosticAs
   kind generated_from
   connects ParserModule -> ParserModuleParserDiagnosticAstAnchor
   roles { ParserModule as generated, ParserModuleParserDiagnosticAstAnchor as syntax }
-  expects ParserModuleParserDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e806bd734583bdb9d2fd4e58fbcc237bd2e7576af62ddbb6b4de30bf4864f09b")
+  expects ParserModuleParserDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:31afae1ba9aea2dfbce786b90d7e5bd21f198744493c2225f9d084f118146d7a")
   summary "fn ParserModule.parserDiagnostic generated from typescript function_declaration at packages/shp-checker/src/parser.ts#parserDiagnostic."
 }
 

@@ -194,6 +194,18 @@ describe("Shape parser", () => {
         }
       ]);
     }
+    // A choice between several token sequences at the end of the file ends the
+    // same way, instead of quoting the empty end-of-file token.
+    const choice = parseShapeModule(
+      "module feed\n\nrelation FeedCallsRecommender {\n  kind",
+      "feed.shape"
+    );
+    expect(choice.ok).toBe(false);
+    if (!choice.ok) {
+      expect(choice.diagnostics[0]?.message).toEndWith("\nbut reached the end of the file.");
+      expect(choice.diagnostics[0]?.message).not.toContain("but found");
+      expect([choice.diagnostics[0]?.line, choice.diagnostics[0]?.column]).toEqual([4, 7]);
+    }
     // Control: an error mid-file keeps the offending token's own position.
     const midFile = parseShapeModule("module history\nresource Revision {\n  owns\n}\n");
     expect(midFile.ok).toBe(false);

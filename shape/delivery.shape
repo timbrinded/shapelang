@@ -332,7 +332,7 @@ component CiPipeline {
     }
   fn runShapeContractReview
     source mjs(".github/scripts/run-claude-skill.mjs#buildReviewPrompt")
-    description "Source-to-model drift review: the review skill of the unified Claude skill runner; the prompt checks changed code against recorded decisions and classes each finding as decision_violation or stale_description; the model call is delegated to anthropics/claude-code-action with a draft-07-compatible structured-output schema, and any finding or drift status fails the job."
+    description "Source-to-model drift review: the review skill of the unified Claude skill runner; the prompt checks changed code against the base version of each recorded decision, classes each finding as decision_violation or stale_description, and quotes the visible Rule loosening section of the pull request body so a decision change the owner approved there is not reported; the model call is delegated to anthropics/claude-code-action with a draft-07-compatible structured-output schema, and any finding or drift status fails the job."
     effects complete {
       Read<ChangedFileList>
         evidence yaml(".github/workflows/shape.yml")
@@ -1249,10 +1249,15 @@ reevaluation WindowsNativeParserPackagingRechecked {
 
 attest docs_not_needed {
   source shape("shape/language.shape")
-  reason "Adds a rationale for the existing single-parser rule and a reevaluation for the end-of-file parse location; the grammar and the syntax reference are unchanged."
+  reason "Adds a rationale for the existing single-parser rule and a reevaluation for the end-of-file parse location; the grammar is unchanged, so CONTRIBUTING.md and the Langium grammar page that the docs verifier binding names need no edit."
 }
 
 attest docs_not_needed {
   source shape("shape/runtime.shape")
   reason "Adds a rationale that records why the semantic kernel stays isolated; the experiment and its README are unchanged."
+}
+
+attest no_shape_change {
+  source ts("packages/shp-checker/src/checker/rules/functions.ts")
+  reason "checkFunctions copies the rule name that deriveFinalForbidsForResource now returns onto final_forbidden_effect, so attachDecisions can quote the rule's decisions; which effects fail and why is unchanged."
 }

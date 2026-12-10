@@ -36,6 +36,11 @@ resource DiagnosticsModuleFormatContextTargetMismatchDiagnosticAstAnchor : Gener
   fingerprint ast.semantic_subtree_v1("sha256:d40d5ad895d0bb4524df04a71e3ae24aa18116082da2702d5c439e203ff17261")
 }
 
+resource DiagnosticsModuleFormatDecisionClosingLineAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatDecisionClosingLine")
+  fingerprint ast.semantic_subtree_v1("sha256:226f2b5e33300cb10a25f0ec0be41cc67aa8fab8195ef89d6dd37b8247391ebc")
+}
+
 resource DiagnosticsModuleFormatDecisionLinesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatDecisionLines")
   fingerprint ast.semantic_subtree_v1("sha256:2924d61fad4cfb9cfe93b7487a6b4a82c2f060f732b5077a98a8eb961eedc14b")
@@ -48,7 +53,7 @@ resource DiagnosticsModuleFormatDiagnosticAstAnchor : GeneratedAstAnchor {
 
 resource DiagnosticsModuleFormatDiagnosticsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics")
-  fingerprint ast.semantic_subtree_v1("sha256:96c1eceda69291d412e72ce6a5ac04e9dafd50a877c25764657b3355ee53f73b")
+  fingerprint ast.semantic_subtree_v1("sha256:e1ac5f5262f2e323b7cd4a645a8ba87d510e539daba28deddd7332a485ccfb54")
 }
 
 resource DiagnosticsModuleFormatDuplicateDeclarationDiagnosticAstAnchor : GeneratedAstAnchor {
@@ -235,6 +240,9 @@ component DiagnosticsModule : GeneratedCandidate {
   fn formatContextTargetMismatchDiagnostic
     source ts("packages/shp-checker/src/checker/diagnostics.ts#formatContextTargetMismatchDiagnostic")
     effects unknown
+  fn formatDecisionClosingLine
+    source ts("packages/shp-checker/src/checker/diagnostics.ts#formatDecisionClosingLine")
+    effects unknown
   fn formatDecisionLines
     source ts("packages/shp-checker/src/checker/diagnostics.ts#formatDecisionLines")
     effects unknown
@@ -393,6 +401,14 @@ relation DiagnosticsModuleFormatContextTargetMismatchDiagnosticGeneratedFromDiag
   summary "fn DiagnosticsModule.formatContextTargetMismatchDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatContextTargetMismatchDiagnostic."
 }
 
+relation DiagnosticsModuleFormatDecisionClosingLineGeneratedFromDiagnosticsModuleFormatDecisionClosingLineAstAnchor {
+  kind generated_from
+  connects DiagnosticsModule -> DiagnosticsModuleFormatDecisionClosingLineAstAnchor
+  roles { DiagnosticsModule as generated, DiagnosticsModuleFormatDecisionClosingLineAstAnchor as syntax }
+  expects DiagnosticsModuleFormatDecisionClosingLineAstAnchor fingerprint ast.semantic_subtree_v1("sha256:226f2b5e33300cb10a25f0ec0be41cc67aa8fab8195ef89d6dd37b8247391ebc")
+  summary "fn DiagnosticsModule.formatDecisionClosingLine generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatDecisionClosingLine."
+}
+
 relation DiagnosticsModuleFormatDecisionLinesGeneratedFromDiagnosticsModuleFormatDecisionLinesAstAnchor {
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatDecisionLinesAstAnchor
@@ -413,7 +429,7 @@ relation DiagnosticsModuleFormatDiagnosticsGeneratedFromDiagnosticsModuleFormatD
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatDiagnosticsAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatDiagnosticsAstAnchor as syntax }
-  expects DiagnosticsModuleFormatDiagnosticsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:96c1eceda69291d412e72ce6a5ac04e9dafd50a877c25764657b3355ee53f73b")
+  expects DiagnosticsModuleFormatDiagnosticsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e1ac5f5262f2e323b7cd4a645a8ba87d510e539daba28deddd7332a485ccfb54")
   summary "fn DiagnosticsModule.formatDiagnostics generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics."
 }
 

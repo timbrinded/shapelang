@@ -93,6 +93,7 @@ export function checkFunctions(model: Model): SemanticDiagnostic[] {
               effect: entry.term.name,
               target,
               trait: finalForbidden.trait,
+              rule: finalForbidden.rule,
               evidence: entry.evidence ? formatSourceRefInfo(entry.evidence) : undefined,
               filePath: entry.provenance.filePath,
               causedBy: [
