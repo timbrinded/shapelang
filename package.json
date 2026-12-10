@@ -16,6 +16,7 @@
     "docs:check": "bun run --cwd docs-site check",
     "docs:dev": "bun run --cwd docs-site dev",
     "docs:preview": "bun run --cwd docs-site preview",
+    "escape:bench": "bun scripts/escape-corpus.ts",
     "format": "oxfmt --write . && bun run format:shape",
     "format:check": "oxfmt --check . && bun run format:shape:check",
     "format:shape": "find . -name '*.shape' -not -path './node_modules/*' -not -path './.research/*' -print0 | xargs -0 bun shp fmt",

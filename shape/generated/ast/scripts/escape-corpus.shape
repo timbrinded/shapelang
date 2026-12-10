@@ -1,0 +1,321 @@
+module shape.generated.ast.scripts.escape_corpus
+
+trait GeneratedAstAnchor {
+}
+
+trait GeneratedCandidate {
+}
+
+resource EscapeCorpusModuleDeletedFilesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#deletedFiles")
+  fingerprint ast.semantic_subtree_v1("sha256:76e538b8b3f6c552ffa24e39e1e1e5b3d616f35885baffe5b4c9595922b75526")
+}
+
+resource EscapeCorpusModuleExistsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#exists")
+  fingerprint ast.semantic_subtree_v1("sha256:8d744a67de83f7107ab84b210c9a83277c93d47aa3ed4945228329f9d39d3763")
+}
+
+resource EscapeCorpusModuleExpectationMismatchAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#expectationMismatch")
+  fingerprint ast.semantic_subtree_v1("sha256:41af9d30cb6d26f4d30a01d4baf4b6f8d55baf361bb76009225fda46a4516838")
+}
+
+resource EscapeCorpusModuleFormatEscapeTableAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#formatEscapeTable")
+  fingerprint ast.semantic_subtree_v1("sha256:a15069d517cc97c63eae869864dcc6c57cb7d26e5204e073fe5f16d4239b9582")
+}
+
+resource EscapeCorpusModuleGitAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#git")
+  fingerprint ast.semantic_subtree_v1("sha256:855387a015805db90e5d0fe80f2c35f8fc4130d3720a7b2adb14ead777446272")
+}
+
+resource EscapeCorpusModuleIsEscapeAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#isEscape")
+  fingerprint ast.semantic_subtree_v1("sha256:b77a0c47af71993e7f080cd60e013781c7b34943945f4a13b6142da199d3745a")
+}
+
+resource EscapeCorpusModuleIsRecordAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#isRecord")
+  fingerprint ast.semantic_subtree_v1("sha256:58550afcc736f20d135d9f1269f3e055f7cc006b7ef726b1cad42ad5546f9fc1")
+}
+
+resource EscapeCorpusModuleLoadEscapeCorpusAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#loadEscapeCorpus")
+  fingerprint ast.semantic_subtree_v1("sha256:d83cf55596fcd1aab86f30662a2e7f33dd1831ad39ad27f345031b6a7a3aea40")
+}
+
+resource EscapeCorpusModuleMainAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#main")
+  fingerprint ast.semantic_subtree_v1("sha256:82b08738231b461c4a051240d7c672d37877aa374bc7f83225cb3d8f1c3fb51f")
+}
+
+resource EscapeCorpusModuleOneOfAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#oneOf")
+  fingerprint ast.semantic_subtree_v1("sha256:e28248b6b93a21eb8ab1406ba590536f52402fd5c443b84fe69ab719a51fcb8e")
+}
+
+resource EscapeCorpusModuleParseGateAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#parseGate")
+  fingerprint ast.semantic_subtree_v1("sha256:a3ac672cbcc4da33fd23832512959b238f2e53a17ee67f696b069825d542f542")
+}
+
+resource EscapeCorpusModuleParseScenarioAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#parseScenario")
+  fingerprint ast.semantic_subtree_v1("sha256:b1fad0da0bb4d0a6b2aa736cb034c4c546bf443e146c93cca444ae02b7126291")
+}
+
+resource EscapeCorpusModuleRunEscapeCorpusAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#runEscapeCorpus")
+  fingerprint ast.semantic_subtree_v1("sha256:8685448e9b30a7484d781bc938b0830a4d29ddb00c2e7e9b57ec9805124bc7d8")
+}
+
+resource EscapeCorpusModuleRunEscapeScenarioAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#runEscapeScenario")
+  fingerprint ast.semantic_subtree_v1("sha256:be89a00526d91f4967dec21fe5c45b19c8565e31af5a97f0d7dd69332567065a")
+}
+
+resource EscapeCorpusModuleStringListAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#stringList")
+  fingerprint ast.semantic_subtree_v1("sha256:b453f4230acfa837093b5eef2e06503a465872095d15367a170f394b65ed326c")
+}
+
+resource EscapeCorpusModuleSummarizeByClassAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#summarizeByClass")
+  fingerprint ast.semantic_subtree_v1("sha256:b0846ba79a9be46e147853b24be5cbcd7a425e9f789c7cc2b1d65cb622630125")
+}
+
+resource EscapeCorpusModuleSummarizeEscapeCorpusAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#summarizeEscapeCorpus")
+  fingerprint ast.semantic_subtree_v1("sha256:86c3f32b5fabe705eb4a203948411b9a6e2aef007bbbd4cf47c5573ea0c3ef1a")
+}
+
+resource EscapeCorpusModuleTextAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#text")
+  fingerprint ast.semantic_subtree_v1("sha256:40df18133abe16f300609e6edd6aaf56b06fe20f0a681f7919c0528305f5b474")
+}
+
+resource EscapeCorpusModuleVerdictForAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.ts#verdictFor")
+  fingerprint ast.semantic_subtree_v1("sha256:1dee438705b320ce7be966da78d3b09fa25465a89651af69e403c7a396d58888")
+}
+
+component EscapeCorpusModule : GeneratedCandidate {
+  fn deletedFiles
+    source ts("scripts/escape-corpus.ts#deletedFiles")
+    effects unknown
+  fn exists
+    source ts("scripts/escape-corpus.ts#exists")
+    effects unknown
+  fn expectationMismatch
+    source ts("scripts/escape-corpus.ts#expectationMismatch")
+    effects unknown
+  fn formatEscapeTable
+    source ts("scripts/escape-corpus.ts#formatEscapeTable")
+    effects unknown
+  fn git
+    source ts("scripts/escape-corpus.ts#git")
+    effects unknown
+  fn isEscape
+    source ts("scripts/escape-corpus.ts#isEscape")
+    effects unknown
+  fn isRecord
+    source ts("scripts/escape-corpus.ts#isRecord")
+    effects unknown
+  fn loadEscapeCorpus
+    source ts("scripts/escape-corpus.ts#loadEscapeCorpus")
+    effects unknown
+  fn main
+    source ts("scripts/escape-corpus.ts#main")
+    effects unknown
+  fn oneOf
+    source ts("scripts/escape-corpus.ts#oneOf")
+    effects unknown
+  fn parseGate
+    source ts("scripts/escape-corpus.ts#parseGate")
+    effects unknown
+  fn parseScenario
+    source ts("scripts/escape-corpus.ts#parseScenario")
+    effects unknown
+  fn runEscapeCorpus
+    source ts("scripts/escape-corpus.ts#runEscapeCorpus")
+    effects unknown
+  fn runEscapeScenario
+    source ts("scripts/escape-corpus.ts#runEscapeScenario")
+    effects unknown
+  fn stringList
+    source ts("scripts/escape-corpus.ts#stringList")
+    effects unknown
+  fn summarizeByClass
+    source ts("scripts/escape-corpus.ts#summarizeByClass")
+    effects unknown
+  fn summarizeEscapeCorpus
+    source ts("scripts/escape-corpus.ts#summarizeEscapeCorpus")
+    effects unknown
+  fn text
+    source ts("scripts/escape-corpus.ts#text")
+    effects unknown
+  fn verdictFor
+    source ts("scripts/escape-corpus.ts#verdictFor")
+    effects unknown
+}
+
+relation EscapeCorpusModuleDeletedFilesGeneratedFromEscapeCorpusModuleDeletedFilesAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleDeletedFilesAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleDeletedFilesAstAnchor as syntax }
+  expects EscapeCorpusModuleDeletedFilesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:76e538b8b3f6c552ffa24e39e1e1e5b3d616f35885baffe5b4c9595922b75526")
+  summary "fn EscapeCorpusModule.deletedFiles generated from typescript function_declaration at scripts/escape-corpus.ts#deletedFiles."
+}
+
+relation EscapeCorpusModuleExistsGeneratedFromEscapeCorpusModuleExistsAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleExistsAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleExistsAstAnchor as syntax }
+  expects EscapeCorpusModuleExistsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:8d744a67de83f7107ab84b210c9a83277c93d47aa3ed4945228329f9d39d3763")
+  summary "fn EscapeCorpusModule.exists generated from typescript function_declaration at scripts/escape-corpus.ts#exists."
+}
+
+relation EscapeCorpusModuleExpectationMismatchGeneratedFromEscapeCorpusModuleExpectationMismatchAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleExpectationMismatchAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleExpectationMismatchAstAnchor as syntax }
+  expects EscapeCorpusModuleExpectationMismatchAstAnchor fingerprint ast.semantic_subtree_v1("sha256:41af9d30cb6d26f4d30a01d4baf4b6f8d55baf361bb76009225fda46a4516838")
+  summary "fn EscapeCorpusModule.expectationMismatch generated from typescript function_declaration at scripts/escape-corpus.ts#expectationMismatch."
+}
+
+relation EscapeCorpusModuleFormatEscapeTableGeneratedFromEscapeCorpusModuleFormatEscapeTableAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleFormatEscapeTableAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleFormatEscapeTableAstAnchor as syntax }
+  expects EscapeCorpusModuleFormatEscapeTableAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a15069d517cc97c63eae869864dcc6c57cb7d26e5204e073fe5f16d4239b9582")
+  summary "fn EscapeCorpusModule.formatEscapeTable generated from typescript function_declaration at scripts/escape-corpus.ts#formatEscapeTable."
+}
+
+relation EscapeCorpusModuleGitGeneratedFromEscapeCorpusModuleGitAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleGitAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleGitAstAnchor as syntax }
+  expects EscapeCorpusModuleGitAstAnchor fingerprint ast.semantic_subtree_v1("sha256:855387a015805db90e5d0fe80f2c35f8fc4130d3720a7b2adb14ead777446272")
+  summary "fn EscapeCorpusModule.git generated from typescript function_declaration at scripts/escape-corpus.ts#git."
+}
+
+relation EscapeCorpusModuleIsEscapeGeneratedFromEscapeCorpusModuleIsEscapeAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleIsEscapeAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleIsEscapeAstAnchor as syntax }
+  expects EscapeCorpusModuleIsEscapeAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b77a0c47af71993e7f080cd60e013781c7b34943945f4a13b6142da199d3745a")
+  summary "fn EscapeCorpusModule.isEscape generated from typescript function_declaration at scripts/escape-corpus.ts#isEscape."
+}
+
+relation EscapeCorpusModuleIsRecordGeneratedFromEscapeCorpusModuleIsRecordAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleIsRecordAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleIsRecordAstAnchor as syntax }
+  expects EscapeCorpusModuleIsRecordAstAnchor fingerprint ast.semantic_subtree_v1("sha256:58550afcc736f20d135d9f1269f3e055f7cc006b7ef726b1cad42ad5546f9fc1")
+  summary "fn EscapeCorpusModule.isRecord generated from typescript function_declaration at scripts/escape-corpus.ts#isRecord."
+}
+
+relation EscapeCorpusModuleLoadEscapeCorpusGeneratedFromEscapeCorpusModuleLoadEscapeCorpusAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleLoadEscapeCorpusAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleLoadEscapeCorpusAstAnchor as syntax }
+  expects EscapeCorpusModuleLoadEscapeCorpusAstAnchor fingerprint ast.semantic_subtree_v1("sha256:d83cf55596fcd1aab86f30662a2e7f33dd1831ad39ad27f345031b6a7a3aea40")
+  summary "fn EscapeCorpusModule.loadEscapeCorpus generated from typescript function_declaration at scripts/escape-corpus.ts#loadEscapeCorpus."
+}
+
+relation EscapeCorpusModuleMainGeneratedFromEscapeCorpusModuleMainAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleMainAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleMainAstAnchor as syntax }
+  expects EscapeCorpusModuleMainAstAnchor fingerprint ast.semantic_subtree_v1("sha256:82b08738231b461c4a051240d7c672d37877aa374bc7f83225cb3d8f1c3fb51f")
+  summary "fn EscapeCorpusModule.main generated from typescript function_declaration at scripts/escape-corpus.ts#main."
+}
+
+relation EscapeCorpusModuleOneOfGeneratedFromEscapeCorpusModuleOneOfAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleOneOfAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleOneOfAstAnchor as syntax }
+  expects EscapeCorpusModuleOneOfAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e28248b6b93a21eb8ab1406ba590536f52402fd5c443b84fe69ab719a51fcb8e")
+  summary "fn EscapeCorpusModule.oneOf generated from typescript function_declaration at scripts/escape-corpus.ts#oneOf."
+}
+
+relation EscapeCorpusModuleParseGateGeneratedFromEscapeCorpusModuleParseGateAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleParseGateAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleParseGateAstAnchor as syntax }
+  expects EscapeCorpusModuleParseGateAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a3ac672cbcc4da33fd23832512959b238f2e53a17ee67f696b069825d542f542")
+  summary "fn EscapeCorpusModule.parseGate generated from typescript function_declaration at scripts/escape-corpus.ts#parseGate."
+}
+
+relation EscapeCorpusModuleParseScenarioGeneratedFromEscapeCorpusModuleParseScenarioAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleParseScenarioAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleParseScenarioAstAnchor as syntax }
+  expects EscapeCorpusModuleParseScenarioAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b1fad0da0bb4d0a6b2aa736cb034c4c546bf443e146c93cca444ae02b7126291")
+  summary "fn EscapeCorpusModule.parseScenario generated from typescript function_declaration at scripts/escape-corpus.ts#parseScenario."
+}
+
+relation EscapeCorpusModuleRunEscapeCorpusGeneratedFromEscapeCorpusModuleRunEscapeCorpusAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleRunEscapeCorpusAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleRunEscapeCorpusAstAnchor as syntax }
+  expects EscapeCorpusModuleRunEscapeCorpusAstAnchor fingerprint ast.semantic_subtree_v1("sha256:8685448e9b30a7484d781bc938b0830a4d29ddb00c2e7e9b57ec9805124bc7d8")
+  summary "fn EscapeCorpusModule.runEscapeCorpus generated from typescript function_declaration at scripts/escape-corpus.ts#runEscapeCorpus."
+}
+
+relation EscapeCorpusModuleRunEscapeScenarioGeneratedFromEscapeCorpusModuleRunEscapeScenarioAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleRunEscapeScenarioAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleRunEscapeScenarioAstAnchor as syntax }
+  expects EscapeCorpusModuleRunEscapeScenarioAstAnchor fingerprint ast.semantic_subtree_v1("sha256:be89a00526d91f4967dec21fe5c45b19c8565e31af5a97f0d7dd69332567065a")
+  summary "fn EscapeCorpusModule.runEscapeScenario generated from typescript function_declaration at scripts/escape-corpus.ts#runEscapeScenario."
+}
+
+relation EscapeCorpusModuleStringListGeneratedFromEscapeCorpusModuleStringListAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleStringListAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleStringListAstAnchor as syntax }
+  expects EscapeCorpusModuleStringListAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b453f4230acfa837093b5eef2e06503a465872095d15367a170f394b65ed326c")
+  summary "fn EscapeCorpusModule.stringList generated from typescript function_declaration at scripts/escape-corpus.ts#stringList."
+}
+
+relation EscapeCorpusModuleSummarizeByClassGeneratedFromEscapeCorpusModuleSummarizeByClassAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleSummarizeByClassAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleSummarizeByClassAstAnchor as syntax }
+  expects EscapeCorpusModuleSummarizeByClassAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b0846ba79a9be46e147853b24be5cbcd7a425e9f789c7cc2b1d65cb622630125")
+  summary "fn EscapeCorpusModule.summarizeByClass generated from typescript function_declaration at scripts/escape-corpus.ts#summarizeByClass."
+}
+
+relation EscapeCorpusModuleSummarizeEscapeCorpusGeneratedFromEscapeCorpusModuleSummarizeEscapeCorpusAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleSummarizeEscapeCorpusAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleSummarizeEscapeCorpusAstAnchor as syntax }
+  expects EscapeCorpusModuleSummarizeEscapeCorpusAstAnchor fingerprint ast.semantic_subtree_v1("sha256:86c3f32b5fabe705eb4a203948411b9a6e2aef007bbbd4cf47c5573ea0c3ef1a")
+  summary "fn EscapeCorpusModule.summarizeEscapeCorpus generated from typescript function_declaration at scripts/escape-corpus.ts#summarizeEscapeCorpus."
+}
+
+relation EscapeCorpusModuleTextGeneratedFromEscapeCorpusModuleTextAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleTextAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleTextAstAnchor as syntax }
+  expects EscapeCorpusModuleTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:40df18133abe16f300609e6edd6aaf56b06fe20f0a681f7919c0528305f5b474")
+  summary "fn EscapeCorpusModule.text generated from typescript function_declaration at scripts/escape-corpus.ts#text."
+}
+
+relation EscapeCorpusModuleVerdictForGeneratedFromEscapeCorpusModuleVerdictForAstAnchor {
+  kind generated_from
+  connects EscapeCorpusModule -> EscapeCorpusModuleVerdictForAstAnchor
+  roles { EscapeCorpusModule as generated, EscapeCorpusModuleVerdictForAstAnchor as syntax }
+  expects EscapeCorpusModuleVerdictForAstAnchor fingerprint ast.semantic_subtree_v1("sha256:1dee438705b320ce7be966da78d3b09fa25465a89651af69e403c7a396d58888")
+  summary "fn EscapeCorpusModule.verdictFor generated from typescript function_declaration at scripts/escape-corpus.ts#verdictFor."
+}
+
+implementation EscapeCorpusModuleImpl {
+  paths {
+    "scripts/escape-corpus.ts"
+  }
+  conforms_to EscapeCorpusModule
+}

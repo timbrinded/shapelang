@@ -22,6 +22,8 @@ resource CliPackageManifest
 
 resource DocsContent
 
+resource EscapeScenarioFixture
+
 resource InstallScript
 
 resource NativeParserAsset
@@ -61,6 +63,7 @@ component CiPipeline {
   grants Read<CliPackageManifest>
   grants Read<CommandLineInterface>
   grants Read<DocsContent>
+  grants Read<EscapeScenarioFixture>
   grants Read<ExperimentalKernelDiagnosticSet>
   grants Read<ExperimentalKernelEnvelope>
   grants Read<GeneratedAstManifest>
@@ -395,6 +398,21 @@ component CiPipeline {
         evidence mjs(".github/scripts/run-claude-skill.mjs")
       Update<ClaudeReviewResult>
         evidence yaml(".github/actions/claude-skill-review/action.yml")
+    }
+  fn scoreEscapeCorpus
+    source ts("scripts/escape-corpus.ts#runEscapeCorpus")
+    description "Builds each fixtures/escapes scenario as a git repository, runs the documented gate from fixtures/escapes/gate.json through the CLI, and compares each verdict with the scenario's scenario.json."
+    effects complete {
+      Read<CliPackageManifest>
+        evidence json("package.json")
+      Read<CommandLineInterface>
+        evidence ts("scripts/escape-corpus.ts#runEscapeScenario")
+      Read<EscapeScenarioFixture>
+        evidence json("fixtures/escapes/gate.json")
+      Read<EscapeScenarioFixture>
+        evidence ts("scripts/escape-corpus.ts#loadEscapeCorpus")
+      Read<SemanticDiagnostics>
+        evidence ts("scripts/escape-corpus.ts#expectationMismatch")
     }
   fn smokeReleaseBinary
     source yaml(".github/workflows/release.yml#Smoke test release binary")
@@ -760,6 +778,7 @@ implementation CiScripts {
     "scripts/check-release-approval.ts"
     "scripts/check-release-metadata.ts"
     "scripts/check-skills.ts"
+    "scripts/escape-corpus.ts"
     "scripts/generate-ast-shapes.sh"
     "scripts/generate-ast-shapes.ts"
     "scripts/run-release-canaries.ts"

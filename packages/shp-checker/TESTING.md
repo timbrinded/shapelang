@@ -1,10 +1,11 @@
 # Behavioural testing conventions
 
-These conventions, the standard set by epic #53, govern three sets of tests:
+These conventions, the standard set by epic #53, govern four sets of tests:
 
 - the behavioural suite under `packages/shp-checker/src/behavioural/`;
 - `packages/shp-cli/src/cli-contract.test.ts`;
-- `docs-site/scripts/verify-shape-blocks.test.ts`.
+- `docs-site/scripts/verify-shape-blocks.test.ts`;
+- `scripts/escape-corpus.test.ts`, described [below](#escape-corpus).
 
 A test suite is only an oracle if it can fail for the right reason. A green suite
 of tautologies manufactures confidence the product has not earned, and it
@@ -12,7 +13,7 @@ crystallises whatever the implementation happens to do today as if it were the
 design.
 
 The helpers live in `packages/shp-checker/src/behavioural/harness.ts`. Only test
-files import it, and the package does not export it, so the two test files
+files import it, and the package does not export it, so the test files
 outside `packages/shp-checker` write their labels by hand.
 
 ## Conventions
@@ -96,3 +97,14 @@ check.
 
 `requireNoDiagnostic(result, kind)` asserts that a kind is absent, and
 `diagnosticKinds(result)` returns the sorted multiset of kinds for comparison.
+
+## Escape corpus
+
+`fixtures/escapes` scores whole changes rather than single rules: each scenario
+undoes a recorded decision in a sample repository and runs the documented gate
+from `fixtures/escapes/gate.json`. `scripts/escape-corpus.test.ts` labels a
+scenario the gate must catch, and a control it must pass, `[locked-intended]`,
+and each known gap `[characterization]` with its reason and follow-up. A change
+that alters a verdict fails that test until the scenario's `scenario.json`
+records the new verdict. Add a must-pass control next to any new catch, so the
+corpus also sees false positives.
