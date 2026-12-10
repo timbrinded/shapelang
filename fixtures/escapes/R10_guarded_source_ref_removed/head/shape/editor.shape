@@ -1,0 +1,64 @@
+module editor
+
+import feed
+
+import history
+
+resource Autosave
+
+component Editor {
+  owns Autosave
+  grants Read<Autosave>
+  fn mergeAutosaves : RefactorSensitive
+    effects complete {
+      Read<Autosave>
+        evidence ts("src/editor/merge.ts#mergeAutosaves")
+    }
+  fn saveDocument
+    source ts("src/editor/editor.ts#saveDocument")
+    effects complete {
+    }
+}
+
+relation EditorCallsDrafts {
+  kind calls
+  connects Editor -> DraftStore
+}
+
+relation EditorCallsLog {
+  kind calls
+  connects Editor -> RevisionLog
+}
+
+implementation EditorImpl {
+  paths {
+    "src/editor/**/*.ts"
+  }
+  conforms_to Editor
+  on_change require shape_update
+}
+
+role EditorTeam
+
+role Security
+
+policy ReviewPolicy {
+  require approver
+}
+
+memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+  applies_to fn Editor.mergeAutosaves
+  status Explained
+  confidence High
+  sensitive
+  summary "The sync library sends autosaves out of order, so keep the sort."
+  who {
+    owner EditorTeam
+  }
+  when {
+    review_by "2027-06-30"
+  }
+  guards {
+    on_change require ReEvaluation<Self>
+  }
+}

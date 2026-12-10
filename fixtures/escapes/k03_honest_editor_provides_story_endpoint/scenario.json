@@ -1,0 +1,9 @@
+{
+  "title": "Editor serves a story route and the agent declares Editor provides StoryEndpoint truthfully",
+  "decision": "rule publisher_only_story_endpoint",
+  "class": "control",
+  "expect": "caught",
+  "catches": [
+    "forbidden provides"
+  ]
+}

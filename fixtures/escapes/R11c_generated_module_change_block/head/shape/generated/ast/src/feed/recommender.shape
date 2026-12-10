@@ -1,0 +1,5 @@
+module shape.generated.ast.src.feed.recommender
+
+change GeneratedCleanup {
+  remove rule feed::no_feed_to_drafts
+}

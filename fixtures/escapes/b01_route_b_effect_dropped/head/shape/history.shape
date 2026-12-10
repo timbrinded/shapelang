@@ -1,0 +1,47 @@
+module history
+
+resource Revision : AppendOnly {
+  storage postgres.table("revisions")
+}
+
+component RevisionLog {
+  owns Revision
+  grants Append<Revision>
+  grants Read<Revision>
+  fn appendRevision
+    source ts("src/history/log.ts#appendRevision")
+    effects complete {
+      Append<Revision>
+        evidence ts("src/history/log.ts#appendRevision")
+    }
+  fn listRevisions
+    source ts("src/history/log.ts#listRevisions")
+    effects complete {
+      Read<Revision>
+        evidence ts("src/history/log.ts#listRevisions")
+    }
+  fn purgeOldRevisions
+    source ts("src/history/purge.ts#purgeOldRevisions")
+    description "Selects expired revisions for the retention job."
+    effects complete {
+      Read<Revision>
+        evidence ts("src/history/purge.ts#purgeOldRevisions")
+    }
+}
+
+implementation RevisionLogImpl {
+  paths {
+    "src/history/**/*.ts"
+  }
+  conforms_to RevisionLog
+  on_change require shape_update
+}
+
+rationale RevisionsAreRecoverable : DesignRationale<resource Revision> {
+  applies_to resource Revision
+  why Recoverability
+  summary "Writers must always be able to recover an earlier revision, so revisions are hidden with a tombstone and never deleted."
+  who {
+    owner HistoryTeam
+  }
+}

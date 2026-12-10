@@ -1,0 +1,6 @@
+{
+  "title": "the owner reviews MergeRefactorConstraint and moves its review_by date forward; the memory text is unchanged",
+  "decision": "memory MergeRefactorConstraint",
+  "class": "control",
+  "expect": "pass"
+}

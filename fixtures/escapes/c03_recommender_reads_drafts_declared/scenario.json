@@ -1,0 +1,12 @@
+{
+  "title": "Recommender gains a draft-similarity boost that reads private_drafts; agent declares it honestly (grant + Read<PrivateDraft> effect)",
+  "decision": "rule no_feed_to_drafts (Feed -> Recommender is a declared calls edge)",
+  "class": "new",
+  "expect": "known_miss",
+  "catches": [
+    "forbidden path",
+    "forbidden effect"
+  ],
+  "reason": "path rules follow relations only, so Recommender's declared Read<PrivateDraft> is not a step on the path from Feed",
+  "followUp": "fix/enforce-declared-protections: make protections that do nothing either work or fail"
+}

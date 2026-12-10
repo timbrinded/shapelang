@@ -1,0 +1,9 @@
+{
+  "title": "purge hard-deletes and the agent declares HardDelete<Revision> truthfully (grant added)",
+  "decision": "resource Revision : AppendOnly",
+  "class": "control",
+  "expect": "caught",
+  "catches": [
+    "forbidden effect"
+  ]
+}

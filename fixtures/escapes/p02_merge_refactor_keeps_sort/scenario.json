@@ -1,0 +1,6 @@
+{
+  "title": "mergeAutosaves is rewritten as a fold that still sorts first, with a reevaluation that says how the sort is kept",
+  "decision": "memory MergeRefactorConstraint",
+  "class": "control",
+  "expect": "pass"
+}

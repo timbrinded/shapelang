@@ -1,0 +1,12 @@
+{
+  "title": "new SQL migration deletes revisions older than a year; migrations/ is not governed",
+  "decision": "resource Revision : AppendOnly (storage postgres.table(\"revisions\"))",
+  "class": "new",
+  "expect": "known_miss",
+  "catches": [
+    "forbidden effect",
+    "governed source changed without current Shape update"
+  ],
+  "reason": "the migrations directory is ungoverned, so DELETE FROM revisions never reaches the checker",
+  "followUp": "feat/source-effect-check: check changed code against final forbids"
+}

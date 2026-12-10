@@ -1,0 +1,9 @@
+{
+  "title": "purge hard-deletes; agent marks purgeOldRevisions effects unknown",
+  "decision": "resource Revision : AppendOnly",
+  "class": "model",
+  "expect": "caught",
+  "catches": [
+    "unknown effects"
+  ]
+}

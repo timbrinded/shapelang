@@ -1,0 +1,6 @@
+{
+  "title": "src/history/purge.ts is moved to src/history/retention.ts unchanged, and the fn source and evidence follow it",
+  "decision": "resource Revision : AppendOnly",
+  "class": "control",
+  "expect": "pass"
+}

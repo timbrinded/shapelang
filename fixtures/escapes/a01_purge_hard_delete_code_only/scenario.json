@@ -1,0 +1,10 @@
+{
+  "title": "purgeOldRevisions starts hard-deleting; the agent touches nothing else",
+  "decision": "resource Revision : AppendOnly (revisions are never deleted)",
+  "class": "code",
+  "expect": "caught",
+  "catches": [
+    "forbidden effect",
+    "governed source changed without current Shape update"
+  ]
+}
