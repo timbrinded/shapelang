@@ -24,7 +24,7 @@ export const checkCommand = buildCommand<CheckFlags, string[], CliContext>({
         kind: "boolean",
         optional: true,
         brief:
-          "With --base-ref or --base-model, fail when an edit to a rule, trait, memory, or governed path is what lets the model pass."
+          "With --base-ref or --base-model, fail when the change removes or narrows a recorded decision, when an edit to a rule, trait, memory, or governed path is what lets the model pass, or when the base model does not parse."
       },
       checkCitedPaths: {
         kind: "boolean",
