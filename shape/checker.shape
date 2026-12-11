@@ -195,7 +195,7 @@ component ShapeChecker {
     }
   fn listDecisionsForPaths
     source ts("packages/shp-checker/src/checker/path-decisions.ts#listDecisionsForPathsShapeModules")
-    description "Answers which recorded decisions apply to a repository file: for each distinct path, in codepoint order, the authored functions whose source or effect evidence cites it, the implementations and bindings whose globs match it, and the memories, rationales, rules, and final forbids on those functions and implementations, their components, the resources the components own or the functions' effects name, the relations with one of those at an end, and those rules, plus memories and rationales that list the path in enforced_by; a path only an implementation governs also lists the memories and rationales on its component's functions. A forbid path clause is listed for the components it names and every component reachable from its source; forbid provides and forbid hypercycle rules, which bind every component, are listed once for the query. Rule clauses are printed as explain prints them and decisions with the Decision line diagnostics print. Whether an edit to the path requires a reevaluation is what checkGuardedSources reports for that path alone, or a guard a change entry already fires, so the answer matches shp check --changed-files without a base. Positional paths lose an anchor suffix, changed-file lines are kept whole, and dot segments are resolved. Generated AST declarations are left out, and a path that no function, implementation, binding or enforced_by test names is reported as model silence, never as clearance."
+    description "Answers which recorded decisions apply to a repository file: for each distinct path, in codepoint order, the authored functions whose source or effect evidence cites it, the implementations and bindings whose globs match it, and the memories, rationales, rules, and final forbids on those functions and implementations, their components, the resources the components own or the functions' effects name, the relations with one of those at an end, and those rules, plus memories and rationales that list the path in enforced_by; a path only an implementation governs also lists the memories and rationales on its component's functions. A forbid path clause is listed for the components it names and every component reachable from its source, read from the cached path traversal graph the forbid path check searches; a rule bound only through that reachability is printed as one line naming its memories and rationales unless the caller asks for it in full, while the counts and the reevaluation line still cover it; forbid provides and forbid hypercycle rules, which bind every component, are listed once for the query. Rule clauses are printed as explain prints them and decisions with the Decision line diagnostics print. Whether an edit to the path requires a reevaluation is what checkGuardedSources reports for that path alone, or a guard a change entry already fires, so the answer matches shp check --changed-files without a base. Positional paths lose an anchor suffix, changed-file lines are kept whole, and dot segments are resolved. Generated AST declarations are left out, and a path that no function, implementation, binding or enforced_by test names is reported as model silence, never as clearance."
     effects complete {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/path-decisions.ts#decisionsForPaths")
@@ -203,6 +203,8 @@ component ShapeChecker {
         evidence ts("packages/shp-checker/src/checker/path-decisions.ts#rulesInPlay")
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/query.ts#ruleMemberLines")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/rules/relations.ts#reachableFrom")
       Read<ParsedModule>
         evidence ts("packages/shp-checker/src/checker/path-decisions.ts#listDecisionsForPathsShapeModules")
       Read<PreludeMetadata>
@@ -1646,6 +1648,17 @@ reevaluation ForbiddenPathTraversalRechecked {
   evidence test("packages/shp-checker/src/checker.test.ts")
 }
 
+reevaluation ForbiddenPathWitnessUnchangedByReachableSets {
+  satisfies memory ForbiddenPathWitness
+  outcome Confirmed
+  summary "findShortestPath, its witness, and the cached path traversal graph are unchanged. The only change to relations.ts adds reachableFrom, which walks that same cached graph from one source and returns every vertex it reaches, so shp decisions answers which components a path rule's source reaches exactly as findShortestPath would, without a search per target."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-11"
+  evidence test("packages/shp-checker/src/behavioural/forbidden-path.test.ts")
+  evidence test("packages/shp-checker/src/behavioural/path-decisions.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules/relations.ts#reachableFrom")
+}
+
 reevaluation FreshnessUnchangedByGuardTriggers {
   satisfies memory FreshnessDeterminism
   outcome Confirmed
@@ -1764,6 +1777,16 @@ reevaluation HypercycleTraversalRechecked {
   reviewer ShapeMaintainers
   decided_on "2026-05-20"
   evidence test("packages/shp-checker/src/checker.test.ts")
+}
+
+reevaluation HypercycleWitnessUnchangedByReachableSets {
+  satisfies memory HypercycleWitness
+  outcome Confirmed
+  summary "findHypercycle and its witness selection are unchanged. The only change to relations.ts adds reachableFrom, which shp decisions uses to read every vertex a path rule's source reaches from the cached path traversal graph; it builds no graph and reports no diagnostic."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-11"
+  evidence test("packages/shp-checker/src/behavioural/hypercycle-witness.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules/relations.ts#reachableFrom")
 }
 
 reevaluation InspectionDecisionArraysChecked {

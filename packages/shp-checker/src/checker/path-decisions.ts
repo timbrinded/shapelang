@@ -7,7 +7,9 @@
 // relations that connect them. A path only an implementation governs also
 // lists the decisions on its component's functions, since the file may hold
 // the behaviour they protect. Rules that bind every component, `forbid
-// provides` and `forbid hypercycle`, are listed once for the whole query.
+// provides` and `forbid hypercycle`, are listed once for the whole query. A
+// `forbid path` rule that binds the path only because its source reaches a
+// component in play is printed as one line unless the caller expands it.
 // Only authored declarations count: generated AST modules mirror every source
 // file and record no decision.
 //
@@ -33,23 +35,26 @@ import {
   formatDecisionLine,
   formatTarget,
   formatTerm,
-  functionKey,
-  splitFunctionTarget
+  functionKey
 } from "./display.ts";
-import { deriveFinalForbidsForResource, requiresReevaluation } from "./derivations.ts";
+import {
+  deriveFinalForbidsForResource,
+  findFunction,
+  requiresReevaluation
+} from "./derivations.ts";
 import { decisionText } from "./decisions.ts";
 import { globMatches, normalizeRepoPath } from "./globs.ts";
 import { lowerShapeModules, normalizeModuleInputs } from "./lowerer.ts";
-import { ruleMemberLines } from "./query.ts";
+import { ruleLines, ruleMemberLines } from "./query.ts";
 import { allContexts } from "./rules/context.ts";
 import {
-  checkGuardedChanges,
   checkGuardedSources,
   classifyProtectedProperty,
-  contextKey
+  contextKey,
+  guardsFiredByChangeEntries
 } from "./rules/guards.ts";
 import { isGeneratedAstName } from "./rules/paths.ts";
-import { findShortestPath } from "./rules/relations.ts";
+import { reachableFrom } from "./rules/relations.ts";
 import { compareKindName } from "./sort.ts";
 import { moduleOriginForShapeFile } from "./symbols.ts";
 
@@ -73,7 +78,16 @@ export type PathDecisionContext = {
 
 export type PathFinalForbid = { resource: string; term: string; declaredBy: string };
 
-export type PathRule = { name: string; members: string[] };
+export type PathRule = {
+  name: string;
+  members: string[];
+  /**
+   * Every clause listed binds the path only because the rule's `forbid path`
+   * source reaches a component in play; no clause names a component or
+   * resource of the path.
+   */
+  reachedOnly: boolean;
+};
 
 export type PathDecisions = {
   /** The repository-relative path, without an `#anchor` or `:line` suffix. */
@@ -112,6 +126,8 @@ export type DecisionsForPathsOptions = {
    * them, so unlike the positional paths an `#` or `:N` in them is kept.
    */
   changedFiles?: readonly string[];
+  /** Print the rules bound only by reachability in full rather than one line each. */
+  expandReachableRules?: boolean;
 };
 
 /** The decisions report for each path, as `shp decisions` prints it. */
@@ -133,7 +149,8 @@ export function listDecisionsForPathsShapeModules(
         : moduleOriginForShapeFile(input.filePath, repoRoot))
   }));
   return formatDecisionsReport(
-    decisionsReport(lowerShapeModules(inputs), paths, repoRoot, options.changedFiles)
+    decisionsReport(lowerShapeModules(inputs), paths, repoRoot, options.changedFiles),
+    { expandReachableRules: options.expandReachableRules ?? false }
   );
 }
 
@@ -180,7 +197,7 @@ export function decisionsForPaths(
   ].sort(compareCodepointStrings);
   const shared: SharedLookups = {
     firedOnChangeEntry: guardsFiredByChangeEntries(model),
-    reaches: reachabilityCache(model)
+    reaches: reachability(model)
   };
   return normalized.map((path) => decisionsForPath(model, path, repoRoot, shared));
 }
@@ -197,28 +214,20 @@ type SharedLookups = {
   reaches: (from: string, to: string, kinds: readonly string[]) => boolean;
 };
 
-function guardsFiredByChangeEntries(model: Model): Set<string> {
-  return new Set(
-    checkGuardedChanges(model).flatMap((diagnostic) =>
-      diagnostic.kind === "guarded_shape_changed"
-        ? [contextKey(diagnostic.guardKind, diagnostic.guard)]
-        : []
-    )
-  );
-}
-
-/** Reachability as `forbid path` evaluates it, memoized across the paths of one query. */
-function reachabilityCache(model: Model): SharedLookups["reaches"] {
-  const cache = new Map<string, boolean>();
+/**
+ * Reachability as `forbid path` evaluates it, over the graph the path rules
+ * search, with each source's reachable set kept across the paths of one query.
+ */
+function reachability(model: Model): SharedLookups["reaches"] {
+  const reachable = new Map<string, ReadonlySet<string>>();
   return (from, to, kinds) => {
-    const key = JSON.stringify([from, to, kinds]);
-    const cached = cache.get(key);
-    if (cached !== undefined) {
-      return cached;
+    if (from === to) {
+      return false;
     }
-    const reachable = from !== to && findShortestPath(model, from, to, [...kinds]) !== undefined;
-    cache.set(key, reachable);
-    return reachable;
+    const key = JSON.stringify([from, kinds]);
+    const reached = reachable.get(key) ?? reachableFrom(model, from, [...kinds]);
+    reachable.set(key, reached);
+    return reached.has(to);
   };
 }
 
@@ -299,11 +308,7 @@ function decisionsForPath(
       declaredBy
     })),
     bindings: [...model.bindings.values()]
-      .filter(
-        (binding) =>
-          !isGeneratedAstName(binding.name, model) &&
-          binding.whenChanged.some(({ glob }) => globMatches(glob, path))
-      )
+      .filter((binding) => binding.whenChanged.some(({ glob }) => globMatches(glob, path)))
       .map((binding) => ({
         name: binding.name,
         requireChanged: binding.requireChanged.map(({ glob }) => glob),
@@ -320,14 +325,11 @@ function decisionsOnEveryComponent(
   repoRoot: string
 ): EveryComponentDecisions {
   const rules = model.rules
-    .filter(
-      (rule) =>
-        !isGeneratedAstName(rule.name, model) &&
-        (rule.forbidProvides.length > 0 || rule.forbidHypercycles.length > 0)
-    )
+    .filter((rule) => rule.forbidProvides.length > 0 || rule.forbidHypercycles.length > 0)
     .map((rule) => ({
       name: rule.name,
-      members: ruleMemberLines({ ...rule, whenHas: [], forbidEffects: [], forbidPaths: [] })
+      members: ruleMemberLines({ ...rule, whenHas: [], forbidEffects: [], forbidPaths: [] }),
+      reachedOnly: false
     }))
     .sort(compareNames);
   return {
@@ -424,9 +426,10 @@ function finalForbidsOn(
  * resource in play, with only those clauses, and rules that declare a final
  * forbid on a resource in play, whole. A `forbid path` clause binds the
  * components and resources it names and every component reachable from its
- * source, since one more relation from any of them could complete the path.
- * `forbid provides` and `forbid hypercycle` bind every component and are
- * listed once for the whole query.
+ * source, since one more relation from any of them could complete the path; a
+ * rule bound only that way is marked `reachedOnly`. `forbid provides` and
+ * `forbid hypercycle` bind every component and are listed once for the whole
+ * query.
  */
 function rulesInPlay(
   model: Model,
@@ -435,29 +438,36 @@ function rulesInPlay(
   forbiddingRules: ReadonlySet<string>,
   reaches: SharedLookups["reaches"]
 ): PathRule[] {
+  const names = (forbid: RuleInfo["forbidPaths"][number]): boolean =>
+    vertices.has(forbid.source) || vertices.has(forbid.target);
   const binds = (forbid: RuleInfo["forbidPaths"][number]): boolean =>
-    vertices.has(forbid.source) ||
-    vertices.has(forbid.target) ||
+    names(forbid) ||
     [...components].some((component) => reaches(forbid.source, component, forbid.kinds));
   return model.rules
     .flatMap((rule): PathRule[] => {
-      if (isGeneratedAstName(rule.name, model)) {
-        return [];
-      }
       if (forbiddingRules.has(rule.name)) {
-        return [{ name: rule.name, members: ruleMemberLines(rule) }];
+        return [{ name: rule.name, members: ruleMemberLines(rule), reachedOnly: false }];
       }
+      const forbidEffects = rule.forbidEffects.filter((forbid) =>
+        forbidEffectNames(forbid).some((name) => vertices.has(name))
+      );
       const members = ruleMemberLines({
         ...rule,
         whenHas: [],
-        forbidEffects: rule.forbidEffects.filter((forbid) =>
-          forbidEffectNames(forbid).some((name) => vertices.has(name))
-        ),
+        forbidEffects,
         forbidProvides: [],
         forbidHypercycles: [],
         forbidPaths: rule.forbidPaths.filter(binds)
       });
-      return members.length === 0 ? [] : [{ name: rule.name, members }];
+      return members.length === 0
+        ? []
+        : [
+            {
+              name: rule.name,
+              members,
+              reachedOnly: forbidEffects.length === 0 && !rule.forbidPaths.some(names)
+            }
+          ];
     })
     .sort(compareNames);
 }
@@ -500,10 +510,7 @@ function contextsInPlay(
         anchors.targets.has(target) ||
         info.enforcedBy.some((ref) => anchors.cites(ref.path)) ||
         (anchors.listFired && fired.has(key));
-      if (
-        isGeneratedAstName(info.name, model) ||
-        (!direct && !anchors.implementedFunctions.has(target))
-      ) {
+      if (!direct && !anchors.implementedFunctions.has(target)) {
         return [];
       }
       const trigger = fired.get(key) ?? (firedOnChangeEntry.has(key) ? "change_entry" : undefined);
@@ -547,9 +554,7 @@ function noReevaluationReason(
     const tests = info.enforcedBy.length === 0 ? "" : " and on edits to its enforcing tests";
     return `its guard fires on change entries for ${formatTarget(target)}${tests}`;
   }
-  const [component, name] = splitFunctionTarget(target.name);
-  const source =
-    component && name ? model.components.get(component)?.functions.get(name)?.source : undefined;
+  const source = findFunction(model, target.name)?.source;
   if (source === undefined) {
     return `${formatTarget(target)} names no source, so no code edit fires its guard`;
   }
@@ -575,13 +580,22 @@ function compareNames(left: { name: string }, right: { name: string }): number {
   return compareCodepointStrings(left.name, right.name);
 }
 
+export type DecisionsFormatOptions = {
+  /** Print the rules bound only by reachability in full rather than one line each. */
+  expandReachableRules: boolean;
+};
+
 /**
  * The text `shp decisions` prints: one block per path, the rules on every
- * component, then the counts and what to do.
+ * component, then the counts and what to do. The counts and the reevaluation
+ * line cover every rule in play, collapsed or not.
  */
-export function formatDecisionsReport(report: DecisionsReport): string {
+export function formatDecisionsReport(
+  report: DecisionsReport,
+  options: DecisionsFormatOptions = { expandReachableRules: false }
+): string {
   const blocks = [
-    ...report.paths.map(formatPathDecisions),
+    ...report.paths.map((path) => formatPathDecisions(path, options)),
     ...(report.everyComponent === undefined ? [] : [formatEveryComponent(report.everyComponent)])
   ];
   const lines = blocks.flatMap((block) => [...block, ""]);
@@ -622,8 +636,11 @@ export function formatDecisionsReport(report: DecisionsReport): string {
 }
 
 /** The text for the paths alone, without the rules on every component. */
-export function formatDecisionsForPaths(reports: readonly PathDecisions[]): string {
-  return formatDecisionsReport({ paths: [...reports] });
+export function formatDecisionsForPaths(
+  reports: readonly PathDecisions[],
+  options?: DecisionsFormatOptions
+): string {
+  return formatDecisionsReport({ paths: [...reports] }, options);
 }
 
 /** Whether some declaration in the model names the path. */
@@ -659,12 +676,24 @@ function distinctDisplayNames(entries: readonly { kind: string; name: string }[]
     .sort(compareCodepointStrings);
 }
 
-function formatPathDecisions(report: PathDecisions): string[] {
+function formatPathDecisions(report: PathDecisions, options: DecisionsFormatOptions): string[] {
   if (!anchored(report)) {
     return [
       `${report.path}: no function, implementation, binding or enforced_by test in the model names this path (model silence is not evidence either way)`
     ];
   }
+  const collapsed = options.expandReachableRules
+    ? []
+    : report.rules.filter((rule) => rule.reachedOnly);
+  const collapsedTargets = new Set(collapsed.map((rule) => rule.name));
+  // A context on a collapsed rule is named on the rule's line, unless an edit
+  // to this path requires its reevaluation.
+  const listed = report.contexts.filter(
+    (context) =>
+      context.reevaluation.required ||
+      context.target.kind !== "rule" ||
+      !collapsedTargets.has(context.target.name)
+  );
   const lines = [report.path];
   const section = sectionWriter(lines);
   section(
@@ -691,18 +720,27 @@ function formatPathDecisions(report: PathDecisions): string[] {
   section(
     "memories and rationales",
     contextLines(
-      report.contexts.filter((context) => !context.onImplementedFunction),
+      listed.filter((context) => !context.onImplementedFunction),
       report.path
     )
   );
   section(
     "memories and rationales on functions of the implemented components",
     contextLines(
-      report.contexts.filter((context) => context.onImplementedFunction),
+      listed.filter((context) => context.onImplementedFunction),
       report.path
     )
   );
-  section("rules", ruleLines(report.rules));
+  section("rules", ruleLines(report.rules.filter((rule) => !collapsedTargets.has(rule.name))));
+  section(
+    "rules whose forbidden path could pass through a component here (--expand-reachable-rules lists their clauses)",
+    collapsed.map((rule) => {
+      const contexts = report.contexts
+        .filter((context) => context.target.kind === "rule" && context.target.name === rule.name)
+        .map((context) => `${context.decision.kind} ${displaySymbol(context.decision.name)}`);
+      return `rule ${displaySymbol(rule.name)}: ${contexts.length === 0 ? "no memory or rationale" : contexts.join(", ")}`;
+    })
+  );
   section(
     "final forbids",
     report.finalForbids.map(
@@ -746,13 +784,6 @@ function sectionWriter(lines: string[]): (title: string, items: string[]) => voi
       lines.push(`  ${title}:`, ...items.map((item) => `    ${item}`));
     }
   };
-}
-
-function ruleLines(rules: readonly PathRule[]): string[] {
-  return rules.flatMap((rule) => [
-    `rule ${displaySymbol(rule.name)}`,
-    ...rule.members.map((member) => `  ${member}`)
-  ]);
 }
 
 /**

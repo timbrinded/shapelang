@@ -7,7 +7,7 @@ import {
 } from "@shape/shp-checker";
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -534,6 +534,58 @@ describe("shp decisions", () => {
       expect(other.exitCode).toBe(0);
       expect(other.stdout).not.toBe(fromList.stdout);
       expect(other.stdout).toContain("Revision: HardDelete<Revision> (trait AppendOnly)");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  test(`[locked-intended] decisions --expand-reachable-rules prints in full a rule that binds the path only through reachability — anchor: ${DECISIONS}`, async () => {
+    const directory = await mkdtemp(join(tmpdir(), "shp-decisions-reachable-"));
+    try {
+      await mkdir(join(directory, "shape"));
+      await writeFile(
+        join(directory, "shape/feed.shape"),
+        `module feed
+
+resource PrivateDraft
+
+component Feed {
+}
+
+component Ranker {
+}
+
+relation FeedCallsRanker {
+  kind calls
+  connects Feed -> Ranker
+}
+
+implementation RankerImpl {
+  paths {
+    "src/ranking/**/*.ts"
+  }
+  conforms_to Ranker
+  on_change require shape_update
+}
+
+rule no_feed_to_drafts {
+  forbid path Feed -> PrivateDraft over calls or provides
+}
+`
+      );
+      const clause = "      forbid path Feed -> PrivateDraft over calls or provides";
+      const collapsed = await runCli(["decisions", "src/ranking/score.ts"], cliPath, directory);
+      expect(collapsed.exitCode).toBe(0);
+      expect(collapsed.stdout).toContain("    rule no_feed_to_drafts: no memory or rationale\n");
+      expect(collapsed.stdout).not.toContain(clause);
+
+      const expanded = await runCli(
+        ["decisions", "--expand-reachable-rules", "src/ranking/score.ts"],
+        cliPath,
+        directory
+      );
+      expect(expanded.exitCode).toBe(0);
+      expect(expanded.stdout).toContain(`    rule no_feed_to_drafts\n${clause}\n`);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }

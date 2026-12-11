@@ -335,7 +335,8 @@ describe("decisions that apply to a path", () => {
       expect(report.rules).toEqual([
         {
           name: "feed::no_feed_to_drafts",
-          members: ["forbid path Feed -> PrivateDraft over calls or provides"]
+          members: ["forbid path Feed -> PrivateDraft over calls or provides"],
+          reachedOnly: false
         }
       ]);
       expect(contextNamed(report, "DraftsStayPrivate").decision).toMatchObject({
@@ -352,7 +353,8 @@ describe("decisions that apply to a path", () => {
           members: [
             "forbid path Feed -> PrivateDraft over calls or provides",
             "forbid path Recommender -> PrivateDraft over calls or provides"
-          ]
+          ],
+          reachedOnly: false
         }
       ]);
       expect(reportFor("src/editor/editor.ts").rules).toEqual([]);
@@ -614,7 +616,8 @@ relation FeedCallsRanker {
       expect(reached.rules).toEqual([
         {
           name: "feed::no_feed_to_drafts",
-          members: ["forbid path Feed -> PrivateDraft over calls or provides"]
+          members: ["forbid path Feed -> PrivateDraft over calls or provides"],
+          reachedOnly: true
         }
       ]);
       expect(contextNamed(reached, "DraftsStayPrivate").target).toEqual({
@@ -626,6 +629,65 @@ relation FeedCallsRanker {
       expect(
         reportFor("src/ranking/score.ts", withModule("shape/ranking.shape", ranking(""))).rules
       ).toEqual([]);
+    }
+  );
+
+  test(
+    lockedIntended(
+      "a rule bound only because its source reaches a component in play prints as one line naming its rationale, and in full when expanded",
+      DECISIONS
+    ),
+    () => {
+      const inputs = withModule(
+        "shape/ranking.shape",
+        `module ranking
+
+import feed
+
+component Ranker {
+}
+
+relation FeedCallsRanker {
+  kind calls
+  connects Feed -> Ranker
+}
+
+implementation RankerImpl {
+  paths {
+    "src/ranking/**/*.ts"
+  }
+  conforms_to Ranker
+  on_change require shape_update
+}
+`
+      );
+      const reports = decisionsForPaths(lowerShapeModules(inputs), ["src/ranking/score.ts"], REPO);
+      const collapsed = formatDecisionsForPaths(reports);
+      expect(collapsed).toContain(
+        "  rules whose forbidden path could pass through a component here (--expand-reachable-rules lists their clauses):\n    rule no_feed_to_drafts: rationale DraftsStayPrivate\n"
+      );
+      expect(collapsed).not.toContain("forbid path Feed -> PrivateDraft");
+      expect(collapsed).not.toContain("Decision (rationale DraftsStayPrivate");
+      // The counts still cover the collapsed rule and its rationale.
+      expect(collapsed).toContain(
+        "Decisions in play: 1 memory or rationale, 1 rule, 0 final forbids."
+      );
+
+      const expanded = formatDecisionsForPaths(reports, { expandReachableRules: true });
+      expect(expanded).toContain(
+        "  rules:\n    rule no_feed_to_drafts\n      forbid path Feed -> PrivateDraft over calls or provides\n"
+      );
+      expect(expanded).toContain("Decision (rationale DraftsStayPrivate");
+      expect(expanded).not.toContain("rules whose forbidden path could pass");
+
+      // Control: a path that names the rule's own component keeps it in full.
+      const named = formatDecisionsForPaths(
+        decisionsForPaths(lowerShapeModules(inputs), ["src/feed/new-ranking.ts"], REPO)
+      );
+      expect(named).toContain(
+        "  rules:\n    rule no_feed_to_drafts\n      forbid path Feed -> PrivateDraft over calls or provides\n"
+      );
+      expect(named).not.toContain("rules whose forbidden path could pass");
     }
   );
 
@@ -665,10 +727,15 @@ rationale OneStoryEndpoint : DesignRationale<rule publisher_only_story_endpoint>
       const model = lowerShapeModules(inputs);
       const report = decisionsReport(model, ["src/editor/editor.ts"], REPO);
       expect(report.everyComponent?.rules).toEqual([
-        { name: "publishing::no_call_cycles", members: ["forbid hypercycle over calls"] },
+        {
+          name: "publishing::no_call_cycles",
+          members: ["forbid hypercycle over calls"],
+          reachedOnly: false
+        },
         {
           name: "publishing::publisher_only_story_endpoint",
-          members: ["forbid provides StoryEndpoint except Publisher"]
+          members: ["forbid provides StoryEndpoint except Publisher"],
+          reachedOnly: false
         }
       ]);
       expect(report.everyComponent?.contexts.map((context) => context.decision.name)).toEqual([

@@ -1,12 +1,12 @@
-import { stat } from "node:fs/promises";
 import { listDecisionsForPathsShapeModules } from "@shape/shp-checker";
 import type { CliContext } from "../../context";
 import { CliDiagnosticError, EXIT_FAILURE } from "../../errors";
 import { stdout } from "../../io";
-import { defaultShapeFiles, parseModules, readChangedFiles } from "../../shape-files";
+import { defaultShapeFiles, isDirectory, parseModules, readChangedFiles } from "../../shape-files";
 
 export type DecisionsFlags = {
   readonly changedFiles?: string;
+  readonly expandReachableRules?: boolean;
 };
 
 export default async function decisions(
@@ -37,13 +37,11 @@ export default async function decisions(
     );
   }
   const modules = await parseModules(shapeFiles);
-  stdout(this, listDecisionsForPathsShapeModules(modules, paths, { changedFiles }));
-}
-
-async function isDirectory(path: string): Promise<boolean> {
-  try {
-    return (await stat(path)).isDirectory();
-  } catch {
-    return false;
-  }
+  stdout(
+    this,
+    listDecisionsForPathsShapeModules(modules, paths, {
+      changedFiles,
+      expandReachableRules: flags.expandReachableRules ?? false
+    })
+  );
 }
