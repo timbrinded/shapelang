@@ -36,7 +36,7 @@ export const checkCommand = buildCommand<CheckFlags, string[], CliContext>({
         kind: "boolean",
         optional: true,
         brief:
-          "Fail when a source or evidence path the model cites is not a file in the git repository."
+          "Fail when a source, evidence, observed, or enforced_by path the model cites is not a file in the git repository, or an implementation paths glob or binding when_changed or require_changed glob matches no file."
       },
       asOf: {
         kind: "parsed",
