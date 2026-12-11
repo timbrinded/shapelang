@@ -80,6 +80,7 @@ Close every candidate, explicitly defer it, or state why evidence could not be o
 Use tools by need:
 
 - Always: inspect the relevant authored model and run the applicable final deterministic check.
+- First, when a task edits or reviews files and `<SHAPE_CMD> --help` lists `decisions`: run `decisions` on those files (or `decisions --changed-files changed.txt`) to see what they must preserve. It prints each memory, rationale, rule, and final forbid in play with its text and owner, and whether `check --changed-files` will require a reevaluation. A file it reports as unanchored is model silence, not clearance.
 - Triggered: use `memory` and `obligations` for guarded design context; `graph show` for relevant relations; `analyze` for uncertain effects or targets.
 - Escalation only: use `graph all` when focused incidence cannot resolve a global route or rule; use `graph stats` when model size or relation-heavy work matters.
 

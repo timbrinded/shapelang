@@ -15,17 +15,21 @@ fields. Do not print a prose explanation.
    `changed-base.txt`, the base that `changed.txt` was diffed against. Without
    it, a memory the change adds reads as an existing guard:
    - `bun shp check --changed-files changed.txt --base-ref <base> --check-source-effects`
+   - `bun shp decisions --changed-files changed.txt`
    - `bun shp obligations`
    - `bun shp memory`
    - `bun shp explain <symbol>` when a symbol needs local context
    - `bun shp analyze` only as advisory evidence, never as the finding itself
 6. Decide whether changed behavior is faithfully represented by current
    `shape/**/*.shape` changes or by a narrow current attestation.
-7. Check the recorded decisions. For each rule, memory, or rationale that
-   applies to a changed symbol, read its summary with `bun shp explain <symbol>`
-   and, when the change edited it, the base version with `git show` at the base
-   named in the Scope line. Decide whether the changed code still keeps the
-   base decision. A recorded decision outranks the code: when the code
+7. Check the recorded decisions. `bun shp decisions --changed-files changed.txt`
+   lists the rules, memories, rationales, and final forbids that apply to each
+   changed file, with each decision's text and owner; a file it reports as
+   unanchored is model silence, not clearance. For each rule, memory, or
+   rationale that applies to a changed file or symbol, read its summary there or
+   with `bun shp explain <symbol>` and, when the change edited it, the base
+   version with `git show` at the base named in the Scope line. Decide whether
+   the changed code still keeps the base decision. A recorded decision outranks the code: when the code
    breaks it, the code is what is wrong, even if the change also edited the
    model to match. The exception is a decision change that the pull request's
    Rule loosening section, quoted at the end of the task, names with the

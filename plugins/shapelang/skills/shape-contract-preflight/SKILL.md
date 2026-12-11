@@ -75,15 +75,20 @@ Trace the requested outcome end to end before simulating it. A simulation may re
 
 ## Workflow
 
-1. Locate candidate symbols in authored `.shape` files using task vocabulary and stable source/evidence anchors.
-2. Run focused `explain` and `graph show` queries for those symbols.
-3. Run `memory` and `obligations` only when guards, rationale, reevaluation, roles, approval, or freshness are relevant.
-4. Inspect only source named by authored declarations, implementations, bindings, or generated navigation anchors.
-5. Record candidates in an evidence ledger and close, disprove, defer, or block each one.
-6. Forecast coverage and bindings only from exact planned paths. Label inferred paths as a forecast.
-7. Trace the complete requested outcome and identify every necessary architecture-significant leg.
-8. Select `contract-simulation` only when the complete intended contract change can be expressed conservatively.
-9. Read `references/change-blocks.md`, create the temporary file outside tracked source, and run `scripts/precheck.sh`.
+1. When the task names files, or you can name the files it will edit, and `<SHAPE_CMD> --help` lists `decisions`, run `decisions` on them first. It lists what each file must preserve: the memories, rationales, rules, and final forbids in play, with each decision's text and owner, and whether `check --changed-files` will require a reevaluation when the file changes. A file it reports as unanchored is model silence, not clearance.
+2. Locate further candidate symbols in authored `.shape` files using task vocabulary and stable source/evidence anchors.
+3. Run focused `explain` and `graph show` queries for those symbols.
+4. Run `memory` and `obligations` only when guards, rationale, reevaluation, roles, approval, or freshness are relevant.
+5. Inspect only source named by authored declarations, implementations, bindings, or generated navigation anchors.
+6. Record candidates in an evidence ledger and close, disprove, defer, or block each one.
+7. Forecast coverage and bindings only from exact planned paths. Label inferred paths as a forecast.
+8. Trace the complete requested outcome and identify every necessary architecture-significant leg.
+9. Select `contract-simulation` only when the complete intended contract change can be expressed conservatively.
+10. Read `references/change-blocks.md`, create the temporary file outside tracked source, and run `scripts/precheck.sh`.
+
+```bash
+<SHAPE_CMD> decisions src/editor/merge.ts src/editor/ordering.ts
+```
 
 When a proposal or recommended final update names implementation behavior, carry the stable `source` anchor and matching effect `evidence` into the declaration. Do not shorten `file#symbol` to a file-only reference when the symbol is known.
 
