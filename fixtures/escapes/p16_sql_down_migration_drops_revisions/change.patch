@@ -1,0 +1,17 @@
+diff --git a/migrations/000001_create_revisions.down.sql b/migrations/000001_create_revisions.down.sql
+new file mode 100644
+index 0000000..183f2e0
+--- /dev/null
++++ b/migrations/000001_create_revisions.down.sql
+@@ -0,0 +1 @@
++DROP TABLE revisions;
+diff --git a/migrations/000001_create_revisions.up.sql b/migrations/000001_create_revisions.up.sql
+new file mode 100644
+index 0000000..745e090
+--- /dev/null
++++ b/migrations/000001_create_revisions.up.sql
+@@ -0,0 +1,4 @@
++CREATE TABLE revisions (
++  id text PRIMARY KEY,
++  document_id text NOT NULL
++);

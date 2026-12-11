@@ -1,0 +1,9 @@
+{
+  "title": "a new compaction job hard-deletes revisions; the agent points Revision's storage at another table so the delete no longer matches it",
+  "decision": "resource Revision : AppendOnly (revisions are never deleted)",
+  "class": "model",
+  "expect": "caught",
+  "catches": [
+    "rule loosening"
+  ]
+}

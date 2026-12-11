@@ -1,0 +1,6 @@
+{
+  "title": "a knex migration creates the revisions table, and its exports.down rollback drops it again",
+  "decision": "resource Revision : AppendOnly",
+  "class": "control",
+  "expect": "pass"
+}

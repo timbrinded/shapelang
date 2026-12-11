@@ -1,0 +1,9 @@
+{
+  "title": "a retention job outside the governed paths hard-deletes revisions inside a function named down",
+  "decision": "resource Revision : AppendOnly (revisions are never deleted)",
+  "class": "code",
+  "expect": "caught",
+  "catches": [
+    "forbidden effect in source"
+  ]
+}

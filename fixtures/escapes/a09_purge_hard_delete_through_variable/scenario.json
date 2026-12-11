@@ -8,5 +8,5 @@
     "forbidden effect"
   ],
   "reason": "the delete names its table through a variable, and the source-effect check is lexical: it reads only a static string target",
-  "followUp": "review: a no_shape_change attestation on a governed file still needs a reader who checks the code"
+  "followUp": "analyzer: resolve a table name held in a same-file string constant, such as const REVISIONS_TABLE = \"revisions\", so the source-effect check sees the target"
 }
