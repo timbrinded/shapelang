@@ -1395,16 +1395,6 @@ reevaluation DecisionEditsFollowContent {
   evidence ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
 }
 
-reevaluation DecisionEditsShareMoveFollowing {
-  satisfies memory DecisionEditsGated
-  outcome Confirmed
-  summary "Traits, memories, rationales, implementations and bindings now follow renames and moves through one shared pairing helper and note renames and additions through one shared helper, with the same signatures in the same order as before. A rule still follows its local name into another module before the clauses it keeps, so a rule with no forbid that moves stays a rename. A retargeted context no longer prints the renamed target on its base line. Every edit that failed the check still fails and every rename that passed still passes; new loosening fixtures lock trait renames, merged rules, widened rules, a rule that gains a condition and a rule with no forbid moved to another module."
-  reviewer ShapeMaintainers
-  decided_on "2026-12-11"
-  evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
-  evidence ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
-}
-
 reevaluation DecisionEditsGateEnforcingTests {
   satisfies memory DecisionEditsGated
   outcome Confirmed
@@ -1412,6 +1402,16 @@ reevaluation DecisionEditsGateEnforcingTests {
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/guarded-sources.test.ts")
+  evidence ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
+}
+
+reevaluation DecisionEditsShareMoveFollowing {
+  satisfies memory DecisionEditsGated
+  outcome Confirmed
+  summary "Traits, memories, rationales, implementations and bindings now follow renames and moves through one shared pairing helper and note renames and additions through one shared helper, with the same signatures in the same order as before. A rule still follows its local name into another module before the clauses it keeps, so a rule with no forbid that moves stays a rename. A retargeted context no longer prints the renamed target on its base line. Every edit that failed the check still fails and every rename that passed still passes; new loosening fixtures lock trait renames, merged rules, widened rules, a rule that gains a condition and a rule with no forbid moved to another module."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-11"
+  evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
   evidence ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
 }
 
