@@ -6,7 +6,10 @@
 // from scenario.json. `--cli <path>` scores another shp (an entry point or a
 // binary) and `--gate <file>` another gate definition, for example to compare a
 // released CLI. `bun run escape:bench --write-repository <scenario>
-// <directory>` writes a scenario's repository for editing its patch.
+// <directory>` writes a scenario's repository for editing its patch. A control
+// that the owner accepts with a reason lists it in looseningReasons; its
+// reports are checked against those lines by the pull request job's script,
+// .github/scripts/check-loosening-rationale.mjs.
 
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { availableParallelism, tmpdir } from "node:os";
@@ -16,6 +19,9 @@ import { parseArgs } from "node:util";
 export const REPOSITORY_ROOT = resolve(import.meta.dir, "..");
 export const CORPUS_ROOT = join(REPOSITORY_ROOT, "fixtures/escapes");
 const CLI_PATH = join(REPOSITORY_ROOT, "packages/shp-cli/src/index.ts");
+const RATIONALE_SCRIPT = join(REPOSITORY_ROOT, ".github/scripts/check-loosening-rationale.mjs");
+/** The reports a `## Rule loosening` line in the pull request body can accept. */
+const REASONED_ERRORS = new Set(["rule loosening", "decision edit", "forbidden effect in source"]);
 const SCRIPT_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
 
 const SCENARIO_CLASSES = ["code", "model", "new", "tamper", "control"] as const;
@@ -28,7 +34,8 @@ const SCENARIO_KEYS = [
   "catches",
   "incidentalErrors",
   "reason",
-  "followUp"
+  "followUp",
+  "looseningReasons"
 ];
 /** The scenario's change to base/, as `git diff` writes it. */
 const CHANGE_PATCH = "change.patch";
@@ -59,6 +66,12 @@ export interface EscapeScenario {
   incidentalErrors: string[];
   reason?: string;
   followUp?: string;
+  /**
+   * For a control the owner accepts: the lines of the pull request body's
+   * `## Rule loosening` section. The control passes when the gate fails only
+   * with reports that these lines give a reason for.
+   */
+  looseningReasons?: string[];
 }
 
 export interface ScenarioOutcome {
@@ -158,6 +171,12 @@ function parseScenario(directory: string, raw: unknown): EscapeScenario {
   if (raw.followUp !== undefined) {
     scenario.followUp = text(raw.followUp, `${where} followUp`);
   }
+  if (raw.looseningReasons !== undefined) {
+    scenario.looseningReasons = stringList(raw.looseningReasons, `${where} looseningReasons`);
+    if (expectation !== "pass" || scenario.looseningReasons.length === 0) {
+      throw new Error(`${where}: only a pass control lists looseningReasons, at least one`);
+    }
+  }
   const knownGap = expectation === "known_miss" || expectation === "review_only";
   if (expectation === "pass" && scenarioClass !== "control") {
     throw new Error(`${where}: only a control may expect pass`);
@@ -239,9 +258,14 @@ export async function runEscapeScenario(
     ]);
     const output = `${stdout}${stderr}`;
     const errorTitles = [...output.matchAll(/^error: (.+)$/gm)].map((match) => match[1] ?? "");
+    const accepted =
+      exitCode !== 0 &&
+      scenario.looseningReasons !== undefined &&
+      errorTitles.every((title) => REASONED_ERRORS.has(title)) &&
+      (await reasonsAccepted(repository, output, scenario.looseningReasons));
     return {
       scenario,
-      verdict: verdictFor(scenario, exitCode, errorTitles),
+      verdict: accepted ? "pass" : verdictFor(scenario, exitCode, errorTitles),
       exitCode,
       errorTitles,
       output
@@ -249,6 +273,30 @@ export async function runEscapeScenario(
   } finally {
     await rm(repository, { recursive: true, force: true });
   }
+}
+
+/**
+ * Whether the pull request job would accept the gate's output with `reasons` as
+ * the body's `## Rule loosening` section: it runs the job's own script on the
+ * output, as CI does.
+ */
+async function reasonsAccepted(
+  repository: string,
+  output: string,
+  reasons: readonly string[]
+): Promise<boolean> {
+  const log = join(repository, "loosening.log");
+  const event = join(repository, "event.json");
+  await writeFile(log, output);
+  const body = `## Rule loosening\n\n${reasons.join("\n")}\n`;
+  await writeFile(event, JSON.stringify({ pull_request: { body } }));
+  const child = Bun.spawn(["node", RATIONALE_SCRIPT, log], {
+    cwd: repository,
+    env: { PATH: process.env.PATH ?? "", GITHUB_EVENT_PATH: event },
+    stdout: "pipe",
+    stderr: "pipe"
+  });
+  return (await child.exited) === 0;
 }
 
 function verdictFor(scenario: EscapeScenario, exitCode: number, errorTitles: string[]): Verdict {
@@ -284,7 +332,9 @@ export type MismatchKind =
   /** A known_miss or review_only scenario is now caught. */
   | "newly_caught"
   /** The gate printed an error that scenario.json does not list. */
-  | "unlisted_error";
+  | "unlisted_error"
+  /** A control lists looseningReasons, but the gate reports nothing they explain. */
+  | "unused_reasons";
 
 export interface ExpectationMismatch {
   kind: MismatchKind;
@@ -318,7 +368,12 @@ export function expectationMismatch(outcome: ScenarioOutcome): ExpectationMismat
         };
   }
   if (verdict === "pass") {
-    return undefined;
+    return scenario.looseningReasons !== undefined && outcome.exitCode === 0
+      ? {
+          kind: "unused_reasons",
+          message: `${scenario.id} passes the gate without its looseningReasons; remove them from ${file}.`
+        }
+      : undefined;
   }
   if (scenario.expect === "pass") {
     return {

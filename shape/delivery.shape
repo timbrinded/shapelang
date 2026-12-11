@@ -401,7 +401,7 @@ component CiPipeline {
     }
   fn scoreEscapeCorpus
     source ts("scripts/escape-corpus.ts#runEscapeCorpus")
-    description "Builds each fixtures/escapes scenario as a git repository, runs the documented gate from fixtures/escapes/gate.json through the CLI (or the gate and shp given with --gate and --cli), and compares each verdict with the scenario's scenario.json."
+    description "Builds each fixtures/escapes scenario as a git repository, runs the documented gate from fixtures/escapes/gate.json through the CLI (or the gate and shp given with --gate and --cli), and compares each verdict with the scenario's scenario.json. A control with looseningReasons passes when the gate fails only with reports that .github/scripts/check-loosening-rationale.mjs, run on the output with those lines as the pull request body, accepts."
     effects complete {
       Read<CliPackageManifest>
         evidence json("package.json")

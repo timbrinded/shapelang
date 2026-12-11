@@ -129,6 +129,15 @@ itself and carries no label.
   print. Any error not listed fails the test.
 - `reason` (required) and `followUp`: why a `known_miss` or `review_only`
   scenario gets through, and the work that should catch it.
+- `looseningReasons`: for a `pass` control that the decision's owner accepts,
+  the lines of the pull request body's `## Rule loosening` section, such as
+  ``"- `FeedLinksToEditor`: the feed shows a browser link and calls nothing in the editor."``.
+  The harness runs `.github/scripts/check-loosening-rationale.mjs` on the
+  gate's output with those lines as the body, as the pull request job does. The
+  control passes when the gate fails only with `rule loosening`,
+  `decision edit`, or `forbidden effect in source` reports and every one has a
+  reason line; any other error fails it. A control that passes the gate without
+  its reasons fails the test until they are removed.
 
 `change.patch` is applied with `git apply`, so an edit to `base/` reaches every
 scenario, and a scenario whose patch no longer applies fails until it is
