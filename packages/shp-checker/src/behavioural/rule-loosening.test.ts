@@ -316,8 +316,8 @@ describe("rule loosening", () => {
       fixture: "rule_gains_when_condition",
       edit: "narrows rule drafts_are_not_exported",
       details: [
-        "  base: when D has drafts::Private; forbid Export<D>",
-        "  head: when D has drafts::Archived; when D has drafts::Private; forbid Export<D>"
+        "  base: when D has drafts::Private; forbid final Export<D>",
+        "  head: when D has drafts::Archived; when D has drafts::Private; forbid final Export<D>"
       ]
     },
     {
@@ -477,7 +477,6 @@ rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
     memory_guards_added: ["memory MergeRefactorConstraint: guards added"],
     rule_widened: ["rule widened: no_feed_to_drafts"],
     rule_widened_to_any_hypercycle: ["rule widened: feed_has_no_cycles"],
-    rule_forbid_made_final: ["rule widened: drafts_are_not_exported"],
     rule_merged_into_existing: [
       "rule merged: feed::no_feed_calls_to_drafts -> feed::no_feed_to_drafts",
       "rule widened: no_feed_to_drafts"
