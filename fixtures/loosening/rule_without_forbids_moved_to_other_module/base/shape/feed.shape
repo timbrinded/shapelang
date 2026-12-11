@@ -1,0 +1,10 @@
+module feed
+
+trait Private {
+}
+
+resource PrivateDraft : Private
+
+rule drafts_marked_private {
+  when d has Private
+}

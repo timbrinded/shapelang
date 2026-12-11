@@ -1,0 +1,6 @@
+module feed
+
+trait Private {
+}
+
+resource PrivateDraft : Private

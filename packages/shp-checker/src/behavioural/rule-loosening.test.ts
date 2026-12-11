@@ -313,6 +313,14 @@ describe("rule loosening", () => {
       ]
     },
     {
+      fixture: "rule_gains_when_condition",
+      edit: "narrows rule drafts_are_not_exported",
+      details: [
+        "  base: when D has drafts::Private; forbid Export<D>",
+        "  head: when D has drafts::Archived; when D has drafts::Private; forbid Export<D>"
+      ]
+    },
+    {
       fixture: "memory_text_rewritten",
       edit: "rewrites the summary of memory MergeRefactorConstraint",
       details: [
@@ -387,6 +395,7 @@ rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
         "caused by:",
         "  - base shape/feed.shape: rule no_feed_to_drafts",
         "  - shape/feed.shape: rule no_feed_to_drafts",
+        "  - shape/feed.shape: change ShowRecommendedDrafts modify rule no_feed_to_drafts",
         "Errors from recorded decisions: decision edit."
       ]);
     }
@@ -454,6 +463,9 @@ rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
     rule_moved_to_other_module: [
       "rule renamed: feed::no_feed_to_drafts -> privacy::no_feed_to_drafts"
     ],
+    rule_without_forbids_moved_to_other_module: [
+      "rule renamed: feed::drafts_marked_private -> privacy::drafts_marked_private"
+    ],
     rule_renamed: ["rule renamed: feed::no_feed_to_drafts -> feed::feed_never_reaches_drafts"],
     rule_split_in_two: [
       "rule added: no_feed_provides_drafts",
@@ -463,7 +475,14 @@ rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
     applies_to_made_explicit: [],
     implementation_renamed: ["implementation renamed: sharing::SharingImpl -> sharing::ShareImpl"],
     memory_guards_added: ["memory MergeRefactorConstraint: guards added"],
-    rule_widened: ["rule widened: no_feed_to_drafts"]
+    rule_widened: ["rule widened: no_feed_to_drafts"],
+    rule_widened_to_any_hypercycle: ["rule widened: feed_has_no_cycles"],
+    rule_forbid_made_final: ["rule widened: drafts_are_not_exported"],
+    rule_merged_into_existing: [
+      "rule merged: feed::no_feed_calls_to_drafts -> feed::no_feed_to_drafts",
+      "rule widened: no_feed_to_drafts"
+    ],
+    trait_renamed_rule_when: ["trait renamed: history::Protected -> history::Retained"]
   };
 
   for (const [fixture, changes] of Object.entries(keptDecisions)) {
