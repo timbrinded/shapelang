@@ -1,5 +1,6 @@
 import {
   isIdentifierPart,
+  isIdentifierStart,
   literalAt,
   normalizeStaticTarget,
   readUnquotedIdentifier,
@@ -72,20 +73,37 @@ const LIBRARY_CALL_PATTERNS = [
   targetMode: LibraryTargetMode;
 }[];
 
+/**
+ * Calls whose first argument is SQL text. The query sinks (`.query` and `.raw`
+ * on any receiver) also take text that is not destructive SQL, so a hint comes
+ * from them only when the text's first statement is a delete, truncate, or
+ * table drop.
+ */
 const RAW_SQL_SINK_PATTERNS = [
   {
     pattern: /\b(?:db|tx|trx)\s*\.\s*executeQuery\b/g,
-    allowsTaggedTemplate: false
+    allowsTaggedTemplate: false,
+    requiresDestructiveFirstStatement: false
   },
   {
     pattern: /\b(?:prisma|tx|trx)\s*\.\s*\$executeRaw(?:Unsafe)?\b/g,
-    allowsTaggedTemplate: true
+    allowsTaggedTemplate: true,
+    requiresDestructiveFirstStatement: false
   },
   {
     pattern: /\b(?:db|tx|trx)\s*\.\s*execute\b/g,
-    allowsTaggedTemplate: false
+    allowsTaggedTemplate: false,
+    requiresDestructiveFirstStatement: false
+  },
+  {
+    pattern: /\.\s*(?:query|raw)\b/g,
+    allowsTaggedTemplate: false,
+    requiresDestructiveFirstStatement: true
   }
 ] as const;
+
+/** A `sql` template tag on its own, as in postgres.js, not a property such as `db.sql`. */
+const SQL_TEMPLATE_TAG_PATTERN = /(?<![\w$.])sql\b/g;
 
 export function analyzeSourceText(sourcePath: string, source: string): AnalyzerHint[] {
   const isSqlFile = sourcePath.toLowerCase().endsWith(".sql");
@@ -238,6 +256,7 @@ function isDirectArgumentBoundary(
 
 function collectRawSqlMatches(source: string, lexical: LexicalScan): AnalyzerMatch[] {
   const matches: AnalyzerMatch[] = [];
+  const scannedLiteralStarts = new Set<number>();
 
   for (const sink of RAW_SQL_SINK_PATTERNS) {
     const pattern = new RegExp(sink.pattern.source, sink.pattern.flags);
@@ -248,37 +267,87 @@ function collectRawSqlMatches(source: string, lexical: LexicalScan): AnalyzerMat
       if (!literal) {
         continue;
       }
-
-      // Scan the SQL the database receives: escapes decoded, line continuations removed.
-      const { text: sql, offsets } = decodeJavaScriptStringContent(
-        source.slice(literal.contentSpan.start, literal.contentSpan.end)
+      scannedLiteralStarts.add(literal.span.start);
+      matches.push(
+        ...rawSqlLiteralMatches(
+          source,
+          literal,
+          callEvidenceSpan(source, sinkStart, literal.span.end),
+          sink.requiresDestructiveFirstStatement
+        )
       );
-      const toSource = (span: SourceSpan): SourceSpan => ({
-        start: literal.contentSpan.start + (offsets[span.start] ?? 0),
-        end: literal.contentSpan.start + (offsets[span.end] ?? 0)
-      });
-      const sqlLexical = scanLexicalRegions(sql, "sql");
-      const evidenceSpan = callEvidenceSpan(source, sinkStart, literal.span.end);
-      for (const sqlMatch of scanDestructiveSql(sql, sqlLexical)) {
-        const span = toSource(sqlMatch.span);
-        matches.push({
-          effect: sqlMatch.effect,
-          span,
-          evidenceSpan,
-          lineOffset: span.start,
-          ...(sqlMatch.target === undefined ? {} : { target: sqlMatch.target }),
-          ...(sqlMatch.targetIdentity === undefined
-            ? {}
-            : { targetIdentity: sqlMatch.targetIdentity }),
-          ...(sqlMatch.targetSpan === undefined
-            ? {}
-            : { targetSpan: toSource(sqlMatch.targetSpan) })
-        });
-      }
     }
   }
 
+  const tagPattern = new RegExp(SQL_TEMPLATE_TAG_PATTERN.source, SQL_TEMPLATE_TAG_PATTERN.flags);
+  for (const match of lexical.masked.matchAll(tagPattern)) {
+    const tagStart = match.index;
+    const cursor = skipTrivia(source, lexical.regionsByStart, tagStart + match[0].length);
+    const literal = literalAt(lexical.regionsByStart, cursor);
+    if (
+      literal?.literalKind !== "template" ||
+      !isUsableRawSqlLiteral(literal) ||
+      scannedLiteralStarts.has(literal.span.start)
+    ) {
+      continue;
+    }
+    matches.push(
+      ...rawSqlLiteralMatches(
+        source,
+        literal,
+        callEvidenceSpan(source, tagStart, literal.span.end),
+        true
+      )
+    );
+  }
+
   return matches;
+}
+
+function rawSqlLiteralMatches(
+  source: string,
+  literal: LiteralRegion,
+  evidenceSpan: SourceSpan,
+  requiresDestructiveFirstStatement: boolean
+): AnalyzerMatch[] {
+  // Scan the SQL the database receives: escapes decoded, line continuations removed.
+  const { text: sql, offsets } = decodeJavaScriptStringContent(
+    source.slice(literal.contentSpan.start, literal.contentSpan.end)
+  );
+  const toSource = (span: SourceSpan): SourceSpan => ({
+    start: literal.contentSpan.start + (offsets[span.start] ?? 0),
+    end: literal.contentSpan.start + (offsets[span.end] ?? 0)
+  });
+  const sqlLexical = scanLexicalRegions(sql, "sql");
+  const sqlMatches = scanDestructiveSql(sql, sqlLexical);
+  if (requiresDestructiveFirstStatement) {
+    const firstToken = firstIdentifierStart(sqlLexical.masked);
+    if (!sqlMatches.some((sqlMatch) => sqlMatch.span.start === firstToken)) {
+      return [];
+    }
+  }
+
+  return sqlMatches.map((sqlMatch) => {
+    const span = toSource(sqlMatch.span);
+    return {
+      effect: sqlMatch.effect,
+      span,
+      evidenceSpan,
+      lineOffset: span.start,
+      ...(sqlMatch.target === undefined ? {} : { target: sqlMatch.target }),
+      ...(sqlMatch.targetIdentity === undefined ? {} : { targetIdentity: sqlMatch.targetIdentity }),
+      ...(sqlMatch.targetSpan === undefined ? {} : { targetSpan: toSource(sqlMatch.targetSpan) })
+    };
+  });
+}
+
+function firstIdentifierStart(masked: string): number | undefined {
+  for (let index = 0; index < masked.length; index += 1) {
+    if (isIdentifierStart(masked[index] ?? "")) {
+      return index;
+    }
+  }
+  return undefined;
 }
 
 /**

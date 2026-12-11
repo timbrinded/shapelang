@@ -66,7 +66,7 @@ component ShapeAnalyzer {
   grants Read<NormalizedShapeReference>
   fn analyzeSourceText
     source ts("packages/shp-checker/src/analyzer.ts#analyzeSourceText")
-    description "Lexically emits advisory destructive-operation hints with quote-aware direct static targets, one hint per supported SQL list target, and conservative balanced TypeScript function anchors, and marks a hint as rollback code when it sits in a function named down at any depth, a function assigned to down, a .down.sql file, or the down section of a SQL migration, while excluding comments, inert literals including SQL dollar-quoted text, malformed scopes, and dynamic target guesses; raw-SQL string literals are scanned as their decoded runtime value."
+    description "Lexically emits advisory destructive-operation hints with quote-aware direct static targets, one hint per supported SQL list target, and conservative balanced TypeScript function anchors, and marks a hint as rollback code when it sits in a function named down at any depth, a function assigned to down, a .down.sql file, or the down section of a SQL migration, while excluding comments, inert literals including SQL dollar-quoted text, malformed scopes, and dynamic target guesses; raw-SQL string literals are scanned as their decoded runtime value, and text passed to .query or .raw on any receiver, or written as a bare sql-tagged template, is scanned only when its first statement is a delete, truncate, or table drop."
     effects complete {
       Append<AnalyzerHint>
         evidence ts("packages/shp-checker/src/analyzer.ts")

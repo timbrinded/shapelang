@@ -172,12 +172,13 @@ A file ending in `.sql` (in any case) is read with the SQL scanner. Every other 
 | `prisma.model.delete(...)` or `.deleteMany(...)`, also on `tx` | `HardDelete` | The model property |
 | `db.delete(t)`, `tx.delete(t)`, or `trx.delete(t)` (Drizzle style) | `HardDelete` | The identifier argument |
 | Raw SQL passed to `db`, `tx`, or `trx` `.execute(...)` or `.executeQuery(...)`, or to `prisma`, `tx`, or `trx` `.$executeRaw` or `.$executeRawUnsafe` | As for the SQL forms | As for the SQL forms |
+| Raw SQL passed to `.query(...)` or `.raw(...)` on any receiver (node-postgres, knex), or written as a `sql`-tagged template on its own (postgres.js, Kysely), when its first statement is one of the SQL forms above | As for the SQL forms | As for the SQL forms |
 
 These details decide whether a hint appears and whether it carries a target:
 
 - A comma-separated SQL target list produces one hint per table, in source order.
 - For the literal and identifier forms, a target is recorded only when the first argument is a static string literal (or, for Drizzle, an identifier) followed by `)` or `,`. Otherwise the hint appears without `target=`.
-- In TypeScript, matches count only outside comments and string literals. SQL text inside a string is scanned only when the literal is the first argument of a raw-SQL sink and is followed by `)` or `,`. Any sink also accepts a `sql`-tagged template there, and `$executeRaw` and `$executeRawUnsafe` also accept a tagged template directly.
+- In TypeScript, matches count only outside comments and string literals. SQL text inside a string is scanned only when the literal is the first argument of a raw-SQL sink and is followed by `)` or `,`. Any sink also accepts a `sql`-tagged template there, and `$executeRaw` and `$executeRawUnsafe` also accept a tagged template directly. `.query` and `.raw` also carry SQL that changes nothing, and a `sql` tag also builds fragments, so their text is scanned only when its first statement is a `DELETE ... FROM`, `TRUNCATE`, or `DROP TABLE`: `client.query("SELECT * FROM revisions")` produces no hint, and neither does `client.query("SELECT 1; DELETE FROM revisions")`.
 - A raw-SQL literal must be closed and static. A template containing `${...}` produces no hint at all.
 - In SQL, the destructive keyword must be the first token of its statement; statements end at `;`. Whitespace, newlines, and comments (`--`, `#`, `/* */`) may separate the keywords, so a multiline `DELETE ... FROM` is found. Quoted text is ignored, and quoted identifiers keep their quoting for target comparison.
 - SQL dollar-quoted text (`$$...$$` or `$tag$...$tag$`) is ignored. A tag follows PostgreSQL's identifier rules without `$`, and the closing tag must match exactly, including case. A dollar quote is not recognised directly after a letter, digit, underscore, `$`, or non-ASCII character.
@@ -192,7 +193,8 @@ The analyzer is a lexical scanner. The cases below produce no hint, a wrong hint
 - Statements inside dollar-quoted text, including the bodies of `CREATE FUNCTION` and `DO` blocks, which PostgreSQL runs as PL/pgSQL.
 - SQL between two uses of a SQLite parameter shaped like `$name$`. The scanner reads SQL as PostgreSQL, so it takes the pair for a dollar quote.
 - SQL held in a variable, built at runtime, or interpolated into a template.
-- Raw SQL sent through other calls, such as `$queryRawUnsafe` or Kysely's `` sql`...`.execute(db) `` form, and receivers under other names, including project aliases and dynamic call targets.
+- Raw SQL sent through other calls, such as `$queryRawUnsafe` or postgres.js `sql.unsafe(...)`, and receivers under other names, including project aliases and dynamic call targets.
+- A `.query`, `.raw`, or bare `sql`-tagged text whose first statement is not destructive, such as `BEGIN; DELETE FROM revisions; COMMIT`. `DROP SCHEMA` is never reported, because it names no table.
 - Control flow, which is never evaluated. A delete in a branch that never runs is still reported.
 - Singular and plural forms of names, which never match each other.
 - JavaScript regular-expression literals, which are not masked, so their contents are scanned as code.
@@ -201,7 +203,7 @@ The analyzer is a lexical scanner. The cases below produce no hint, a wrong hint
 
 ## Gate
 
-`shp check --changed-files changed.txt --check-source-effects` runs the same scanner over every changed file that still exists and ends in `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, or `.sql`, whether or not an implementation governs it. It does not compare hints with declared effects. It asks one question: does the changed code delete, truncate, or drop a resource that a final forbid protects? Each such hint fails the check with [`error: forbidden effect in source`](/shapelang/reference/diagnostics/#error-forbidden-effect-in-source), whatever the model says about the file. The analyzer still reads the files; the checker receives only its hints.
+`shp check --changed-files changed.txt --check-source-effects` runs the same scanner over every changed file that still exists and ends in `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, or `.sql`, whether or not an implementation governs it. The flag is not in the pinned release yet; use it once `shp check --help` lists it. It does not compare hints with declared effects. It asks one question: does the changed code delete, truncate, or drop a resource that a final forbid protects? Each such hint fails the check with [`error: forbidden effect in source`](/shapelang/reference/diagnostics/#error-forbidden-effect-in-source), whatever the model says about the file. The analyzer still reads the files; the checker receives only its hints.
 
 With the `storage` line from the worked example in place, but `purgeOldRevisions` left out of the model, and `src/history/purge.ts` in `changed.txt`, the check exits `1`:
 

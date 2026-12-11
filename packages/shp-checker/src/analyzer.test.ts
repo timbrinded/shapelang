@@ -289,6 +289,43 @@ describe("Shape source analyzer", () => {
     ]);
   });
 
+  test("scans .query, .raw and a bare sql tag only when the first statement is destructive", () => {
+    const source = [
+      'await client.query("DELETE FROM revisions WHERE document_id = $1", [documentId]);',
+      "await tx.query(`TRUNCATE revisions`);",
+      'await knex.raw("DROP TABLE revisions");',
+      "await sql`DELETE FROM revisions WHERE saved_at < now()`;",
+      'await client.query("SELECT * FROM revisions WHERE document_id = $1", [documentId]);',
+      'await client.query("SELECT 1; DELETE FROM revisions");',
+      "await client.query(statement);",
+      "await sql`DELETE FROM revisions WHERE id = ${revisionId}`;",
+      "await sql`SELECT * FROM revisions`;",
+      "await db.sql`DELETE FROM revisions`;"
+    ].join("\n");
+
+    expect(
+      analyzeSourceText("src/history/purge.ts", source).map((hint) => [
+        hint.line,
+        hint.effect,
+        hint.target
+      ])
+    ).toEqual([
+      [1, "HardDelete", "revisions"],
+      [2, "Truncate", "revisions"],
+      [3, "DropStorage", "revisions"],
+      [4, "HardDelete", "revisions"]
+    ]);
+  });
+
+  test("reports a sql-tagged template passed to a sink once", () => {
+    const hints = analyzeSourceText(
+      "src/history/purge.ts",
+      "await tx.execute(sql`DELETE FROM revisions`);"
+    );
+
+    expect(hints.map((hint) => [hint.effect, hint.target])).toEqual([["HardDelete", "revisions"]]);
+  });
+
   test("ignores inert TypeScript text and indirect or unrelated raw calls", () => {
     const source = [
       "// db.delete(auditEvents); prisma.auditEvent.deleteMany({});",
