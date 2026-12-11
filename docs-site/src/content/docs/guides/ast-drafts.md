@@ -150,7 +150,7 @@ error: generated AST Shape files are stale
   shape/generated/ast/src/history/log.shape
 ```
 
-When everything matches, it prints `Generated AST Shape files are up to date in shape/generated/ast.` and exits `0`. A `.shape` file in the tree that cannot be read fails the command with `error: cannot read`.
+When everything matches, it prints `Generated AST Shape files are up to date in shape/generated/ast.` and exits `0`. A `.shape` file in the tree that cannot be read fails the command with `error: cannot read` (not in the pinned release yet).
 
 ### Generated modules
 

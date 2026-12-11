@@ -354,7 +354,7 @@ caused by:
   - history.shape: fn RevisionLog.appendRevision
 ```
 
-**Cause.** A function in an authored module declares `effects unknown`. Strict checking always rejects it; no declaration in the model allows it. Functions in generated AST modules are exempt entirely: the module name must be `shape.generated.ast` or start with `shape.generated.ast.`, and the file must be under `shape/generated/ast/`.
+**Cause.** A function in an authored module declares `effects unknown`. Strict checking always rejects it; no declaration in the model allows it. Functions in generated AST modules are exempt entirely: a module is generated when its file is under `shape/generated/ast/`, whatever its module name. The pinned release also requires the module to be `shape.generated.ast` or a child.
 
 **Fix.** Replace the placeholder with a reviewed `effects complete { … }` summary. While drafting, [`--allow-unknown-effects`](/shapelang/reference/cli/#draft-validation) turns the error into a warning. The exemption is described in [Generate Drafts from Source](/shapelang/guides/ast-drafts/).
 
@@ -633,7 +633,7 @@ caused by:
 
 **Cause.** A changed path that does not end in `.shape` matches a `paths` glob of an `implementation` with `on_change require shape_update`, and nothing current covers it. `Matched path:` is the first matching glob. The path counts as covered only when either exists:
 
-- a function `source`, or an effect `evidence`, naming exactly that path, ignoring any `#anchor` and `:line` or `:line-line` suffix, in a `.shape` file that is itself in the changed-file list and not under `shape/generated/ast/`; or
+- a function `source`, or an effect `evidence`, naming exactly that path, ignoring any `#anchor` and `:line` or `:line-line` suffix, in a `.shape` file that is itself in the changed-file list and not under `shape/generated/ast/` (the pinned release excludes only files there whose module is also `shape.generated.ast` or a child); or
 - a current `attest no_shape_change` whose `source` names exactly that path and whose `reason` is not empty. With a base model (`--base-ref` or `--base-model`), current means its kind, path, and reason are new relative to the base; without one, it means its `.shape` file is in the changed-file list.
 
 **Fix.** Update the claim for that path in a `.shape` file included in the change, or, when the architecture did not change, add a narrow `attest no_shape_change` for it written for this change.

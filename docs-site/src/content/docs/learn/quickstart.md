@@ -189,7 +189,7 @@ When a function exists but its effects are not yet known, say so with `effects u
     effects unknown
 ```
 
-Prefer this to an empty `effects complete {}`, which claims the function has no effects. Strict `shp check` rejects unknown effects in authored modules, so an unresolved summary fails the check. (A function is exempt only when its module is named `shape.generated.ast` or starts with `shape.generated.ast.`, and its file is under `shape/generated/ast/`, which is where `shp ast` writes its drafts; see [Generate Drafts from Source](/shapelang/guides/ast-drafts/).) Strict `shp check` exits 1 with:
+Prefer this to an empty `effects complete {}`, which claims the function has no effects. Strict `shp check` rejects unknown effects in authored modules, so an unresolved summary fails the check. (A function is exempt only when its file is under `shape/generated/ast/`, whatever its module name; that is where `shp ast` writes its drafts. The pinned release also requires the module to be `shape.generated.ast` or a child; see [Generate Drafts from Source](/shapelang/guides/ast-drafts/).) Strict `shp check` exits 1 with:
 
 ```text
 error: unknown effects
