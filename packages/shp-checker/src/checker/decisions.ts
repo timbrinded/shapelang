@@ -14,6 +14,7 @@ import type {
 } from "./model.ts";
 import { compareKindName } from "./sort.ts";
 import { targetsEqual } from "../targets.ts";
+import { allContexts } from "./rules/context.ts";
 
 export function decisionText(kind: ContextKind, info: RationaleInfo | MemoryInfo): DecisionText {
   return {
@@ -27,18 +28,10 @@ export function decisionText(kind: ContextKind, info: RationaleInfo | MemoryInfo
 
 /** Every rationale and memory whose `applies_to` (or declared target) is `target`, sorted. */
 export function decisionsForTarget(target: ShapeTarget, model: Model): DecisionText[] {
-  const decisions: DecisionText[] = [];
-  for (const rationale of model.rationales.values()) {
-    if (targetsEqual(rationale.appliesTo ?? rationale.target, target)) {
-      decisions.push(decisionText("rationale", rationale));
-    }
-  }
-  for (const memory of model.memories.values()) {
-    if (targetsEqual(memory.appliesTo ?? memory.target, target)) {
-      decisions.push(decisionText("memory", memory));
-    }
-  }
-  return decisions.sort(compareKindName);
+  return allContexts(model)
+    .filter(({ info }) => targetsEqual(info.appliesTo ?? info.target, target))
+    .map(({ kind, info }) => decisionText(kind, info))
+    .sort(compareKindName);
 }
 
 function contextDecision(model: Model, kind: ContextKind, name: string): DecisionText[] {

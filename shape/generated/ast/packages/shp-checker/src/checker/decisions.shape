@@ -23,7 +23,7 @@ resource DecisionsModuleDecisionTextAstAnchor : GeneratedAstAnchor {
 
 resource DecisionsModuleDecisionsForTargetAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/decisions.ts#decisionsForTarget")
-  fingerprint ast.semantic_subtree_v1("sha256:35acbc95c1814fb589e27b2b50a6ed4c1ae6bfbf0be230ff6c7d5b0bb89707ba")
+  fingerprint ast.semantic_subtree_v1("sha256:db5028ff011e00bb1e9515f25d23c29643b1019ed3051d2806376a6042446c00")
 }
 
 component DecisionsModule : GeneratedCandidate {
@@ -69,7 +69,7 @@ relation DecisionsModuleDecisionsForTargetGeneratedFromDecisionsModuleDecisionsF
   kind generated_from
   connects DecisionsModule -> DecisionsModuleDecisionsForTargetAstAnchor
   roles { DecisionsModule as generated, DecisionsModuleDecisionsForTargetAstAnchor as syntax }
-  expects DecisionsModuleDecisionsForTargetAstAnchor fingerprint ast.semantic_subtree_v1("sha256:35acbc95c1814fb589e27b2b50a6ed4c1ae6bfbf0be230ff6c7d5b0bb89707ba")
+  expects DecisionsModuleDecisionsForTargetAstAnchor fingerprint ast.semantic_subtree_v1("sha256:db5028ff011e00bb1e9515f25d23c29643b1019ed3051d2806376a6042446c00")
   summary "fn DecisionsModule.decisionsForTarget generated from typescript function_declaration at packages/shp-checker/src/checker/decisions.ts#decisionsForTarget."
 }
 
