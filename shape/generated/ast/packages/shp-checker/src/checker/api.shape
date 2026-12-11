@@ -23,7 +23,7 @@ resource ApiModuleCheckShapeFilesAstAnchor : GeneratedAstAnchor {
 
 resource ApiModuleCheckShapeModulesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/api.ts#checkShapeModules")
-  fingerprint ast.semantic_subtree_v1("sha256:ae07b3ce34712443d3bed11837e5c6466b6a98004d03a12a728af4fd4b6786d0")
+  fingerprint ast.semantic_subtree_v1("sha256:bbca73e0052ae01c1b542a2baa4dbe8ca67c41392e07ee3f8fe38fec081fcbdf")
 }
 
 resource ApiModuleCompareFactsAstAnchor : GeneratedAstAnchor {
@@ -149,7 +149,7 @@ relation ApiModuleCheckShapeModulesGeneratedFromApiModuleCheckShapeModulesAstAnc
   kind generated_from
   connects ApiModule -> ApiModuleCheckShapeModulesAstAnchor
   roles { ApiModule as generated, ApiModuleCheckShapeModulesAstAnchor as syntax }
-  expects ApiModuleCheckShapeModulesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ae07b3ce34712443d3bed11837e5c6466b6a98004d03a12a728af4fd4b6786d0")
+  expects ApiModuleCheckShapeModulesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:bbca73e0052ae01c1b542a2baa4dbe8ca67c41392e07ee3f8fe38fec081fcbdf")
   summary "fn ApiModule.checkShapeModules generated from typescript function_declaration at packages/shp-checker/src/checker/api.ts#checkShapeModules."
 }
 

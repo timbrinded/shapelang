@@ -131,6 +131,15 @@ export function findDecisionEdits(
   return report.finish();
 }
 
+/**
+ * The base components and resources the change renamed or moved, mapped to
+ * their head names, found by content as `findDecisionEdits` finds them.
+ */
+export function findEndpointRenames(base: Model, head: Model): Map<string, string> {
+  const components = matchComponents(base, head);
+  return new Map([...matchResources(base, head, components), ...components]);
+}
+
 /** The files a change touches, as the caller lists them. */
 export type ChangeFiles = {
   /** The changed files, deleted ones included. */

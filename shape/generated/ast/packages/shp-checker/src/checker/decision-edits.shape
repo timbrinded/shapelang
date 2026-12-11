@@ -91,6 +91,11 @@ resource DecisionEditsModuleFindDecisionEditsAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:4afb9fa4eba06c8bd0b66436a8acd892474c071d7ef8313cab9d8116852392f2")
 }
 
+resource DecisionEditsModuleFindEndpointRenamesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/decision-edits.ts#findEndpointRenames")
+  fingerprint ast.semantic_subtree_v1("sha256:3b3624eea07b426be196f084d2cf1657ce09f6d633f678666c9d865394ef5f26")
+}
+
 resource DecisionEditsModuleFollowMovesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/decision-edits.ts#followMoves")
   fingerprint ast.semantic_subtree_v1("sha256:ac17ecbcc4074f39071ae50338502298206c8367b572c93b4584d7d200780eca")
@@ -378,6 +383,9 @@ component DecisionEditsModule : GeneratedCandidate {
   fn findDecisionEdits
     source ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
     effects unknown
+  fn findEndpointRenames
+    source ts("packages/shp-checker/src/checker/decision-edits.ts#findEndpointRenames")
+    effects unknown
   fn followMoves
     source ts("packages/shp-checker/src/checker/decision-edits.ts#followMoves")
     effects unknown
@@ -655,6 +663,14 @@ relation DecisionEditsModuleFindDecisionEditsGeneratedFromDecisionEditsModuleFin
   roles { DecisionEditsModule as generated, DecisionEditsModuleFindDecisionEditsAstAnchor as syntax }
   expects DecisionEditsModuleFindDecisionEditsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:4afb9fa4eba06c8bd0b66436a8acd892474c071d7ef8313cab9d8116852392f2")
   summary "fn DecisionEditsModule.findDecisionEdits generated from typescript function_declaration at packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits."
+}
+
+relation DecisionEditsModuleFindEndpointRenamesGeneratedFromDecisionEditsModuleFindEndpointRenamesAstAnchor {
+  kind generated_from
+  connects DecisionEditsModule -> DecisionEditsModuleFindEndpointRenamesAstAnchor
+  roles { DecisionEditsModule as generated, DecisionEditsModuleFindEndpointRenamesAstAnchor as syntax }
+  expects DecisionEditsModuleFindEndpointRenamesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3b3624eea07b426be196f084d2cf1657ce09f6d633f678666c9d865394ef5f26")
+  summary "fn DecisionEditsModule.findEndpointRenames generated from typescript function_declaration at packages/shp-checker/src/checker/decision-edits.ts#findEndpointRenames."
 }
 
 relation DecisionEditsModuleFollowMovesGeneratedFromDecisionEditsModuleFollowMovesAstAnchor {

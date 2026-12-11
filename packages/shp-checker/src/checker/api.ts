@@ -24,7 +24,7 @@ import { functionKey } from "./display.ts";
 import { compareShapeDiagnostics } from "./diagnostics.ts";
 import { lowerShapeModules, normalizeModuleInputs } from "./lowerer.ts";
 import { checkCustomKindRelations, checkRuleLoosening } from "./loosening.ts";
-import { findDecisionEdits } from "./decision-edits.ts";
+import { findDecisionEdits, findEndpointRenames } from "./decision-edits.ts";
 import { attachDecisions } from "./decisions.ts";
 import { requireIsoCalendarDate } from "./iso-date.ts";
 import { checkBindings, runSemanticChecks } from "./rules.ts";
@@ -71,7 +71,11 @@ export function checkShapeModules(
     normalizedOptions.repoRoot,
     { changed: normalizedOptions.changedFiles, deleted: normalizedOptions.deletedFiles }
   );
-  const customKinds = checkCustomKindRelations(headModel, baseModel);
+  const customKinds = checkCustomKindRelations(
+    headModel,
+    baseModel,
+    findEndpointRenames(baseModel, headModel)
+  );
   const looseningEdits = loosening.flatMap((diagnostic) =>
     diagnostic.kind === "rule_loosening" ? looseningEditParts(diagnostic.edit) : []
   );

@@ -220,6 +220,10 @@ type KindReading = {
  * - A relation whose base kind was a prelude kind, or a new relation with the
  *   endpoints of a prelude-kind relation the change removed, is read with that
  *   kind: the base recorded a dependency there.
+ * - A relation that keeps the endpoints of a custom-kind relation the base
+ *   had, under its own name or one the change removed, is not read: the base
+ *   recorded the same link. Endpoints are compared after following the
+ *   component and resource renames in `renames`, base name to head name.
  * - A relation the change adds, or whose endpoints it changes, is read pair by
  *   pair in the order written: `calls` between two components, and `provides`
  *   between a component and a resource, from the component. Nothing in the
@@ -227,8 +231,12 @@ type KindReading = {
  *   fails like any other loosening, and a link that is no dependency is
  *   accepted the same way: with the reason its owner gives.
  */
-export function checkCustomKindRelations(head: Model, base: Model): SemanticDiagnostic[] {
-  const readings = customKindReadings(head, base);
+export function checkCustomKindRelations(
+  head: Model,
+  base: Model,
+  renames: ReadonlyMap<string, string>
+): SemanticDiagnostic[] {
+  const readings = customKindReadings(head, base, renames);
   if (readings.length === 0) {
     return [];
   }
@@ -255,19 +263,27 @@ export function checkCustomKindRelations(head: Model, base: Model): SemanticDiag
   });
 }
 
-function customKindReadings(head: Model, base: Model): KindReading[] {
+function customKindReadings(
+  head: Model,
+  base: Model,
+  renames: ReadonlyMap<string, string>
+): KindReading[] {
   const isComponent = (vertex: string): boolean =>
     head.components.has(vertex) && !head.resources.has(vertex);
   const isResource = (vertex: string): boolean =>
     head.resources.has(vertex) && !head.components.has(vertex);
-  const removedPreludeEdges = [...base.hypergraph.edges.values()]
-    .filter(
-      (edge) =>
-        isAuthoredName(edge.name, base) &&
-        PRELUDE_RELATION_KINDS.has(edge.kind) &&
-        !head.hypergraph.edges.has(edge.name)
+  const inHead = (edge: HyperedgeInfo): HyperedgeInfo => ({
+    ...edge,
+    members: edge.members.map((each) =>
+      member(renames.get(each.endpoint) ?? each.endpoint, each.index)
     )
+  });
+  const removedEdges = [...base.hypergraph.edges.values()]
+    .filter((edge) => isAuthoredName(edge.name, base) && !head.hypergraph.edges.has(edge.name))
+    .map(inHead)
     .toSorted((left, right) => compareCodepointStrings(left.name, right.name));
+  const removedPreludeEdges = removedEdges.filter((edge) => PRELUDE_RELATION_KINDS.has(edge.kind));
+  const removedCustomEdges = removedEdges.filter((edge) => !PRELUDE_RELATION_KINDS.has(edge.kind));
 
   const readings: KindReading[] = [];
   const edges = [...head.hypergraph.edges.values()].toSorted((left, right) =>
@@ -301,7 +317,11 @@ function customKindReadings(head: Model, base: Model): KindReading[] {
       });
       continue;
     }
-    if (baseEdge !== undefined && sameEndpoints(baseEdge, edge)) {
+    const kept =
+      baseEdge === undefined
+        ? removedCustomEdges.some((candidate) => sameEndpoints(candidate, edge))
+        : sameEndpoints(inHead(baseEdge), edge);
+    if (kept) {
       continue;
     }
     const read = preludeSteps(edge, isResource, isComponent);

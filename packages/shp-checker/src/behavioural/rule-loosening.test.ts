@@ -1050,6 +1050,49 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
     }
   );
 
+  const renamedLinks: {
+    form: string;
+    edit: (text: string) => string;
+    notes: string[];
+  }[] = [
+    {
+      form: "the relation is renamed",
+      edit: (text) => text.replaceAll("RecommenderInvokesDraftStore", "RecommenderInvokesStore"),
+      notes: []
+    },
+    {
+      form: "its endpoint component is renamed",
+      edit: (text) => text.replaceAll(/\bRecommender\b/g, "Suggester"),
+      notes: ["component renamed: feed::Recommender -> feed::Suggester"]
+    },
+    {
+      form: "its endpoint component and the relation are renamed together",
+      edit: (text) => text.replaceAll("Recommender", "Suggester"),
+      notes: ["component renamed: feed::Recommender -> feed::Suggester"]
+    }
+  ];
+
+  for (const renamed of renamedLinks) {
+    test(
+      lockedIntended(
+        `a custom-kind relation the base already had is not reported when ${renamed.form}`,
+        CLI_DOCS
+      ),
+      async () => {
+        const base = await side("custom_kind_caller", "head");
+        const head = await headWith("custom_kind_caller", "feed.shape", renamed.edit);
+        const loosening = checkShapeModules(head, {
+          repoRoot,
+          baseModules: base,
+          checkLoosening: true
+        });
+        expect(loosening.exitCode).toBe(0);
+        requireNoDiagnostic(loosening, "rule_loosening");
+        expect(loosening.decisionChanges).toEqual(renamed.notes);
+      }
+    );
+  }
+
   test(lockedIntended("checkLoosening needs a base model", CLI_DOCS), async () => {
     const head = await side("trait_removed_from_resource", "head");
     expect(() => checkShapeModules(head, { checkLoosening: true })).toThrow(
