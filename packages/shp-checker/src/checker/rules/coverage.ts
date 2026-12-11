@@ -162,7 +162,7 @@ function sourceMovedAway(
   if (model.shapeUpdatePaths.has(changedFile)) {
     return false;
   }
-  return [...base.functionSources].some(([key, basePath]) => {
+  return [...base.functionSources].some(([key, { path: basePath }]) => {
     if (basePath !== changedFile) {
       return false;
     }

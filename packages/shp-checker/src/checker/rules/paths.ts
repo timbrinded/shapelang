@@ -1,6 +1,7 @@
 // Cited-path existence: every source, evidence, observed, and enforced_by path
 // the model cites must name a file in the repository, and every implementation
-// `paths` glob and binding `when_changed` glob must match at least one. The
+// `paths` glob and binding `when_changed` or `require_changed` glob must match
+// at least one. The
 // checker never reads the filesystem; callers pass the repository's file list,
 // just as they pass the changed files. Attestation sources are not checked,
 // since attesting a deletion names a removed file.
@@ -73,10 +74,11 @@ export function checkCitedPaths(
 }
 
 /**
- * Reports each implementation `paths` glob and binding `when_changed` glob that
- * matches no repository file. Such a glob governs nothing, which is how a typo
- * or a moved directory leaves code ungoverned without any error. A typo in
- * `require_changed` already fails, because no change can satisfy it.
+ * Reports each implementation `paths` glob and binding `when_changed` or
+ * `require_changed` glob that matches no repository file. Such a glob governs
+ * nothing, which is how a typo or a moved directory leaves code ungoverned
+ * without any error. A `require_changed` typo can hide too: a binding is
+ * satisfied when any one of its paths changes.
  */
 export function checkUnmatchedPathGlobs(
   model: Model,
@@ -110,7 +112,7 @@ export function checkUnmatchedPathGlobs(
       unmatched("implementation", implementation.name, implementation.paths)
     ),
     ...[...model.bindings.values()].flatMap((binding) =>
-      unmatched("binding", binding.name, binding.whenChanged)
+      unmatched("binding", binding.name, [...binding.whenChanged, ...binding.requireChanged])
     )
   ];
 }

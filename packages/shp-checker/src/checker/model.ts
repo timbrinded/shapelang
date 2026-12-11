@@ -320,8 +320,8 @@ export type SemanticDiagnostic =
       guardKind: ContextKind;
       guard: string;
       target: string;
-      /** The guarding rationale or memory, filled in after the checks run. */
-      decisions?: DecisionText[];
+      /** The change entry that restated the function without a `source`, when one did. */
+      restatedBy?: string;
       filePath?: string;
       causedBy: string[];
     }
@@ -527,17 +527,22 @@ export type BaseModel = {
   attestationFreeTexts: ReadonlyMap<string, string>;
   /** Identity keys of every reevaluation in the base. */
   reevaluationKeys: ReadonlySet<string>;
+  /** Every base reevaluation's summary, as `reevaluationSummaryKey` values. */
+  reevaluationSummaries: ReadonlySet<string>;
   /** `kind:name` of every rationale and memory in the base. */
   contextKeys: ReadonlySet<string>;
   /** Each authored base function's `source` path, keyed by `Component.fn`. */
-  functionSources: ReadonlyMap<string, string>;
+  functionSources: ReadonlyMap<string, BasePath>;
   /** Every trait in the base, prelude traits included. */
   traitNames: ReadonlySet<string>;
   /** Identity of every `change` entry in the base that emitted a change event. */
   changeEntryKeys: ReadonlySet<string>;
-  /** Each base rationale or memory's `enforced_by` paths, as `enforcedByKey` values. */
-  enforcedByKeys: ReadonlySet<string>;
+  /** Each base rationale or memory's `enforced_by` paths, keyed by `kind:name`. */
+  enforcedBy: ReadonlyMap<string, readonly BasePath[]>;
 };
+
+/** A repository path a base declaration names, with the `.shape` file that declares it. */
+export type BasePath = { path: string; declaredIn: string };
 
 export type Fact =
   | { kind: "resource"; name: string; provenance: Provenance }

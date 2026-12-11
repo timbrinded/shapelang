@@ -273,11 +273,28 @@ describe("guards on edited function sources", () => {
         "guarded_shape_changed"
       );
 
-      // Control: the same change block already in the base does not fire again.
+      // Control: the same change block already in the base does not fire again,
+      // even after a comment or a layout change inside the entry.
       requireNoDiagnostic(
         check(`${old}${modifyMerge}`, { baseModules: input(`${old}${modifyMerge}`), changedFiles }),
         "guarded_shape_changed"
       );
+      const relaid = modifyMerge
+        .replace("effects complete {", "effects complete{ // unchanged entry")
+        .replace("    }\n}", "    }\n\n}");
+      expect(relaid).not.toBe(modifyMerge);
+      requireNoDiagnostic(
+        check(`${old}${relaid}`, { baseModules: input(`${old}${modifyMerge}`), changedFiles }),
+        "guarded_shape_changed"
+      );
+      // A carried change block does not hide a later edit of the source: the old
+      // reevaluation does not clear that.
+      const carried = check(`${old}${modifyMerge}`, {
+        baseModules: input(`${old}${modifyMerge}`),
+        changedFiles: [...changedFiles, "src/editor/merge.ts"]
+      });
+      requireNoDiagnostic(carried, "guarded_shape_changed");
+      requireDiagnostic(carried, "guarded_source_changed");
 
       // Rewriting a carried-over change block makes it new.
       const edited = modifyMerge.replace(
@@ -287,6 +304,55 @@ describe("guards on edited function sources", () => {
       requireDiagnostic(
         check(`${old}${edited}`, { baseModules: input(`${old}${modifyMerge}`), changedFiles }),
         "guarded_shape_changed"
+      );
+
+      // Redating the old reevaluation does not make it a review of this change.
+      const redated = old.replace('decided_on "2026-09-28"', 'decided_on "2026-12-10"');
+      expect(redated).not.toBe(old);
+      requireDiagnostic(
+        check(`${redated}${modifyMerge}`, { baseModules: input(old), changedFiles }),
+        "guarded_shape_changed"
+      );
+    }
+  );
+
+  test(
+    lockedIntended(
+      "with a base, an unchanged change entry whose target now resolves elsewhere counts as new",
+      CHANGE_CURRENCY_ANCHOR
+    ),
+    () => {
+      const old = editor(reevaluation("Reviewed in an earlier change."));
+      const tools = (header: string) => `module tools
+${header}
+change RefactorMerge {
+  modify fn Editor.mergeAutosaves
+    source ts("src/editor/merge.ts#mergeAutosaves")
+    effects complete {
+      Read<editor::Autosave>
+    }
+}
+`;
+      const localEditor = `
+component Editor {
+  fn mergeAutosaves
+    source ts("src/tools/merge.ts#mergeAutosaves")
+    effects complete {
+      Read<editor::Autosave>
+    }
+}
+`;
+      const modules = (toolsSource: string) => [
+        ...input(old),
+        ...input(toolsSource, "shape/tools.shape")
+      ];
+      const result = checkShapeModules(modules(tools("\nimport editor\n")), {
+        repoRoot: "/repo",
+        baseModules: modules(tools(`\nimport editor\n${localEditor}`)),
+        changedFiles: ["shape/tools.shape"]
+      });
+      expect(requireDiagnostic(result, "guarded_shape_changed").target).toBe(
+        "editor::Editor.mergeAutosaves"
       );
     }
   );
@@ -396,7 +462,9 @@ change NarrowFeed {
       const removed = check(withoutSource, { baseModules: input(editor()), changedFiles });
       const fired = requireDiagnostic(removed, "guarded_source_changed");
       expect([fired.changedFile, fired.trigger]).toEqual(["src/editor/merge.ts", "source"]);
-      expect(fired.causedBy[0]).toBe("base fn Editor.mergeAutosaves source src/editor/merge.ts");
+      expect(fired.causedBy[0]).toBe(
+        "base shape/editor.shape: fn Editor.mergeAutosaves source src/editor/merge.ts"
+      );
 
       const repointed = editor().replace(
         'source ts("src/editor/merge.ts#mergeAutosaves")',
@@ -433,8 +501,22 @@ change NarrowFeed {
       expectOrderedFragments(render(check(withoutSource)), [
         "error: guarded function has no source",
         "fn Editor.mergeAutosaves is protected by memory MergeRefactorConstraint, but it names no source file",
-        'Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."',
         "add a source line to fn Editor.mergeAutosaves"
+      ]);
+      // A model correction, not a decision to weigh, so no Decision line.
+      expect(render(check(withoutSource))).not.toContain("Decision (");
+
+      // A modify fn entry restates the whole function, so one without a source
+      // drops it, and the fix belongs in the entry.
+      const restated = check(
+        editor(modifyMerge.replace('    source ts("src/editor/merge.ts#mergeAutosaves")\n', ""))
+      );
+      expect(requireDiagnostic(restated, "guarded_function_without_source").restatedBy).toBe(
+        "shape/editor.shape: change RefactorMerge modify fn Editor.mergeAutosaves"
+      );
+      expectOrderedFragments(render(restated), [
+        "error: guarded function has no source",
+        "restate the source line in the change entry that rewrites fn Editor.mergeAutosaves"
       ]);
 
       // Controls: the function with a source, and a guard narrowed to its description.
@@ -468,6 +550,21 @@ change NarrowFeed {
         check(decoy, { baseModules: input(decoy), changedFiles }),
         "guarded_source_changed"
       );
+
+      // Control: a memory the change adds, with the trait it protects, reads
+      // the trait from the head, so a change entry that keeps it passes.
+      const ordered =
+        `${editor("", "  protects {\n    shape SyncOrdering\n  }\n")}\ntrait SyncOrdering {\n}\n${modifyMerge}`
+          .replaceAll(
+            "fn mergeAutosaves : RefactorSensitive",
+            "fn mergeAutosaves : RefactorSensitive, SyncOrdering"
+          )
+          .replace(
+            "modify fn Editor.mergeAutosaves : RefactorSensitive",
+            "modify fn Editor.mergeAutosaves : RefactorSensitive, SyncOrdering"
+          );
+      const withoutMemory = editor().replace(/\nmemory [\s\S]*$/, "\n");
+      expect(check(ordered, { baseModules: input(withoutMemory), changedFiles }).exitCode).toBe(0);
     }
   );
 
@@ -517,7 +614,7 @@ describe("tests that enforce a decision", () => {
         "error: guarded source changed",
         `${testPath} changed. It is a test that enforces memory MergeRefactorConstraint, which protects fn Editor.mergeAutosaves.`,
         'Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."',
-        `restore the test, or leave ${testPath} unchanged;`,
+        `keep the test checking what the decision says, or leave ${testPath} unchanged;`,
         "if it drops the decision, stop and ask EditorTeam.",
         `memory MergeRefactorConstraint enforced_by test("${testPath}")`
       ]);
@@ -554,6 +651,81 @@ describe("tests that enforce a decision", () => {
       requireNoDiagnostic(
         check(enforced(), { baseModules: input(editor()), changedFiles }),
         "guarded_source_changed"
+      );
+      // Redating the old reevaluation does not make it written for this change.
+      const redated = reviewed.replace('decided_on "2026-09-28"', 'decided_on "2026-12-10"');
+      requireDiagnostic(
+        check(redated, { baseModules: input(reviewed), changedFiles }),
+        "guarded_source_changed"
+      );
+    }
+  );
+
+  test(
+    lockedIntended(
+      "with a base, removing or repointing the link while editing the test still fires",
+      TEST_ANCHOR
+    ),
+    () => {
+      const changedFiles = [testPath, "shape/editor.shape"];
+      const fired = requireDiagnostic(
+        check(editor(), { baseModules: input(enforced()), changedFiles }),
+        "guarded_source_changed"
+      );
+      expect([fired.changedFile, fired.trigger]).toEqual([testPath, "enforcing_test"]);
+      expect(fired.causedBy[0]).toBe(
+        `base shape/editor.shape: memory MergeRefactorConstraint enforced_by ${testPath}`
+      );
+      const repointed = enforced().replace(testPath, "tests/editor/word-count.test.ts");
+      requireDiagnostic(
+        check(repointed, { baseModules: input(enforced()), changedFiles }),
+        "guarded_source_changed"
+      );
+
+      // Control: the link removed with the test left unchanged does not fire.
+      requireNoDiagnostic(
+        check(editor(), { baseModules: input(enforced()), changedFiles: ["shape/editor.shape"] }),
+        "guarded_source_changed"
+      );
+    }
+  );
+
+  test(
+    lockedIntended(
+      "moving an enforcing test needs a reevaluation, like moving the code, and is not a decision edit",
+      TEST_ANCHOR
+    ),
+    () => {
+      const movedPath = "tests/editor/merge/out-of-order-autosaves.test.ts";
+      const options = {
+        baseModules: input(enforced()),
+        changedFiles: [testPath, movedPath, "shape/editor.shape"],
+        deletedFiles: [testPath],
+        checkLoosening: true
+      };
+      const moved = (extra = "") => enforced(extra).replace(testPath, movedPath);
+
+      // The old path is deleted in this change, so the guard fires on it.
+      const unreviewed = check(moved(), options);
+      expect(requireDiagnostic(unreviewed, "guarded_source_changed").changedFile).toBe(testPath);
+      requireNoDiagnostic(unreviewed, "decision_edit");
+
+      const reviewed = check(
+        moved(reevaluation("The test moved unchanged.", `evidence test("${movedPath}")`)),
+        options
+      );
+      expect(reviewed.exitCode).toBe(0);
+      expect(reviewed.decisionChanges).toContain(
+        `memory MergeRefactorConstraint: enforcing test moved: ${testPath} -> ${movedPath}`
+      );
+
+      // Control: when the old test still exists, dropping it is a decision edit.
+      const kept = check(
+        moved(reevaluation("The test moved unchanged.", `evidence test("${movedPath}")`)),
+        { ...options, deletedFiles: [] }
+      );
+      expect(requireDiagnostic(kept, "decision_edit").edit).toBe(
+        "drops enforcing tests from memory MergeRefactorConstraint"
       );
     }
   );
@@ -647,7 +819,32 @@ rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
       });
       expect(noted.exitCode).toBe(0);
       expect(noted.decisionChanges).toContain(
-        `reevaluation MergeRechecked cites ${testPath}, which this change also edits`
+        `reevaluation MergeRechecked cites ${testPath}, an enforcing test this change also edits`
+      );
+      // Control: evidence that names an edited file no decision lists in
+      // enforced_by, such as the guarded source, has no such note.
+      const sourceCited = check(
+        enforced(reevaluation("Sync v3 delivers in order.", 'evidence ts("src/editor/merge.ts")')),
+        {
+          baseModules: input(enforced()),
+          changedFiles: ["src/editor/merge.ts", "shape/editor.shape"],
+          checkLoosening: true
+        }
+      );
+      expect(
+        (sourceCited.decisionChanges ?? []).filter((line) => line.includes("also edits"))
+      ).toEqual([]);
+      // Redating a base reevaluation is reported as a rewrite, not as a new one.
+      const redated = check(
+        reviewed.replace('decided_on "2026-09-28"', 'decided_on "2026-12-10"'),
+        {
+          baseModules: input(reviewed),
+          changedFiles: ["shape/editor.shape"],
+          checkLoosening: true
+        }
+      );
+      expect(redated.decisionChanges).toContain(
+        'reevaluation rewritten: MergeRechecked satisfies memory MergeRefactorConstraint, outcome Confirmed: "Sync v3 delivers in order." (changed: decided_on)'
       );
       // Control: the same reevaluation with the test left unchanged has no such note.
       const untouched = check(reviewed, {

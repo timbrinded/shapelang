@@ -118,7 +118,7 @@ resource DiagnosticsModuleFormatGuardRequiredAstAnchor : GeneratedAstAnchor {
 
 resource DiagnosticsModuleFormatGuardedFunctionWithoutSourceDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatGuardedFunctionWithoutSourceDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:b59f35c452b38443541cebdbca12b1e1f5ee1c18d9c817d1e12b1bb6044278e5")
+  fingerprint ast.semantic_subtree_v1("sha256:47ca0a83e3e5e801e15cfccce0570bbbbc52da660204de40920055b71c741ba5")
 }
 
 resource DiagnosticsModuleFormatGuardedShapeChangedDiagnosticAstAnchor : GeneratedAstAnchor {
@@ -128,7 +128,7 @@ resource DiagnosticsModuleFormatGuardedShapeChangedDiagnosticAstAnchor : Generat
 
 resource DiagnosticsModuleFormatGuardedSourceChangedDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatGuardedSourceChangedDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:10b9373c50dc2f4e5f710b8dd77cdae7edd0ee3b4b2e24ef799d4adec1461c6d")
+  fingerprint ast.semantic_subtree_v1("sha256:f0cdbc9ab935bf6d9c92a72fe7f20d643e606addb080d7ad66c8024d6e519fd1")
 }
 
 resource DiagnosticsModuleFormatInvalidCandidateEffectDiagnosticAstAnchor : GeneratedAstAnchor {
@@ -613,7 +613,7 @@ relation DiagnosticsModuleFormatGuardedFunctionWithoutSourceDiagnosticGeneratedF
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatGuardedFunctionWithoutSourceDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatGuardedFunctionWithoutSourceDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatGuardedFunctionWithoutSourceDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b59f35c452b38443541cebdbca12b1e1f5ee1c18d9c817d1e12b1bb6044278e5")
+  expects DiagnosticsModuleFormatGuardedFunctionWithoutSourceDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:47ca0a83e3e5e801e15cfccce0570bbbbc52da660204de40920055b71c741ba5")
   summary "fn DiagnosticsModule.formatGuardedFunctionWithoutSourceDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatGuardedFunctionWithoutSourceDiagnostic."
 }
 
@@ -629,7 +629,7 @@ relation DiagnosticsModuleFormatGuardedSourceChangedDiagnosticGeneratedFromDiagn
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatGuardedSourceChangedDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatGuardedSourceChangedDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatGuardedSourceChangedDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:10b9373c50dc2f4e5f710b8dd77cdae7edd0ee3b4b2e24ef799d4adec1461c6d")
+  expects DiagnosticsModuleFormatGuardedSourceChangedDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:f0cdbc9ab935bf6d9c92a72fe7f20d643e606addb080d7ad66c8024d6e519fd1")
   summary "fn DiagnosticsModule.formatGuardedSourceChangedDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatGuardedSourceChangedDiagnostic."
 }
 

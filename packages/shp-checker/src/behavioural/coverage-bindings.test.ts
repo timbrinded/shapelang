@@ -586,9 +586,10 @@ describe("#61 coverage/bindings enforcement vs vacuity + self-model dogfood", ()
     }
   );
 
-  // A `paths` or `when_changed` glob that matches no repository file governs
-  // nothing, so a typo or a moved directory would leave code ungoverned
-  // silently. With the file list, each such glob is reported; one that matches
+  // A `paths`, `when_changed` or `require_changed` glob that matches no
+  // repository file governs nothing, so a typo or a moved directory would leave
+  // code ungoverned silently; a binding is satisfied by any one of its
+  // require_changed paths, so a typo in one of several hides too. With the file list, each such glob is reported; one that matches
   // a file is not, and without the list nothing is checked.
   test(
     lockedIntended(
@@ -622,6 +623,7 @@ describe("#61 coverage/bindings enforcement vs vacuity + self-model dogfood", ()
           "  }",
           "  require_changed paths {",
           `    "docs/history.md"`,
+          `    "docs/histroy-guide.md"`,
           "  }",
           "  allow attest docs_not_needed",
           "}",
@@ -640,6 +642,7 @@ describe("#61 coverage/bindings enforcement vs vacuity + self-model dogfood", ()
             : []
         )
       ).toEqual([
+        "binding history::HistoryDocs docs/histroy-guide.md",
         "binding history::HistoryDocs src/history/purge.ts",
         "implementation history::HistoryImpl src/histroy/**/*.ts"
       ]);
@@ -652,7 +655,12 @@ describe("#61 coverage/bindings enforcement vs vacuity + self-model dogfood", ()
       // Controls: every glob matching a file, and no file list at all.
       expect(
         checkShapeModules([{ module, filePath: "shape/history.shape" }], {
-          repositoryFiles: [...repositoryFiles, "src/histroy/typo.ts", "src/history/purge.ts"]
+          repositoryFiles: [
+            ...repositoryFiles,
+            "src/histroy/typo.ts",
+            "src/history/purge.ts",
+            "docs/histroy-guide.md"
+          ]
         }).ok
       ).toBe(true);
       expect(checkShapeModules([{ module, filePath: "shape/history.shape" }]).ok).toBe(true);

@@ -28,7 +28,7 @@ resource ChangesModuleApplyRemoveFunctionChangeEntryAstAnchor : GeneratedAstAnch
 
 resource ChangesModuleChangeEntryKeyAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/changes.ts#changeEntryKey")
-  fingerprint ast.semantic_subtree_v1("sha256:0734d777edf38122646c29f68b215ab1dad503beca716cbf039850abe8ac7081")
+  fingerprint ast.semantic_subtree_v1("sha256:07fff7b42b77cb6f414df1473e22dfba8154f08f74ba397c1f2d955f02591f8d")
 }
 
 resource ChangesModuleChangeEntryTargetAstAnchor : GeneratedAstAnchor {
@@ -93,7 +93,7 @@ resource ChangesModuleLowerDeclarationAstAnchor : GeneratedAstAnchor {
 
 resource ChangesModulePlanChangeAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/changes.ts#planChange")
-  fingerprint ast.semantic_subtree_v1("sha256:754f199d32eaaa331bda8b0b6daed2df0f20eebc6060adb4066d80a39a57c85d")
+  fingerprint ast.semantic_subtree_v1("sha256:762d360a6b03ee5fd7cd1f46e2f58e33a9bfa11e2049850b752beca744a185f1")
 }
 
 resource ChangesModulePushInvalidChangeAstAnchor : GeneratedAstAnchor {
@@ -245,7 +245,7 @@ relation ChangesModuleChangeEntryKeyGeneratedFromChangesModuleChangeEntryKeyAstA
   kind generated_from
   connects ChangesModule -> ChangesModuleChangeEntryKeyAstAnchor
   roles { ChangesModule as generated, ChangesModuleChangeEntryKeyAstAnchor as syntax }
-  expects ChangesModuleChangeEntryKeyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:0734d777edf38122646c29f68b215ab1dad503beca716cbf039850abe8ac7081")
+  expects ChangesModuleChangeEntryKeyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:07fff7b42b77cb6f414df1473e22dfba8154f08f74ba397c1f2d955f02591f8d")
   summary "fn ChangesModule.changeEntryKey generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/changes.ts#changeEntryKey."
 }
 
@@ -349,7 +349,7 @@ relation ChangesModulePlanChangeGeneratedFromChangesModulePlanChangeAstAnchor {
   kind generated_from
   connects ChangesModule -> ChangesModulePlanChangeAstAnchor
   roles { ChangesModule as generated, ChangesModulePlanChangeAstAnchor as syntax }
-  expects ChangesModulePlanChangeAstAnchor fingerprint ast.semantic_subtree_v1("sha256:754f199d32eaaa331bda8b0b6daed2df0f20eebc6060adb4066d80a39a57c85d")
+  expects ChangesModulePlanChangeAstAnchor fingerprint ast.semantic_subtree_v1("sha256:762d360a6b03ee5fd7cd1f46e2f58e33a9bfa11e2049850b752beca744a185f1")
   summary "fn ChangesModule.planChange generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/changes.ts#planChange."
 }
 

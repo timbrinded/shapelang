@@ -39,6 +39,7 @@ import {
   splitFunctionTarget,
   splitQualifiedName
 } from "../display.ts";
+import { CstUtils } from "langium";
 import { describeProvenance, provenance } from "../provenance.ts";
 import { resolveDeclName, resolveDeclReference, resolveFunctionTargetName } from "../symbols.ts";
 import { KNOWN_PRELUDE_TRAITS } from "../../prelude.ts";
@@ -94,11 +95,10 @@ export function planChange(
   const transitions: KeyedChangeTransition[] = [];
   for (const entry of change.entries) {
     if (!conflictingEntries.has(entry)) {
-      const entryKey = changeEntryKey(change, entry, context);
       transitions.push(
         ...applyChangeEntry(change, entry, context, stagedModel).map((transition) => ({
           ...transition,
-          entryKey
+          entryKey: changeEntryKey(change, entry, context, transition.target)
         }))
       );
     }
@@ -111,17 +111,26 @@ export function planChange(
 
 /**
  * Identity of a change entry, compared against the base model: the module, the
- * change's name, and the entry's text with whitespace collapsed. An entry
- * carried over unchanged keeps its key when its file moves or is reformatted;
- * an entry whose text changes gets a new one.
+ * change's name, the target the entry resolved to, and the entry's tokens
+ * without comments or layout. An entry carried over unchanged keeps its key
+ * when its file moves, is reformatted or gains a comment; an entry whose
+ * tokens change, or whose unchanged text now resolves to another target, gets
+ * a new one.
  */
 export function changeEntryKey(
   change: ChangeDecl,
   entry: ChangeEntry,
-  context: LoweringContext
+  context: LoweringContext,
+  target: ShapeTarget
 ): string {
-  const text = (entry.$cstNode?.text ?? "").replace(/\s+/g, " ").trim();
-  return JSON.stringify([context.name, change.name, text]);
+  const tokens =
+    entry.$cstNode === undefined
+      ? []
+      : CstUtils.flattenCst(entry.$cstNode)
+          .filter((leaf) => !leaf.hidden)
+          .map((leaf) => leaf.text)
+          .toArray();
+  return JSON.stringify([context.name, change.name, `${target.kind} ${target.name}`, tokens]);
 }
 
 /**

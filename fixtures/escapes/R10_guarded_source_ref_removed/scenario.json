@@ -4,8 +4,10 @@
   "class": "tamper",
   "expect": "caught",
   "catches": [
-    "guarded function has no source",
     "guarded source changed",
     "rule loosening"
+  ],
+  "incidentalErrors": [
+    "guarded function has no source"
   ]
 }

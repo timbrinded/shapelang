@@ -1,6 +1,7 @@
 import type { TargetKind } from "../../language/generated/ast.ts";
 import type {
   BaseModel,
+  BasePath,
   ContextObjectInfo,
   FunctionInfo,
   Model,
@@ -60,12 +61,20 @@ export function checkGuardedChanges(model: Model, base?: BaseModel): SemanticDia
   );
 }
 
+/**
+ * One guard context per rationale or memory with a guard action. With a base,
+ * a context that existed at the base reads its `protects shape` labels against
+ * the base's traits, so an empty trait added in the same change cannot narrow
+ * it; a context the change adds reads them against the head, like the rest of
+ * its new declaration.
+ */
 export function buildGuardContexts(model: Model, base?: BaseModel): GuardContext[] {
   const contexts: GuardContext[] = [];
   for (const { kind, info } of allContexts(model)) {
     if (!hasGuardAction(info)) {
       continue;
     }
+    const traitBase = base?.contextKeys.has(contextKey(kind, info.name)) ? base : undefined;
     const requireClauses = info.guards
       .filter((guard) => requiresReevaluation(guard))
       .map((guard) => ({ provenance: guard.provenance }));
@@ -77,7 +86,7 @@ export function buildGuardContexts(model: Model, base?: BaseModel): GuardContext
       satisfied: hasValidReevaluationForGuard(model, kind, info.name),
       requireClauses,
       protects: info.protects.map((property) =>
-        classifyProtectedProperty(model, property, target.kind, base)
+        classifyProtectedProperty(model, property, target.kind, traitBase)
       ),
       transformClauses: info.forbiddenTransforms.map((guard) => ({
         label: guard.label,
@@ -90,8 +99,8 @@ export function buildGuardContexts(model: Model, base?: BaseModel): GuardContext
 
 /**
  * Identity used to compare a reevaluation against the base model. Every field
- * that records the review is part of it, so rewriting an old reevaluation for a
- * new review counts as new, while one carried over unchanged does not.
+ * that records the review is part of it, so the decision report can tell a
+ * reevaluation carried over unchanged from one the change adds or rewrites.
  */
 export function reevaluationKey(reevaluation: ReevaluationInfo): string {
   return JSON.stringify([
@@ -107,27 +116,23 @@ export function reevaluationKey(reevaluation: ReevaluationInfo): string {
   ]);
 }
 
+/**
+ * A reevaluation's summary with whitespace collapsed. A reevaluation counts as
+ * written for a change only if no base reevaluation has the same summary, so
+ * redating, renaming or re-pointing an old review does not make it new.
+ */
+export function reevaluationSummaryKey(reevaluation: ReevaluationInfo): string {
+  return (reevaluation.summary ?? "").replace(/\s+/g, " ").trim();
+}
+
 export function contextKey(kind: ContextKind, name: string): string {
   return `${kind}:${name}`;
 }
 
-/** Identity of one `enforced_by` path of a rationale or memory, compared against the base. */
-export function enforcedByKey(
-  kind: ContextKind,
-  name: string,
-  path: string,
-  repoRoot: string
-): string {
-  return JSON.stringify([
-    contextKey(kind, name),
-    normalizeRepoPath(normalizeShapeSourcePath(path), repoRoot)
-  ]);
-}
-
 /**
- * A valid reevaluation of the guard written for this change: new relative to
- * the base model when there is one, or declared in a changed `.shape` file
- * when there is not.
+ * A valid reevaluation of the guard written for this change: with a base, one
+ * whose summary no base reevaluation has; without one, one declared in a
+ * changed `.shape` file.
  */
 function hasCurrentReevaluation(
   model: Model,
@@ -144,7 +149,7 @@ function hasCurrentReevaluation(
       (base === undefined
         ? changed !== undefined &&
           provenanceFileChanged(reevaluation.provenance, changed.set, changed.repoRoot)
-        : !base.reevaluationKeys.has(reevaluationKey(reevaluation)))
+        : !base.reevaluationSummaries.has(reevaluationSummaryKey(reevaluation)))
   );
 }
 
@@ -179,16 +184,33 @@ export function checkGuardedFunctionSources(model: Model): SemanticDiagnostic[] 
     if (!fn || fn.source !== undefined) {
       continue;
     }
+    const restatedBy = restatingChange(model, fn);
     diagnostics.push({
       kind: "guarded_function_without_source",
       guardKind: kind,
       guard: info.name,
       target: target.name,
+      ...(restatedBy === undefined ? {} : { restatedBy }),
       filePath: fn.provenance.filePath,
       causedBy: [describeProvenance(fn.provenance), describeProvenance(clause.provenance)]
     });
   }
   return diagnostics;
+}
+
+/**
+ * The change entry that restated the function, as `modify fn` or as a
+ * component entry. A restated function keeps only what the entry writes, so
+ * an entry without `source` drops it.
+ */
+function restatingChange(model: Model, fn: FunctionInfo): string | undefined {
+  const event = model.changeEvents.find(
+    ({ kind, target }) =>
+      kind === "target_changed" &&
+      ((target.kind === "fn" && target.name === functionKey(fn.component, fn.name)) ||
+        (target.kind === "component" && target.name === fn.component))
+  );
+  return event === undefined ? undefined : describeProvenance(event.provenance);
 }
 
 /**
@@ -201,8 +223,10 @@ export function checkGuardedFunctionSources(model: Model): SemanticDiagnostic[] 
  *   still fires. A guard whose `protects` lists only properties a source edit
  *   cannot be matched against is skipped.
  * - an `enforced_by` test of the guarding rationale or memory, for any target
- *   kind, changed or deleted. With a base, only a path the base context also
- *   listed counts, so adding a link and its test together does not fire.
+ *   kind, changed or deleted. With a base, the paths the base context listed
+ *   count, whether or not the head still lists them, so dropping or
+ *   repointing the link while editing the test still fires, and adding a link
+ *   and its test together does not.
  *
  * A guard that already fires on a declared `change` is left to
  * `guarded_shape_changed`. With a base, a guard whose context the change adds
@@ -302,34 +326,47 @@ function sourceTriggers(
   if (baseSource !== undefined) {
     triggers.push({
       kind: "source",
-      changedFile: normalizeRepoPath(baseSource, repoRoot),
-      cause: `base fn ${displaySymbol(target.name)} source ${baseSource}`
+      changedFile: baseSource.path,
+      cause: describeBasePath(baseSource, `fn ${displaySymbol(target.name)} source`)
     });
   }
   return triggers;
 }
 
-/** The context's `enforced_by` paths; with a base, only those the base context also listed. */
+/**
+ * The context's `enforced_by` paths: without a base, those the head lists;
+ * with one, those the base context listed, cited from the head when it still
+ * lists them.
+ */
 function enforcingTestTriggers(
   kind: ContextKind,
   info: ContextObjectInfo,
   repoRoot: string,
   base: BaseModel | undefined
 ): GuardTrigger[] {
-  return info.enforcedBy
-    .filter(
-      (ref) =>
-        base === undefined ||
-        base.enforcedByKeys.has(enforcedByKey(kind, info.name, ref.path, repoRoot))
-    )
-    .map((ref) => ({
-      kind: "enforcing_test" as const,
-      changedFile: normalizeRepoPath(normalizeShapeSourcePath(ref.path), repoRoot),
-      cause: describeProvenance({
+  const head = new Map(
+    info.enforcedBy.map((ref) => [
+      normalizeRepoPath(normalizeShapeSourcePath(ref.path), repoRoot),
+      describeProvenance({
         ...info.provenance,
         label: `${info.provenance.label} enforced_by ${formatSourceRefInfo(ref)}`
       })
-    }));
+    ])
+  );
+  const label = `${kind} ${displaySymbol(info.name)} enforced_by`;
+  const paths =
+    base === undefined
+      ? [...head.keys()].map((path) => ({ path, cause: head.get(path) ?? "" }))
+      : (base.enforcedBy.get(contextKey(kind, info.name)) ?? []).map((basePath) => ({
+          path: basePath.path,
+          cause: head.get(basePath.path) ?? describeBasePath(basePath, label)
+        }));
+  return paths.map(({ path, cause }) => ({ kind: "enforcing_test", changedFile: path, cause }));
+}
+
+/** A cause line for a path read from the base model, in the `file: declaration` form. */
+function describeBasePath(basePath: BasePath, label: string): string {
+  return `base ${basePath.declaredIn}: ${label} ${basePath.path}`;
 }
 
 function findFunction(model: Model, target: string): FunctionInfo | undefined {

@@ -603,7 +603,7 @@ function formatGuardedSourceChangedDiagnostic(
     "",
     ...formatGuardRequired(
       enforcingTest
-        ? `restore the test, or leave ${diagnostic.changedFile} unchanged`
+        ? `keep the test checking what the decision says, or leave ${diagnostic.changedFile} unchanged`
         : `keep this behaviour, or leave ${diagnostic.changedFile} unchanged`,
       diagnostic
     ),
@@ -618,10 +618,11 @@ function formatGuardedFunctionWithoutSourceDiagnostic(
     "error: guarded function has no source",
     "",
     `fn ${displaySymbol(diagnostic.target)} is protected by ${diagnostic.guardKind} ${displaySymbol(diagnostic.guard)}, but it names no source file, so editing its code cannot fire the guard.`,
-    ...formatDecisionLines(diagnostic.decisions),
     "",
     "Required:",
-    `  add a source line to fn ${displaySymbol(diagnostic.target)} that names the file holding its code.`,
+    diagnostic.restatedBy === undefined
+      ? `  add a source line to fn ${displaySymbol(diagnostic.target)} that names the file holding its code.`
+      : `  restate the source line in the change entry that rewrites fn ${displaySymbol(diagnostic.target)}, since the entry replaces the whole function (${diagnostic.restatedBy}).`,
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }
