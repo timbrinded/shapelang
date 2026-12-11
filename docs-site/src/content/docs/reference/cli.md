@@ -60,7 +60,7 @@ Parses the Shape model and runs every semantic check. With `--changed-files`, it
 | `--base-ref REF` | Compare attestations against the Shape model at the merge base of `REF` and `HEAD`, read from git. See [Base model](#base-model). |
 | `--base-model DIR` | Compare attestations against a copy of the base model in `DIR`, kept at repository paths. Cannot be combined with `--base-ref`. |
 | `--check-loosening` | With `--base-ref` or `--base-model`, fail when an edit to a rule, trait, design memory, or governed path is what lets the model pass, and when the change removes or narrows a recorded decision (a rule or trait, a final forbid, a memory or rationale, an `on_change` implementation or binding; not in the pinned release yet). See [Rule loosening and decision edits](#rule-loosening-and-decision-edits). |
-| `--check-cited-paths` | Fail when a cited `source`, `evidence`, or `enforced_by` path is not a file in the git repository, or an implementation or binding glob (`paths`, `when_changed`, `require_changed`) matches none (`enforced_by` and globs: not in the pinned release yet). See [Cited paths](#cited-paths). |
+| `--check-cited-paths` | Fail when a cited `source`, `evidence`, `observed`, or `enforced_by` path is not a file in the git repository, or an implementation or binding glob (`paths`, `when_changed`, `require_changed`) matches none (`enforced_by` and globs: not in the pinned release yet). See [Cited paths](#cited-paths). |
 | `--check-source-effects` | With `--changed-files`, read each changed source file lexically and fail when it deletes, truncates, or drops a resource that a final forbid protects (not in the pinned release yet). See [Source effects](#source-effects). |
 | `--as-of YYYY-MM-DD` | Freshness reference date (ISO `YYYY-MM-DD`); enforces stale design memory deterministically. See [Freshness](#freshness). |
 | `--strict-freshness` | Shorthand for `--as-of` today (UTC); fails when `review_by` is before today. |
@@ -168,7 +168,7 @@ error: --as-of expects an ISO YYYY-MM-DD date, received "2026-02-30"
 shp coverage --changed-files changed.txt [--base-ref REF | --base-model DIR] [files...]
 ```
 
-Runs the same semantic checks as `shp check` plus changed-file coverage, but not bindings. The changed-file list also fires guards on edited function sources and on edited `enforced_by` tests, as in [`shp check`](#shp-check).
+Runs the same semantic checks as `shp check` plus changed-file coverage, but not bindings. The changed-file list also fires guards on edited function sources and on edited `enforced_by` tests (not in the pinned release yet), as in [`shp check`](#shp-check).
 
 | Flag | Meaning |
 | --- | --- |

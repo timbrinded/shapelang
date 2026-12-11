@@ -970,7 +970,7 @@ caused by:
 Errors from recorded decisions: guarded source changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-When the changed file is a test that the context lists in `enforced_by`, the first line and the first `Required:` line name the test instead (excerpt):
+When the changed file is a test that the context lists in `enforced_by` (not in the pinned release yet), the first line and the first `Required:` line name the test instead (excerpt):
 
 ```text
 error: guarded source changed
@@ -982,7 +982,7 @@ Required:
   keep the test checking what the decision says, or leave tests/editor/out-of-order-autosaves.test.ts unchanged;
 ```
 
-**Cause.** A changed file is the `source` of a function that a `rationale` or `memory` guards with `on_change require ReEvaluation`, at the head or at the base, or a test the context lists in `enforced_by` (with a base model, the tests the base lists, whether or not the head still lists them), and no valid reevaluation of that context was written for this change: one whose `summary` no base reevaluation has when there is a base model, or one declared in a changed `.shape` file when there is not. Each changed file is reported once. `caused by` names the function, or the `enforced_by` line, and the guard clause; a path read from the base model is cited as `base FILE: ...`. [When the guarded code changes](/shapelang/concepts/design-memory/#when-the-guarded-code-changes) lists the guards that do not fire this way, and [Tests that enforce a decision](/shapelang/concepts/design-memory/#tests-that-enforce-a-decision) explains `enforced_by`.
+**Cause.** A changed file is the `source` of a function that a `rationale` or `memory` guards with `on_change require ReEvaluation`, at the head or at the base, or a test the context lists in `enforced_by` (with a base model, the tests the base lists, whether or not the head still lists them; the base `source` and `enforced_by` triggers are not in the pinned release yet), and no valid reevaluation of that context was written for this change: one whose `summary` no base reevaluation has when there is a base model, or one declared in a changed `.shape` file when there is not. Each changed file is reported once. `caused by` names the function, or the `enforced_by` line, and the guard clause; a path read from the base model is cited as `base FILE: ...`. [When the guarded code changes](/shapelang/concepts/design-memory/#when-the-guarded-code-changes) lists the guards that do not fire this way, and [Tests that enforce a decision](/shapelang/concepts/design-memory/#tests-that-enforce-a-decision) explains `enforced_by`.
 
 **Fix.** Review the change against the summary on the `Decision` line. If the code, or the test, no longer does what the decision says, change it back. If the change keeps the decision, add a `reevaluation` that satisfies the context and says how, with its evidence. If the change drops the decision, stop and ask the owner. A reevaluation carried over from an earlier change does not count, so write a new one rather than editing the model around the guard. If the edit was not meant to touch the guarded function, move it out of that file or undo it.
 
@@ -1003,7 +1003,7 @@ caused by:
   - shape/editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
 ```
 
-**Cause.** A `rationale` or `memory` guards a function with `on_change require ReEvaluation`, but the function has no `source`. [`guarded source changed`](#error-guarded-source-changed) fires on edits to the file a function's `source` names, so without one the guard could only fire on a `change` declaration, and editing the code would pass unnoticed. Deleting the `source` line of a guarded function also raises this error, and so does a `modify fn` entry that leaves out `source`, because the entry replaces the whole function. In that case the `Required:` line names the entry (excerpt): This error is not in the pinned release yet.
+**Cause.** A `rationale` or `memory` guards a function with `on_change require ReEvaluation`, but the function has no `source`. [`guarded source changed`](#error-guarded-source-changed) fires on edits to the file a function's `source` names, so without one the guard could only fire on a `change` declaration, and editing the code would pass unnoticed. This error is not in the pinned release yet. Deleting the `source` line of a guarded function also raises this error, and so does a `modify fn` entry that leaves out `source`, because the entry replaces the whole function. In that case the `Required:` line names the entry (excerpt):
 
 ```text
 Required:

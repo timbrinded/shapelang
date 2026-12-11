@@ -99,7 +99,7 @@ memory IncrementalInvalidationContract : CheckOrderRationale<fn ShapeIncremental
 reevaluation IncrementalBaseKeyCoversGuardInputs {
   satisfies memory IncrementalInvalidationContract
   outcome Confirmed
-  summary "The base model summary that keys option reuse now also holds trait names, change entry keys, reevaluation summaries, enforced_by tests, and the file that declares each base source path, so a base that differs only in those counts as an option change. Document mutations still rebuild the model, option-only checks still reuse it when origins stay stable, and exact no-ops still reuse diagnostics."
+  summary "The base model summary that keys option reuse now also holds trait names, change entry keys, reevaluation summaries, enforced_by tests, and the file that declares each base source path, and no longer holds reevaluation keys, which no check reads, so a base that differs only in those counts as an option change. Document mutations still rebuild the model, option-only checks still reuse it when origins stay stable, and exact no-ops still reuse diagnostics."
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/checker/incremental.test.ts")

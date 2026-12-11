@@ -1208,7 +1208,7 @@ reevaluation BindingsIgnoreAttestationOnlyShapeChanges {
 reevaluation BindingsUnchangedByBaseSourceRecords {
   satisfies memory BindingDocsCouplingContract
   outcome Confirmed
-  summary "checkBindings is unchanged. The edit to coverage.ts only reads a base source path from its new record in sourceMovedAway, which checkCoverage uses; bindings still match normalized changed paths, and an allowed attestation still counts only when it is new relative to the base, or without a base when its Shape file changed."
+  summary "checkBindings is unchanged. The edit to coverage.ts only reads a base source path from its new record in sourceMovedAway, which checkCoverage uses, and imports the shared findFunction from derivations.ts in place of its own copy; bindings still match normalized changed paths, and an allowed attestation still counts only when it is new relative to the base, or without a base when its Shape file changed."
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/coverage-bindings.test.ts")
