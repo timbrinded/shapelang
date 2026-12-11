@@ -53,7 +53,7 @@ resource Revision : AppendOnly {
 
 ## Traits and final forbids
 
-A `trait` declares members that apply to whatever carries it. Only two kinds of member affect `shp check`:
+A `trait` declares members that apply to whatever carries it. Two kinds of member are enforced, and a plain `forbid` is rejected:
 
 | Member | Effect on `shp check` |
 | --- | --- |
@@ -61,7 +61,7 @@ A `trait` declares members that apply to whatever carries it. Only two kinds of 
 | `require_context Context<T>` | Enforced. Creates a design-context obligation; see [Design Memory](/shapelang/concepts/design-memory/). |
 | `allow Effect<T>` | Parsed and formatted, not enforced. |
 | `require Effect<T>` | Parsed and formatted, not enforced. Nothing checks that any function emits the effect. |
-| `forbid Effect<T>` | Parsed and formatted, not enforced. Only `forbid final` blocks an effect. |
+| `forbid Effect<T>` | Rejected with `invalid trait`. Only `forbid final` blocks an effect, so a plain `forbid` would read as a protection and reject nothing. Prelude traits are exempt. |
 
 ### Declaring a trait
 
@@ -132,7 +132,7 @@ rule protected_revisions_are_not_deleted {
 - A rule with `forbid final` binds exactly one subject. With no `when` clause it is reported as `invalid rule` with the reason `final effect forbids require exactly one when subject`; with two subjects, the reason is `final effect forbids may bind only one subject, but found T, U`.
 - Several `when` clauses on the same subject must all hold.
 - The condition trait declares no type parameters, or exactly one `Resource`-bound parameter. Any other shape makes the rule an `invalid rule`.
-- A plain `forbid` in a rule, like one in a trait, is not enforced.
+- A plain `forbid` in a rule, like one in a trait, is rejected: the rule is an `invalid rule` with the reason `plain forbid Effect<T> is not enforced; write forbid final or remove it`.
 
 A function in this model that emits `HardDelete<Revision>` fails with `forbidden effect`. The message names the condition trait (`Revision has trait Protected. Protected forbids final HardDelete<Revision>.`), and the last `caused by:` line names the rule: `rule protected_revisions_are_not_deleted forbids final HardDelete<T>`.
 
@@ -142,7 +142,7 @@ A final forbid, whether it comes from a trait or a rule, stays in force whatever
 
 ## Components, ownership, and grants
 
-A component is the authority boundary. It owns resources, grants effects, and contains function summaries, and its body holds only `owns`, `grants`, and `fn` members, in any order. Traits after the component name are shape traits (see [Design Memory](/shapelang/concepts/design-memory/)). A structural link such as a call between components is a top-level `relation`, never a component member; see [Relations and Graph Rules](/shapelang/concepts/relations/).
+A component is the authority boundary. It owns resources, grants effects, and contains function summaries, and its body holds only `owns`, `grants`, and `fn` members, in any order. Traits after the component name are shape traits (see [Design Memory](/shapelang/concepts/design-memory/)). A trait with final forbids, such as `AppendOnly`, protects only the resource that carries it, so naming it on a component or a function fails with `invalid trait application`. A structural link such as a call between components is a top-level `relation`, never a component member; see [Relations and Graph Rules](/shapelang/concepts/relations/).
 
 - `owns Revision` claims ownership, and the checker only checks that `Revision` is a declared resource (`unknown resource` otherwise). Ownership does not gate grants or effects, several components may own the same resource, and `owns` adds no edge to the relation graph. It says nothing about runtime allocation.
 - `grants Append<Revision>` permits every function in the component to emit that effect. A grant matches on the exact effect name and the resolved resource, and it covers only its own component.

@@ -20,28 +20,31 @@ Shared queries that more than one layer needs, such as `deriveFinalForbidsForRes
 | --- | --- | --- | --- | --- |
 | 1 | `checkResolvedNames` | `rules/names.ts` | `unknown_name`, `invalid_relation`, `invalid_rule` | no |
 | 2 | `checkRules` | `rules/declarations.ts` | `invalid_rule` | no |
-| 3 | `checkFingerprintExpectations` | `rules/relations.ts` | `invalid_relation`, `fingerprint_mismatch` | no |
-| 4 | `checkCandidateEffectFingerprints` | `rules/functions.ts` | `candidate_pin_fingerprint_mismatch` | no |
-| 5 | `checkContextTargets` | `rules/context.ts` | `invalid_context_target`, `context_target_mismatch` | no |
-| 6 | `checkRequiredContext` | `rules/context.ts` | `missing_required_context` | no |
-| 7 | `checkRequiredDescriptions` | `rules/context.ts` | `missing_required_description` | no |
-| 8 | `checkReevaluations` | `rules/context.ts` | `invalid_reevaluation` | no |
-| 9 | `checkGuardedChanges` | `rules/guards.ts` | `guarded_shape_changed` | `baseModules` |
-| 10 | `checkGuardedFunctionSources` | `rules/guards.ts` | `guarded_function_without_source` | no |
-| 11 | `checkGuardedSources` | `rules/guards.ts` | `guarded_source_changed` | `changedFiles`, `repoRoot`, `baseModules` |
-| 12 | `checkFreshness` | `rules/guards.ts` | `stale_memory` | `freshnessDate`; runs only when it is set |
-| 13 | `checkFunctions` | `rules/functions.ts` | `unsafe_effects`, `unknown_effects`, `final_forbidden_effect`, `missing_grant` | no |
-| 14 | `checkSourceEffects` | `rules/source-effects.ts` | `forbidden_effect_in_source` | `sourceEffectHints`, `repoRoot`; runs only when `sourceEffectHints` is set |
-| 15 | `checkProvidesRules` | `rules/relations.ts` | `forbidden_provides` | no |
-| 16 | `checkForbiddenPaths` | `rules/relations.ts` | `invalid_rule`, `forbidden_path` | no |
-| 17 | `checkHypercycles` | `rules/relations.ts` | `forbidden_hypercycle` | no |
-| 18 | `checkCoverage` | `rules/coverage.ts` | `missing_shape_update`, `ungoverned_changed_files` (a warning) | `changedFiles`, `repoRoot`, `baseModules` |
-| 19 | `checkStaleAttestations` | `rules/coverage.ts` | `stale_attestation` (a warning) | `baseModules`; runs only when it is set |
-| 20 | `checkCitedPaths` | `rules/paths.ts` | `missing_cited_path` | `repositoryFiles`, `repoRoot`; runs only when `repositoryFiles` is set |
-| 21 | `checkUnmatchedPathGlobs` | `rules/paths.ts` | `unmatched_path_glob` | `repositoryFiles`, `repoRoot`; runs only when `repositoryFiles` is set |
+| 3 | `checkTraits` | `rules/declarations.ts` | `invalid_trait` | no |
+| 4 | `checkTraitApplications` | `rules/declarations.ts` | `invalid_trait_application` | no |
+| 5 | `checkFingerprintExpectations` | `rules/relations.ts` | `invalid_relation`, `fingerprint_mismatch` | no |
+| 6 | `checkCandidateEffectFingerprints` | `rules/functions.ts` | `candidate_pin_fingerprint_mismatch` | no |
+| 7 | `checkContextTargets` | `rules/context.ts` | `invalid_context_target`, `context_target_mismatch` | no |
+| 8 | `checkRequiredContext` | `rules/context.ts` | `missing_required_context` | no |
+| 9 | `checkRequiredDescriptions` | `rules/context.ts` | `missing_required_description` | no |
+| 10 | `checkReevaluations` | `rules/context.ts` | `invalid_reevaluation` | no |
+| 11 | `checkGuardedChanges` | `rules/guards.ts` | `guarded_shape_changed` | `baseModules` |
+| 12 | `checkGuardedFunctionSources` | `rules/guards.ts` | `guarded_function_without_source` | no |
+| 13 | `checkGuardedSources` | `rules/guards.ts` | `guarded_source_changed` | `changedFiles`, `repoRoot`, `baseModules` |
+| 14 | `checkFreshness` | `rules/guards.ts` | `stale_memory` | `freshnessDate`; runs only when it is set |
+| 15 | `checkFunctions` | `rules/functions.ts` | `unsafe_effects`, `unknown_effects`, `final_forbidden_effect`, `missing_grant` | no |
+| 16 | `checkFunctionImplementations` | `rules/paths.ts` | `function_outside_implementation` | `repoRoot` |
+| 17 | `checkSourceEffects` | `rules/source-effects.ts` | `forbidden_effect_in_source` | `sourceEffectHints`, `repoRoot`; runs only when `sourceEffectHints` is set |
+| 18 | `checkProvidesRules` | `rules/relations.ts` | `forbidden_provides` | no |
+| 19 | `checkForbiddenPaths` | `rules/relations.ts` | `invalid_rule`, `forbidden_path` | no |
+| 20 | `checkHypercycles` | `rules/relations.ts` | `invalid_rule`, `forbidden_hypercycle` | no |
+| 21 | `checkCoverage` | `rules/coverage.ts` | `missing_shape_update`, `ungoverned_changed_files` (a warning) | `changedFiles`, `repoRoot`, `baseModules` |
+| 22 | `checkStaleAttestations` | `rules/coverage.ts` | `stale_attestation` (a warning) | `baseModules`; runs only when it is set |
+| 23 | `checkCitedPaths` | `rules/paths.ts` | `missing_cited_path` | `repositoryFiles`, `repoRoot`; runs only when `repositoryFiles` is set |
+| 24 | `checkUnmatchedPathGlobs` | `rules/paths.ts` | `unmatched_path_glob` | `repositoryFiles`, `repoRoot`; runs only when `repositoryFiles` is set |
 | after the registry | `checkBindings` | `rules/coverage.ts` | `missing_bound_docs_change` | `changedFiles`, `repoRoot`, `baseModules`; skipped when `enforceBindings` is `false` |
 
-With `checkLoosening` and `baseModules` set (`shp check --check-loosening`), `checkShapeModules` then calls `checkRuleLoosening` in `loosening.ts`, outside the registry, which reports `rule_loosening`. It compares the rule-layer declarations, trait lists, and resource `storage` values of the authored modules with the base by module, declaration kind, and name, ignoring layout and comments. For each one the change removed or edited, it builds a copy of the input modules with that declaration, trait list, or storage value put back, lowers and checks the copy with the same options, and keeps the rule-violation diagnostics absent from the first result. It never mutates the parsed modules; the copies share their unchanged declarations. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) lists which diagnostic kinds count.
+With `checkLoosening` and `baseModules` set (`shp check --check-loosening`), `checkShapeModules` then calls `checkRuleLoosening` in `loosening.ts`, outside the registry, which reports `rule_loosening`. It compares the rule-layer declarations, trait lists, and resource `storage` values of the authored modules with the base by module, declaration kind, and name, ignoring layout and comments. For each one the change removed or edited, it builds a copy of the input modules with that declaration, trait list, or storage value put back, lowers and checks the copy with the same options, and keeps the rule-violation diagnostics absent from the first result. It never mutates the parsed modules; the copies share their unchanged declarations. It then reads relations of a custom kind (`checkCustomKindRelations`): each relation of a non-prelude kind that is new in the change, or whose kind changed from a prelude kind, is relabelled in one more copy, as `provides` when it connects a component to a resource, as `calls` otherwise, or with its base kind. One check of that copy finds the new `forbidden_provides`, `forbidden_path`, and `forbidden_hypercycle` diagnostics, and each is attributed to the relabelled relations its witness names. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) lists which diagnostic kinds count.
 
 In the same call, `checkShapeModules` lowers the base modules and passes both lowered models to `findDecisionEdits` in `decision-edits.ts`, so `change` blocks are already applied and names already resolved. It first follows renames and moves by what each declaration holds:
 
@@ -52,7 +55,7 @@ In the same call, `checkShapeModules` lowers the base modules and passes both lo
 
 Each kind is paired by one signature after another, and a pair is made only when no other declaration on either side has the same signature. So an empty declaration left under an old name does not keep a rule or trait away from the code it protected: a resource that moved keeps its forbids under both names. It then reports `decision_edit` for each rule or trait removed or narrowed, final forbid lost from a resource, rationale or memory removed or rewritten, `enforced_by` test dropped from a rationale or memory, governed implementation removed, and binding removed. A reevaluation the change adds or rewrites gets a note in `CheckResult.decisionChanges`, a rewrite listing the fields that changed, and a second note when its `evidence` names a path some context lists in `enforced_by` and the changed-file list holds. An `enforced_by` path the change deletes (in `deletedFiles`) while the context now lists a new changed path is paired with it as a move, noted rather than reported. A `decision_edit` about a declaration that a `rule_loosening` already names is dropped. Its other findings, such as added grants and new reevaluations, go to `CheckResult.decisionChanges` and do not fail the check.
 
-Lowering, not the registry, reports `duplicate_declaration`, `duplicate_fingerprint`, `ambiguous_name`, `invalid_candidate_effect`, `invalid_require_context`, and `invalid_implementation`, as well as some `invalid_relation` and `unknown_name` diagnostics.
+Lowering, not the registry, reports `duplicate_declaration`, `duplicate_fingerprint`, `ambiguous_name`, `invalid_candidate_effect`, `invalid_require_context`, `invalid_implementation`, `invalid_change`, and `invalid_review_by`, as well as some `invalid_relation` and `unknown_name` diagnostics.
 
 Diagnostic order does not depend on the `SEMANTIC_CHECKS` order: `checkLoweredShapeModel` sorts every result by kind, then by rendered text. The printed form of each kind, and how to fix it, is in [Diagnostics](/shapelang/reference/diagnostics/).
 
@@ -84,7 +87,7 @@ These behaviours span more than one check, or a check and the result assembly. T
 
 **Step graph.** Each hyperedge contributes directed steps according to the traversal its kind declares in `PRELUDE_RELATION_KINDS` (`packages/shp-checker/src/prelude.ts`). `directed_pairs` kinds (`calls`, `callbacks`, `provides`) give one step, `members[0] → members[1]`. The `ordered_path` kind (`coordinated_call`) gives one step per consecutive pair of members. Other kinds give no steps. Only hyperedges whose kind is in the rule's kind list contribute; a `forbid hypercycle` with no `over` clause uses every kind. Each vertex's outgoing steps are sorted by target, then relation kind, then relation name, and the vertex list is sorted; every comparison is by codepoint.
 
-**Paths.** `checkForbiddenPaths` reports `invalid_rule` for a `forbid path` whose endpoints are equal or whose kinds include one without traversal. It skips a rule whose endpoints are unresolved or ambiguous, which `checkResolvedNames` reports. `findShortestPath` builds the step graph from `validPathHyperedges` only: it leaves out hyperedges with an unresolved or ambiguous endpoint, and `provides` hyperedges whose provider is not a component or whose target is not a resource. A breadth-first search from the source, with a visited set, returns the first path that reaches the target. That path has the fewest hops, with ties broken by the sorted step order, and the visited set makes the search terminate on cyclic graphs. Each `forbid path` member with a witness produces one `forbidden_path` diagnostic that lists every step.
+**Paths.** `checkForbiddenPaths` reports `invalid_rule` for a `forbid path` whose endpoints are equal or whose kinds include one without traversal; `checkHypercycles` shares the kind check (`untraversableKindsReason`). It skips a rule whose endpoints are unresolved or ambiguous, which `checkResolvedNames` reports. `findShortestPath` builds the step graph from `validPathHyperedges` only: it leaves out hyperedges with an unresolved or ambiguous endpoint, and `provides` hyperedges whose provider is not a component or whose target is not a resource. When the kinds include `provides`, `declaredEffectSteps` adds one step from a component to each resource that one of its authored functions names in a complete effect summary; the step cites the first such function and effect by name, and sorts after a relation step between the same vertices. A breadth-first search from the source, with a visited set, returns the first path that reaches the target. That path has the fewest hops, with ties broken by the sorted step order, and the visited set makes the search terminate on cyclic graphs. Each `forbid path` member with a witness produces one `forbidden_path` diagnostic that lists every step.
 
 **Hypercycles.** `findHypercycle` builds the step graph from all hyperedges, without endpoint filtering. It finds strongly connected components with Tarjan's algorithm, visiting vertices in sorted order, and keeps the components that contain a cycle: more than one vertex, or a step from a vertex to itself. Within each such component, a breadth-first search from every vertex finds the shortest cycle back to that vertex. Candidates are compared by length, then by their vertex sequence, then by each step's relation kind and name, all by codepoint, and the smallest across all components wins. The walk therefore starts at the codepoint-smallest vertex that lies on a shortest cycle. The witness lists the vertices as a closed walk and the relations in walk order, each relation once. `checkHypercycles` reports at most one diagnostic per `forbid hypercycle` member, and drops a repeat of the same set of relations within one rule.
 

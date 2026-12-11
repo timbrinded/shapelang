@@ -6,7 +6,7 @@ video:
   caption: "Relations in 52 seconds: a coding agent's shortcut connects the public feed to private drafts, and a path rule stops it, however indirect. Narrated, with captions."
 ---
 
-A `relation` declares one structural link between components and resources: a call, a callback, a provided resource, a multi-party coordination, or a link of a custom kind. Relations are top-level declarations, never members of a component. They are also the only structural links in the Shape model: `owns`, `grants`, and effect entries add no edges, and the checker infers none from source. Each relation is a hyperedge over two or more endpoints, and graph rules query the resulting hypergraph.
+A `relation` declares one structural link between components and resources: a call, a callback, a provided resource, a multi-party coordination, or a link of a custom kind. Relations are top-level declarations, never members of a component. They are the structural links in the Shape model: `owns` and `grants` add no edges, and the checker infers none from source. One exception: a `forbid path` rule over `provides` also follows a component's declared complete effects on a resource, as described under [`forbid path`](#forbid-path). Each relation is a hyperedge over two or more endpoints, and graph rules query the resulting hypergraph.
 
 ## Relations
 
@@ -76,8 +76,9 @@ Each endpoint names a component or a resource. A bare name resolves in its own m
 | `provides` | Exactly two, ordered: a component, then a resource | One step, A → B | A component provides a resource or interface |
 | `coordinated_call` | Two or more, ordered | One step per consecutive pair | Multi-party coordination, such as a write path or saga |
 | Any other identifier | Two or more, ordered or unordered | None | Lineage or documentation links, such as `generated_from` |
+| Declared effect (not a relation) | A component, then a resource | One step, C → R, in `forbid path` over `provides` only | A function in `effects complete` names an effect on the resource |
 
-Only `provides` constrains endpoint kinds; the other kinds accept components and resources in any position. The typical-use column is guidance, not a check. In the model above, `RevisionWritePath` contributes the steps Editor → RevisionLog and RevisionLog → Revision, while `RevisionLineage` contributes none. Custom kinds appear in `shp graph` output but never in path or cycle search.
+Only `provides` constrains endpoint kinds; the other kinds accept components and resources in any position. The typical-use column is guidance, not a check. In the model above, `RevisionWritePath` contributes the steps Editor → RevisionLog and RevisionLog → Revision, while `RevisionLineage` contributes none. Custom kinds appear in `shp graph` output but never in path or cycle search. Because a custom kind escapes these rules, `shp check --check-loosening` reads each new custom-kind relation as a prelude kind, as `provides` when it connects a component to a resource and as `calls` otherwise, and reports a `rule loosening` when that reading breaks a path, provider, or cycle rule. A relation whose kind changed from a prelude kind to a custom kind is read with its base kind. See [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits).
 
 ![The calls relation EditorCallsLog and the callbacks relation LogCallsEditor each contribute one traversal step, the coordinated_call RevisionWritePath contributes one step per consecutive pair of endpoints, the custom generated_from relation RevisionLineage contributes none, and for the rule no_runtime_cycle over calls or callbacks the two single-step relations form the one reported witness, Editor -> RevisionLog -> Editor.](../../../assets/diagrams/relation-traversal.svg)
 
@@ -142,7 +143,7 @@ caused by:
 Errors from recorded decisions: forbidden provides. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-`PublisherProvidesStories` is allowed, and removing or redirecting `EditorProvidesStories` makes the model pass. The rule emits one diagnostic per offending relation. Written without `except`, as `forbid provides StoryEndpoint` in a rule named `no_story_endpoint`, it reports both relations, and each diagnostic's second line reads `rule no_story_endpoint forbids provides StoryEndpoint.`
+`PublisherProvidesStories` is allowed, and removing or redirecting `EditorProvidesStories` makes the model pass. `forbid provides` reads only `provides` relations; a declared effect on the resource is not a provides relation. The rule emits one diagnostic per offending relation. Written without `except`, as `forbid provides StoryEndpoint` in a rule named `no_story_endpoint`, it reports both relations, and each diagnostic's second line reads `rule no_story_endpoint forbids provides StoryEndpoint.`
 
 ### `forbid path`
 
@@ -198,6 +199,17 @@ A `forbid path` rule must meet these requirements, and a rule that fails one rep
 - Each endpoint names a declared component or resource (`unknown relation_endpoint` otherwise).
 - Every listed kind has traversal steps. A custom kind makes the rule invalid: `forbid path Revision -> RevisionLog over generated_from` gives `invalid rule` with the reason `relation kind generated_from has no directed traversal semantics`.
 
+When the `over` list includes `provides`, a declared effect also completes a path. A component one of whose authored functions lists an effect on resource `R` inside `effects complete` contributes one step from the component to `R`, so a component reached by `calls` that reads drafts through its own grant is a path to the drafts even without a `provides` relation. Replacing `RecommenderProvidesDrafts` in the model above with a `Recommender` function that declares `Read<PrivateDraft>` reports:
+
+```text
+rule no_feed_to_drafts rejects this dependency path:
+  calls FeedCallsRecommender: Feed -> Recommender
+  effect Recommender.recommend declares Read<PrivateDraft>
+witness: Feed -> Recommender -> PrivateDraft
+```
+
+A rule `over calls` alone does not read effects, and neither `forbid hypercycle` nor `forbid provides` does. `effects unknown` and generated functions contribute no step. `shp explain PrivateDraft` lists the functions with effects on a resource.
+
 A relation with an unresolved or ambiguous endpoint, or a `provides` relation whose provider is not a component or whose target is not a resource, contributes no steps to a path.
 
 ### `forbid hypercycle`
@@ -228,7 +240,7 @@ caused by:
 Errors from recorded decisions: forbidden hypercycle. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-The `over` list is not validated. A custom or misspelled kind contributes no steps, so a rule whose `over` list names only such kinds never matches; it does not fall back to searching every kind. In the first model, `RevisionWritePath` steps from RevisionLog to Revision and `RevisionLineage` links Revision back to RevisionLog, yet the model still passes (`Shape check passed.`) with this rule added:
+Every kind in the `over` list must have traversal steps, as for `forbid path`. A custom or misspelled kind would contribute no steps and hide the cycle it names, so the rule is invalid instead of searching. In the first model, `RevisionWritePath` steps from RevisionLog to Revision and `RevisionLineage` links Revision back to RevisionLog. Adding this rule:
 
 ```shape
 rule no_lineage_cycle {
@@ -236,12 +248,14 @@ rule no_lineage_cycle {
 }
 ```
 
+gives `invalid rule` with the reason `relation kind generated_from has no directed traversal semantics`. Model a link that a cycle rule must see with a prelude kind.
+
 ### Witnesses
 
 Each `forbid path` and each `forbid hypercycle` reports at most one witness, even when the model contains several violating paths or disjoint cycles:
 
 - The witness is the shortest, with the fewest steps.
-- Ties break on the vertex sequence in codepoint order, then on relation kind, then on relation name, so the witness does not depend on declaration order.
+- Ties break on the vertex sequence in codepoint order, then on relation kind, then on relation name, so the witness does not depend on declaration order. A relation step comes before a declared-effect step between the same two vertices.
 - A hypercycle witness starts at its codepoint-smallest vertex and lists each relation once, in walk order. A `coordinated_call` that contributes several steps appears once.
 - A path witness prints one line per step, as `kind Name: From -> To`, so a relation that contributes two steps appears twice.
 

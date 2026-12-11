@@ -3,7 +3,7 @@ title: Diagnostics
 description: Every diagnostic that shp prints, with its kind code, the command that emits it, real output, cause, and fix.
 ---
 
-This page lists every diagnostic the checker emits: one parse diagnostic and 39 semantic ones. Each entry is headed by the exact first line that `shp` prints, so pasting that line into page search finds its entry. Where the title varies, the heading uses a placeholder such as `<kind>`, and the entry lists every printed value.
+This page lists every diagnostic the checker emits: one parse diagnostic and 43 semantic ones. Each entry is headed by the exact first line that `shp` prints, so pasting that line into page search finds its entry. Where the title varies, the heading uses a placeholder such as `<kind>`, and the entry lists every printed value.
 
 In the index, `check` stands for every command that runs the semantic checks: `shp check`, `shp coverage`, and the language server (`shp lsp`). `shp obligations` also lists five of them without failing: `missing required context`, `missing required description`, `guarded shape changed`, `invalid reevaluation`, and `stale design memory`.
 
@@ -18,7 +18,10 @@ In the index, `check` stands for every command that runs the semantic checks: `s
 | [`error: conflicting change`](#error-conflicting-change) | `conflicting_change` | `check` | [Parse and names](#parse-and-names) |
 | [`error: forbidden effect`](#error-forbidden-effect) | `final_forbidden_effect` | `check` | [Effects and grants](#effects-and-grants) |
 | [`error: weakened prelude trait`](#error-weakened-prelude-trait) | `weakened_prelude_trait` | `check` | [Effects and grants](#effects-and-grants) |
+| [`error: invalid trait`](#error-invalid-trait) | `invalid_trait` | `check` | [Effects and grants](#effects-and-grants) |
+| [`error: invalid trait application`](#error-invalid-trait-application) | `invalid_trait_application` | `check` | [Effects and grants](#effects-and-grants) |
 | [`error: missing grant`](#error-missing-grant) | `missing_grant` | `check` | [Effects and grants](#effects-and-grants) |
+| [`error: function outside its implementation`](#error-function-outside-its-implementation) | `function_outside_implementation` | `check` | [Effects and grants](#effects-and-grants) |
 | [`error: unknown effects`](#error-unknown-effects) | `unknown_effects` | `check`; a warning under `--allow-unknown-effects` | [Effects and grants](#effects-and-grants) |
 | [`error: unsafe effects missing policy metadata`](#error-unsafe-effects-missing-policy-metadata) | `unsafe_effects` | `check` | [Effects and grants](#effects-and-grants) |
 | [`error: invalid relation`](#error-invalid-relation) | `invalid_relation` | `check` | [Relations and rules](#relations-and-rules) |
@@ -49,6 +52,7 @@ In the index, `check` stands for every command that runs the semantic checks: `s
 | [`error: guarded source changed`](#error-guarded-source-changed) | `guarded_source_changed` | `shp check --changed-files`, `shp coverage` | [Design memory](#design-memory) |
 | [`error: guarded function has no source`](#error-guarded-function-has-no-source) | `guarded_function_without_source` | `check` | [Design memory](#design-memory) |
 | [`error: invalid reevaluation`](#error-invalid-reevaluation) | `invalid_reevaluation` | `check` | [Design memory](#design-memory) |
+| [`error: invalid review_by`](#error-invalid-review_by) | `invalid_review_by` | `check` | [Design memory](#design-memory) |
 | [`error: stale design memory`](#error-stale-design-memory) | `stale_memory` | `shp check --as-of` or `--strict-freshness` | [Design memory](#design-memory) |
 
 ## Reading a diagnostic
@@ -265,14 +269,15 @@ caused by:
   - editor.shape: change MergeInPlace add fn Editor.mergeAutosaves
 ```
 
-**Cause.** A `change` entry that the checker refuses to apply, so the model keeps the declaration the entry targets. There are two reasons:
+**Cause.** A `change` entry that the checker refuses to apply, so the model keeps the declaration the entry targets. There are three reasons:
 
 - `add fn` names a function the component already declares. Only `modify fn` triggers the function's guards, so `add fn` could otherwise rewrite a guarded function without a reevaluation.
 - `remove trait` or `modify trait` names a prelude trait, such as `AppendOnly`. Prelude traits apply to every module, so a change in one module could otherwise drop a final forbid everywhere. The reason reads `it cannot remove the prelude trait AppendOnly, because prelude traits apply to every module`.
+- A `modify` or `remove` entry names a declaration or function that does not exist, such as a misspelled `remove rule no_feed_to_draft`. Applied silently, it would do nothing while the change reads as if it removed or rewrote the target. The reason reads `remove rule no_feed_to_draft names no existing rule`, and for `modify` adds `use add rule to declare a new one`.
 
 This error is not in the pinned release yet.
 
-**Fix.** Use `modify fn` to change an existing function, and expect its guards to ask for a reevaluation. A prelude trait cannot be removed or changed; if a resource should lose it, edit that resource, which `--check-loosening` reports.
+**Fix.** Use `modify fn` to change an existing function, and expect its guards to ask for a reevaluation. Correct a misspelled target, or use `add` for a new declaration. A prelude trait cannot be removed or changed; if a resource should lose it, edit that resource, which `--check-loosening` reports.
 
 ### `error: conflicting change`
 
@@ -326,6 +331,61 @@ caused by:
 **Cause.** A trait declared with the name of a prelude trait that has final forbids, today only `AppendOnly`, does not restate each of them as `forbid final Effect<T>` on a type parameter. A trait declared in a module replaces the prelude trait in that module, and one in a file with no `module` line replaces it everywhere, so an empty `trait AppendOnly` would otherwise let `HardDelete<Revision>` pass. The trait keeps every forbid it left out, so the [`forbidden effect`](#error-forbidden-effect) that the prelude trait raises is still reported next to this error. This error is not in the pinned release yet.
 
 **Fix.** Remove the local trait, or give it a name of its own. To keep the name, restate `forbid final HardDelete<T>`, `forbid final Truncate<T>`, and `forbid final DropStorage<T>`; it may add more.
+
+### `error: invalid trait`
+
+Kind `invalid_trait` · emitted by `check`
+
+```text
+error: invalid trait
+
+trait DraftOnly is invalid: plain forbid Export<T> is not enforced; write forbid final or remove it.
+
+caused by:
+  - feed.shape: trait DraftOnly forbids Export<T>
+```
+
+**Cause.** A trait declares a plain `forbid`. Only `forbid final` rejects an effect, so a plain `forbid` reads as a protection while rejecting nothing. Prelude traits are not checked. A plain `forbid` in a `rule` is reported as [`invalid rule`](#error-invalid-rule) with the same reason.
+
+**Fix.** Write `forbid final Export<T>` to enforce it, or remove the line if the effect is allowed.
+
+### `error: invalid trait application`
+
+Kind `invalid_trait_application` · emitted by `check`
+
+```text
+error: invalid trait application
+
+component RevisionLog has trait AppendOnly, but AppendOnly forbids HardDelete<T>, Truncate<T>, DropStorage<T> on the resource that has it, so on a component it constrains nothing.
+Attach it to resource Revision instead (resource Revision : AppendOnly). If it also sets obligations for a component, split it into two traits.
+
+caused by:
+  - history.shape: component RevisionLog : AppendOnly
+```
+
+**Cause.** A component or a function names a resource trait as a shape trait. A trait's final forbids apply only to the resource that has it, so `AppendOnly` on the component that stores revisions protects nothing. A trait is a resource trait when it has final forbids, or when it has a type parameter bound to `Resource`; the second form reads `but X takes a Resource type parameter T`. When the component owns a resource, the suggestion names the first one in codepoint order.
+
+**Fix.** Attach the trait to the resource, as in `resource Revision : AppendOnly`, and remove it from the component or function. A trait that also carries a `require_context` for components belongs in two traits.
+
+### `error: function outside its implementation`
+
+Kind `function_outside_implementation` · emitted by `check`
+
+```text
+error: function outside its implementation
+
+fn DraftStore.buildFeedDrafts names source src/feed/feed.ts, which no implementation of DraftStore governs.
+DraftStore's code is in DraftStoreImpl ("src/drafts/**/*.ts"), so a function in another file cannot use DraftStore's grants.
+Declare the function under the component whose code is in that file, or fix its source path. If the file is DraftStore's code, add it to the paths of an implementation that conforms to DraftStore.
+
+caused by:
+  - feed.shape: fn DraftStore.buildFeedDrafts
+  - feed.shape: implementation DraftStoreImpl
+```
+
+**Cause.** A component has at least one `implementation` with `paths` that `conforms_to` it, and one of its functions names a `source` file that none of those paths match. Grants describe what a component's code may do, so filing a function from another component's file under a component that grants the effect would let that code borrow the grant. Components without such an implementation, functions without a `source`, and generated functions are not checked.
+
+**Fix.** Declare the function under the component that owns the file and give that component the grant it needs, which surfaces the decision to review. If the file really is the component's code, widen an implementation's `paths` to include it.
 
 ### `error: missing grant`
 
@@ -440,12 +500,13 @@ caused by:
 - `rule condition trait X type parameter T is unbound; expected Resource`
 - `rule condition trait X type parameter T has incompatible bound B; expected Resource`
 - `forbidden path endpoints must be distinct; use forbid hypercycle for cycles`
-- `relation kind K has no directed traversal semantics`, or `relation kinds K, L have no directed traversal semantics`: a `forbid path` lists a kind other than `calls`, `callbacks`, `provides`, or `coordinated_call`.
+- `relation kind K has no directed traversal semantics`, or `relation kinds K, L have no directed traversal semantics`: a `forbid path` or `forbid hypercycle` lists a kind other than `calls`, `callbacks`, `provides`, or `coordinated_call`. Such a kind contributes no steps, so the clause could never match.
+- `plain forbid Export<D> is not enforced; write forbid final or remove it`: the rule has a plain `forbid`, which rejects nothing.
 - `path endpoint X resolves to both a component and a resource`
 
-Only the offending part of an invalid rule is inert: an invalid final-forbid rule derives no forbid, and an invalid `forbid path` clause is not evaluated.
+Only the offending part of an invalid rule is inert: an invalid final-forbid rule derives no forbid, and an invalid `forbid path` or `forbid hypercycle` clause is not evaluated.
 
-**Fix.** Bind one subject, give a condition trait no type parameter or one `Resource`-bound parameter, use `forbid hypercycle` for cycles, and list only traversable kinds in `forbid path`.
+**Fix.** Bind one subject, give a condition trait no type parameter or one `Resource`-bound parameter, use `forbid hypercycle` for cycles, list only traversable kinds in `forbid path` and `forbid hypercycle`, and write `forbid final` for an effect a rule must reject.
 
 ### `error: forbidden path`
 
@@ -467,7 +528,7 @@ caused by:
 Errors from recorded decisions: forbidden path. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-**Cause.** A `forbid path SOURCE -> TARGET over KIND …` clause found a directed path from `SOURCE` to `TARGET` whose every step uses a listed kind. Each step line reads `KIND RELATION: FROM -> TO`. The clause reports its one fewest-step witness. Relations with an unresolved or ambiguous endpoint, and `provides` relations with invalid endpoint kinds, contribute no steps.
+**Cause.** A `forbid path SOURCE -> TARGET over KIND …` clause found a directed path from `SOURCE` to `TARGET` whose every step uses a listed kind. Each step line reads `KIND RELATION: FROM -> TO`. When the kinds include `provides`, a component's authored function that lists an effect on the target inside `effects complete` is also a step, printed as `effect Component.fn declares Effect<Resource>`; its `caused by` line cites the effect entry. The clause reports its one fewest-step witness. Relations with an unresolved or ambiguous endpoint, and `provides` relations with invalid endpoint kinds, contribute no steps.
 
 **Fix.** Change the code so the dependency on the witness goes away, then remove or redirect that relation in the model. Narrowing the rule's kind list or revising the rule reverses the decision the rule records, which the `Decision` line names when the rule has one: ask its owner first.
 
@@ -747,7 +808,32 @@ caused by:
 Errors from recorded decisions: rule loosening. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-**Cause.** The change removed or edited a declaration in the rule layer (a `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, or `policy`), removed a trait from a resource, component, or function, or removed or changed a resource's `storage`. With that edit put back to its base version, the check reports the quoted error, so the edit is what lets the model pass. Here a nightly job deletes old revisions, and the change removed `AppendOnly` from `Revision` so that the final forbid no longer applies. The first line says what the change did: `removes`, `edits`, `removes trait`, or `removes storage`. The quoted error is the one the edit silenced, and `caused by` names the declaration at the base and in the change. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) describes how edits are found and which errors count.
+**Cause.** The change removed or edited a declaration in the rule layer (a `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, or `policy`), removed a trait from a resource, component, or function, or removed or changed a resource's `storage`. With that edit put back to its base version, the check reports the quoted error, so the edit is what lets the model pass. Here a nightly job deletes old revisions, and the change removed `AppendOnly` from `Revision` so that the final forbid no longer applies. The first line says what the change did: `removes`, `edits`, `removes trait`, or `removes storage`.
+
+A relation of a custom kind is reported the same way. Path, provider, and cycle rules read only prelude kinds, so a change could model a forbidden dependency as `kind serves` or `kind invokes` and pass. The check reads each new custom-kind relation as `provides` when it connects a component to a resource and as `calls` otherwise, and a relation whose kind the change turned from a prelude kind into a custom one with its base kind. When that reading raises a new `forbidden provides`, `forbidden path`, or `forbidden hypercycle`, the report names the relation and the reading:
+
+```text
+error: rule loosening
+
+This change adds custom-kind relation StoryMirrorServesStories.
+Read as provides, it breaks rule publisher_only_story_endpoint:
+
+  error: forbidden provides
+
+  StoryMirror provides StoryEndpoint via relation StoryMirrorServesStories.
+  rule publisher_only_story_endpoint forbids provides StoryEndpoint except Publisher.
+
+  caused by:
+    - shape/publishing.shape: relation StoryMirrorServesStories
+    - shape/publishing.shape: rule publisher_only_story_endpoint forbids provides StoryEndpoint
+
+Path, provider, and cycle rules do not follow a custom kind. Give the relation the prelude kind it stands for and change the code. If the owner asked for this loosening, record their reason as your CI requires.
+
+caused by:
+  - shape/publishing.shape: relation StoryMirrorServesStories kind serves
+```
+
+A custom-kind relation that the base already had, or whose prelude reading breaks no rule, is not reported. The quoted error is the one the edit silenced, and `caused by` names the declaration at the base and in the change. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) describes how edits are found and which errors count.
 
 **Fix.** Restore the base version and change the code instead. The quoted error carries a `Decision` line for each rationale or memory the base model records behind it, quoted as the base wrote it, so a summary rewritten or deleted in the same change does not hide what the edit would undo. [Run Shape in CI](/shapelang/guides/ci/) shows one policy for approving a loosening. If the decision's owner asked for the behaviour, the loosening is their design decision: record their reason as your CI requires.
 
@@ -1037,6 +1123,24 @@ caused by:
 An invalid reevaluation satisfies no guard.
 
 **Fix.** Supply the missing members, declare the role, or correct the `satisfies` name.
+
+### `error: invalid review_by`
+
+Kind `invalid_review_by` · emitted by `check`
+
+```text
+error: invalid review_by
+
+memory MergeRefactorConstraint has review_by "next quarter", which is not a YYYY-MM-DD calendar date, so it would never fall due.
+Write the date as YYYY-MM-DD, for example "2026-08-18".
+
+caused by:
+  - editor.shape: memory MergeRefactorConstraint review_by "next quarter"
+```
+
+**Cause.** A `rationale` or `memory` has a `when { review_by "…" }` value that is not a real ISO calendar date: free text, an unpadded date such as `2026-8-18`, or an impossible one such as `2026-02-30`. Freshness compares only real dates, so such a value would never fall due. This is reported on every run, with or without the freshness flags.
+
+**Fix.** Write the date as `YYYY-MM-DD`, or remove the `when` block if the entry has no review date.
 
 ### `error: stale design memory`
 
