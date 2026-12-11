@@ -370,6 +370,8 @@ export type SemanticDiagnostic =
       reason: string;
       /** A resource the target owns, to name in the fix, when it owns one. */
       suggestedResource?: string;
+      /** Whether the trait also requires context of a target of this kind. */
+      setsObligations: boolean;
       filePath?: string;
       causedBy: string[];
     }
@@ -392,6 +394,8 @@ export type SemanticDiagnostic =
       source: string;
       /** The implementations that conform to the component, each with its path globs. */
       implementations: { name: string; globs: string[] }[];
+      /** Implementations of other components whose paths match the source. */
+      otherImplementations: { name: string; component: string }[];
       filePath?: string;
       causedBy: string[];
     }

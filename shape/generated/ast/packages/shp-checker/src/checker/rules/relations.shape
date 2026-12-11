@@ -48,7 +48,7 @@ resource RelationsModuleCompareTraversalPathsAstAnchor : GeneratedAstAnchor {
 
 resource RelationsModuleDeclaredEffectStepsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#declaredEffectSteps")
-  fingerprint ast.semantic_subtree_v1("sha256:32d1f62635490df84d93eeaf5f4af121f9ec456001d4e75bfbcbfca698605b50")
+  fingerprint ast.semantic_subtree_v1("sha256:ec2fcb00ab66592620cac84f500b79717c7a805b0b4b4b73643a54c56355b694")
 }
 
 resource RelationsModuleFindHypercycleAstAnchor : GeneratedAstAnchor {
@@ -269,7 +269,7 @@ relation RelationsModuleDeclaredEffectStepsGeneratedFromRelationsModuleDeclaredE
   kind generated_from
   connects RelationsModule -> RelationsModuleDeclaredEffectStepsAstAnchor
   roles { RelationsModule as generated, RelationsModuleDeclaredEffectStepsAstAnchor as syntax }
-  expects RelationsModuleDeclaredEffectStepsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:32d1f62635490df84d93eeaf5f4af121f9ec456001d4e75bfbcbfca698605b50")
+  expects RelationsModuleDeclaredEffectStepsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ec2fcb00ab66592620cac84f500b79717c7a805b0b4b4b73643a54c56355b694")
   summary "fn RelationsModule.declaredEffectSteps generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#declaredEffectSteps."
 }
 

@@ -6,6 +6,7 @@
 // just as they pass the changed files. Attestation sources are not checked,
 // since attesting a deletion names a removed file.
 import type { Model, Provenance, SemanticDiagnostic } from "../model.ts";
+import { splitQualifiedName } from "../display.ts";
 import { globMatcher, normalizeRepoPath } from "../globs.ts";
 import { describeProvenance } from "../provenance.ts";
 import { compareCodepointStrings, normalizeShapeSourcePath } from "../../shape-strings.ts";
@@ -118,59 +119,79 @@ export function checkUnmatchedPathGlobs(
 }
 
 /**
- * Reports a function whose `source` no implementation of its own component
- * governs, when that component has at least one implementation (one that
- * `conforms_to` it). A component's grants describe the code in its
- * implementation's paths, so a function filed under it from another file could
- * borrow a grant the code's real component lacks. Components without an
+ * Reports a function whose `source` matches none of the paths of its own
+ * component's implementations, when that component has at least one
+ * implementation (one that `conforms_to` it). A component's grants describe
+ * the code in its implementation's paths, so a function filed under it from
+ * another file could borrow a grant the code's real component lacks. The report
+ * names the implementations of other components whose paths match the file,
+ * the code the function most likely belongs to. Components without an
  * implementation, and generated functions, are not checked.
  */
 export function checkFunctionImplementations(model: Model, repoRoot: string): SemanticDiagnostic[] {
-  const implementationsByComponent = new Map<string, Model["implementations"]>();
-  for (const implementation of model.implementations) {
-    if (implementation.conformsTo !== undefined && implementation.paths.length > 0) {
-      implementationsByComponent.set(implementation.conformsTo, [
-        ...(implementationsByComponent.get(implementation.conformsTo) ?? []),
-        implementation
-      ]);
-    }
-  }
+  const governing = model.implementations
+    .filter(
+      (implementation) => implementation.conformsTo !== undefined && implementation.paths.length > 0
+    )
+    .toSorted((left, right) => compareCodepointStrings(left.name, right.name))
+    .map((implementation) => {
+      const globs = implementation.paths.map((entry) => normalizeRepoPath(entry.glob, repoRoot));
+      const matchers = globs.map((glob) => globMatcher(glob));
+      return {
+        implementation,
+        globs,
+        matches: (path: string) => matchers.some((matches) => matches(path))
+      };
+    });
   const diagnostics: SemanticDiagnostic[] = [];
   for (const component of model.components.values()) {
-    const implementations = implementationsByComponent.get(component.name);
-    if (implementations === undefined) {
+    const own = governing.filter(
+      ({ implementation }) => implementation.conformsTo === component.name
+    );
+    if (own.length === 0) {
       continue;
     }
-    const matchers = implementations.flatMap((implementation) =>
-      implementation.paths.map((entry) => globMatcher(normalizeRepoPath(entry.glob, repoRoot)))
-    );
     for (const fn of component.functions.values()) {
       if (fn.source === undefined || fn.generatedAstCandidate) {
         continue;
       }
       const source = normalizeRepoPath(normalizeShapeSourcePath(fn.source.path), repoRoot);
-      if (matchers.some((matches) => matches(source))) {
+      if (own.some(({ matches }) => matches(source))) {
         continue;
       }
-      const sorted = implementations.toSorted((left, right) =>
-        compareCodepointStrings(left.name, right.name)
+      // Generated AST implementations mirror every source file, so they say
+      // nothing about which authored component owns it.
+      const others = governing.filter(
+        ({ implementation, matches }) =>
+          implementation.conformsTo !== component.name &&
+          !isGeneratedAstName(implementation.name, model) &&
+          matches(source)
       );
       diagnostics.push({
         kind: "function_outside_implementation",
         component: component.name,
         functionName: fn.name,
         source,
-        implementations: sorted.map((implementation) => ({
+        implementations: own.map(({ implementation, globs }) => ({
           name: implementation.name,
-          globs: implementation.paths.map((entry) => normalizeRepoPath(entry.glob, repoRoot))
+          globs
+        })),
+        otherImplementations: others.map(({ implementation }) => ({
+          name: implementation.name,
+          component: implementation.conformsTo ?? ""
         })),
         filePath: fn.provenance.filePath,
         causedBy: [
           describeProvenance(fn.provenance),
-          ...sorted.map((implementation) => describeProvenance(implementation.provenance))
+          ...own.map(({ implementation }) => describeProvenance(implementation.provenance))
         ]
       });
     }
   }
   return diagnostics;
+}
+
+function isGeneratedAstName(name: string, model: Model): boolean {
+  const { moduleName } = splitQualifiedName(name);
+  return moduleName !== undefined && model.modules.get(moduleName)?.generatedAst === true;
 }

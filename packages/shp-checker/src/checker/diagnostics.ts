@@ -22,6 +22,7 @@ const DECISION_DIAGNOSTIC_TITLES: ReadonlyMap<ShapeDiagnostic["kind"], string> =
   ["forbidden_provides", "forbidden provides"],
   ["guarded_shape_changed", "guarded shape changed"],
   ["guarded_source_changed", "guarded source changed"],
+  ["function_outside_implementation", "function outside its implementation"],
   ["rule_loosening", "rule loosening"],
   ["decision_edit", "decision edit"]
 ]);
@@ -733,7 +734,9 @@ function formatInvalidTraitApplicationDiagnostic(
     "error: invalid trait application",
     "",
     `${diagnostic.targetKind} ${displaySymbol(diagnostic.target)} has trait ${trait}, but ${trait} ${diagnostic.reason}, so on a ${noun} it constrains nothing.`,
-    `Attach it to ${resource} instead (${example}). If it also sets obligations for a ${noun}, split it into two traits.`,
+    diagnostic.setsObligations
+      ? `Attach it to ${resource} instead (${example}). It also sets obligations for a ${noun}, so split it into two traits.`
+      : `Attach it to ${resource} instead (${example}).`,
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }
@@ -759,12 +762,20 @@ function formatFunctionOutsideImplementationDiagnostic(
         `${displaySymbol(implementation.name)} (${implementation.globs.map((glob) => `"${glob}"`).join(", ")})`
     )
     .join(", ");
+  const owners = diagnostic.otherImplementations.map(
+    (implementation) =>
+      `${displaySymbol(implementation.component)} (${displaySymbol(implementation.name)})`
+  );
+  const fix =
+    owners.length === 0
+      ? `Declare the function under the component whose code is in that file, or fix its source path. If the file is ${component}'s code, add it to the paths of an implementation that conforms to ${component}.`
+      : `${diagnostic.source} is the code of ${owners.join(", ")}. Declare the function there, or fix its source path.`;
   return [
     "error: function outside its implementation",
     "",
-    `fn ${component}.${diagnostic.functionName} names source ${diagnostic.source}, which no implementation of ${component} governs.`,
+    `fn ${component}.${diagnostic.functionName} names source ${diagnostic.source}, which matches none of the paths of ${component}'s implementations.`,
     `${component}'s code is in ${governed}, so a function in another file cannot use ${component}'s grants.`,
-    `Declare the function under the component whose code is in that file, or fix its source path. If the file is ${component}'s code, add it to the paths of an implementation that conforms to ${component}.`,
+    fix,
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }
@@ -834,7 +845,7 @@ function formatRuleLooseningDiagnostic(
       "",
       silenced,
       "",
-      "Path, provider, and cycle rules do not follow a custom kind. Give the relation the prelude kind it stands for and change the code. If the owner asked for this loosening, record their reason as your CI requires.",
+      "Path, provider, and cycle rules do not follow a custom kind. If the code still has this dependency, keep the kind the base recorded and change the code so the rule holds. If the relation no longer stands for a dependency, ask the rule's owner to accept the change and record their reason as your CI requires.",
       formatCausedBy(diagnostic.causedBy)
     ].join("\n");
   }

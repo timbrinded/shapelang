@@ -1,8 +1,7 @@
 import type { ComponentInfo, FinalForbidPattern, Model, SemanticDiagnostic } from "../model.ts";
 import { compareCodepointStrings } from "../../shape-strings.ts";
 import { resourceRuleConditionCompatibility } from "../derivations.ts";
-import { formatTerm } from "../display.ts";
-import { isPreludeTrait } from "../prelude-seed.ts";
+import { displaySymbol, formatTerm } from "../display.ts";
 import { describeProvenance } from "../provenance.ts";
 
 /**
@@ -10,7 +9,7 @@ import { describeProvenance } from "../provenance.ts";
  * so a plain one reads as a protection and does nothing.
  */
 function plainForbidReason(forbid: FinalForbidPattern): string {
-  return `plain forbid ${formatTerm(forbid.effect, forbid.target ?? "")} is not enforced; write forbid final or remove it`;
+  return `plain forbid ${formatTerm(forbid.effect, forbid.target ?? "")} is not enforced; write forbid final, or remove it if the decision's owner agrees`;
 }
 
 export function checkRules(model: Model): SemanticDiagnostic[] {
@@ -78,13 +77,13 @@ export function checkRules(model: Model): SemanticDiagnostic[] {
   return diagnostics;
 }
 
-/** Reports each plain `forbid` in a trait the model declares. */
+/**
+ * Reports each plain `forbid` in a trait. Prelude traits hold only final
+ * forbids, so only declared traits are reported.
+ */
 export function checkTraits(model: Model): SemanticDiagnostic[] {
   const diagnostics: SemanticDiagnostic[] = [];
   for (const trait of model.traits.values()) {
-    if (isPreludeTrait(trait)) {
-      continue;
-    }
     for (const forbid of trait.finalForbids) {
       if (!forbid.final) {
         diagnostics.push({
@@ -103,8 +102,10 @@ export function checkTraits(model: Model): SemanticDiagnostic[] {
 /**
  * Reports a trait on a component or a function that only constrains resources:
  * one with a final forbid, which applies to the resource that bears the trait,
- * or with a `Resource`-bound type parameter. On a component or a function such
- * a trait would read as a protection and constrain nothing.
+ * one that is the condition of a rule with a final forbid, which applies to
+ * the resource that has the trait, or one with a `Resource`-bound type
+ * parameter. On a component or a function such a trait would read as a
+ * protection and constrain nothing.
  */
 export function checkTraitApplications(model: Model): SemanticDiagnostic[] {
   const diagnostics: SemanticDiagnostic[] = [];
@@ -119,6 +120,7 @@ export function checkTraitApplications(model: Model): SemanticDiagnostic[] {
           target: component.name,
           reason,
           suggestedResource: ownedResource(component),
+          setsObligations: setsObligations(traitName, "component", model),
           filePath: traitProvenance.filePath,
           causedBy: [describeProvenance(traitProvenance)]
         });
@@ -135,6 +137,7 @@ export function checkTraitApplications(model: Model): SemanticDiagnostic[] {
             target: `${component.name}.${fn.name}`,
             reason,
             suggestedResource: ownedResource(component),
+            setsObligations: setsObligations(traitName, "fn", model),
             filePath: traitProvenance.filePath,
             causedBy: [describeProvenance(traitProvenance)]
           });
@@ -147,19 +150,40 @@ export function checkTraitApplications(model: Model): SemanticDiagnostic[] {
 
 function resourceOnlyReason(traitName: string, model: Model): string | undefined {
   const trait = model.traits.get(traitName);
-  if (trait === undefined) {
-    return undefined;
-  }
-  const forbids = trait.finalForbids.filter((forbid) => forbid.final);
+  const forbids = trait?.finalForbids.filter((forbid) => forbid.final) ?? [];
   if (forbids.length > 0) {
     return `forbids ${forbids.map((forbid) => formatTerm(forbid.effect, forbid.target ?? "")).join(", ")} on the resource that has it`;
   }
-  const resourceParameter = trait.typeParams.find(
+  const resourceParameter = trait?.typeParams.find(
     (param) => param.bound?.toLowerCase() === "resource"
   );
-  return resourceParameter === undefined
+  if (resourceParameter !== undefined) {
+    return `takes a Resource type parameter ${resourceParameter.name}`;
+  }
+  // Marker traits such as PII are not declared traits, but a rule can still
+  // test them.
+  const rule = model.rules
+    .filter(
+      (candidate) =>
+        candidate.forbidEffects.some((forbid) => forbid.final) &&
+        candidate.whenHas.some((condition) => condition.trait === traitName)
+    )
+    .toSorted((left, right) => compareCodepointStrings(left.name, right.name))[0];
+  return rule === undefined
     ? undefined
-    : `takes a Resource type parameter ${resourceParameter.name}`;
+    : `is the condition of rule ${displaySymbol(rule.name)}, which forbids ${rule.forbidEffects
+        .filter((forbid) => forbid.final)
+        .map((forbid) => formatTerm(forbid.effect, forbid.target ?? ""))
+        .join(", ")} on the resource that has it`;
+}
+
+/** Whether the trait also requires context of a component or a function. */
+function setsObligations(traitName: string, targetKind: "component" | "fn", model: Model): boolean {
+  return (
+    model.traits
+      .get(traitName)
+      ?.contextRequirements.some((requirement) => requirement.targetKind === targetKind) ?? false
+  );
 }
 
 /** The first resource a component owns in name order, to name in a fix. */

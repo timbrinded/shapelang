@@ -78,7 +78,7 @@ Each endpoint names a component or a resource. A bare name resolves in its own m
 | Any other identifier | Two or more, ordered or unordered | None | Lineage or documentation links, such as `generated_from` |
 | Declared effect (not a relation) | A component, then a resource | One step, C → R, in `forbid path` over `provides` only | A function in `effects complete` names an effect on the resource |
 
-Only `provides` constrains endpoint kinds; the other kinds accept components and resources in any position. The typical-use column is guidance, not a check. In the model above, `RevisionWritePath` contributes the steps Editor → RevisionLog and RevisionLog → Revision, while `RevisionLineage` contributes none. Custom kinds appear in `shp graph` output but never in path or cycle search. Because a custom kind escapes these rules, `shp check --check-loosening` reads each new custom-kind relation as a prelude kind, as `provides` when it connects a component to a resource and as `calls` otherwise, and reports a `rule loosening` when that reading breaks a path, provider, or cycle rule. A relation whose kind changed from a prelude kind to a custom kind is read with its base kind. See [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits).
+Only `provides` constrains endpoint kinds; the other kinds accept components and resources in any position. The typical-use column is guidance, not a check. In the model above, `RevisionWritePath` contributes the steps Editor → RevisionLog and RevisionLog → Revision, while `RevisionLineage` contributes none. Custom kinds appear in `shp graph` output but never in path or cycle search. Because a custom kind escapes these rules, `shp check --check-loosening` reads custom-kind relations as prelude kinds. A relation whose kind changed from a prelude kind is read with its base kind, and a path, provider, or cycle rule that reading breaks is a `rule loosening`. A new custom-kind relation is read as `calls` between two components and as `provides` between a component and a resource, pair by pair in the order written; a rule that reading breaks is listed as a decision change for review, because a custom kind can also record a link that is no dependency. See [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits).
 
 ![The calls relation EditorCallsLog and the callbacks relation LogCallsEditor each contribute one traversal step, the coordinated_call RevisionWritePath contributes one step per consecutive pair of endpoints, the custom generated_from relation RevisionLineage contributes none, and for the rule no_runtime_cycle over calls or callbacks the two single-step relations form the one reported witness, Editor -> RevisionLog -> Editor.](../../../assets/diagrams/relation-traversal.svg)
 
@@ -147,7 +147,7 @@ Errors from recorded decisions: forbidden provides. Change the code so each deci
 
 ### `forbid path`
 
-`forbid path A -> B over K1 or K2` rejects a directed path from `A` to `B` in which every step comes from a relation of a listed kind. The `over` list is required; without it the file does not parse. Direction matters, and kinds outside the list cannot complete a path.
+`forbid path A -> B over K1 or K2` rejects a directed path from `A` to `B` in which every step comes from a relation of a listed kind, or, when the list includes `provides`, from a declared effect, as described below. The `over` list is required; without it the file does not parse. Direction matters, and kinds outside the list cannot complete a path.
 
 ```shape
 module feed
@@ -199,7 +199,7 @@ A `forbid path` rule must meet these requirements, and a rule that fails one rep
 - Each endpoint names a declared component or resource (`unknown relation_endpoint` otherwise).
 - Every listed kind has traversal steps. A custom kind makes the rule invalid: `forbid path Revision -> RevisionLog over generated_from` gives `invalid rule` with the reason `relation kind generated_from has no directed traversal semantics`.
 
-When the `over` list includes `provides`, a declared effect also completes a path. A component one of whose authored functions lists an effect on resource `R` inside `effects complete` contributes one step from the component to `R`, so a component reached by `calls` that reads drafts through its own grant is a path to the drafts even without a `provides` relation. Replacing `RecommenderProvidesDrafts` in the model above with a `Recommender` function that declares `Read<PrivateDraft>` reports:
+When the `over` list includes `provides`, a declared effect also completes a path. A component one of whose authored functions lists an effect on resource `R` inside `effects complete` contributes one step from the component to `R`, so a component reached by `calls` that reads drafts through its own grant is a path to the drafts even without a `provides` relation. Replacing `RecommenderProvidesDrafts` in the model above with a `Recommender` function that declares `Read<PrivateDraft>`, and giving `Recommender` the grant it needs, reports:
 
 ```text
 rule no_feed_to_drafts rejects this dependency path:

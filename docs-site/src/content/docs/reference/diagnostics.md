@@ -119,7 +119,7 @@ Errors from recorded decisions: forbidden effect. Change the code so each decisi
 3. **`evidence:`** Only `forbidden effect` prints this line, and only when the failing effect entry declares an `evidence` reference. The reference is copied verbatim.
 4. **`Decision`** One line for each recorded decision behind the failing claim: the `rationale` or `memory` that applies to the resource (for `forbidden effect`, plus the rule when a rule declares the final forbid) or to the rule (for `forbidden path`, `forbidden hypercycle`, and `forbidden provides`), and the guarding context for `guarded shape changed` and `guarded source changed`. The line names the context, its `why` and its owner when they are set, and quotes its `summary`; a context without a summary prints `has no summary.` instead. A claim with no recorded decision prints no `Decision` line. [Give a rule its reason](/shapelang/concepts/design-memory/#give-a-rule-its-reason) shows how to attach one.
 5. **`caused by:`** The declarations that produced the diagnostic, one per line, as `FILE: DECLARATION`. `FILE` is the path as it was passed to `shp` or discovered, or `standard prelude` for a built-in declaration such as the prelude `AppendOnly`. Declaration labels omit module qualifiers. Every semantic diagnostic ends with this block; parse errors do not have one.
-6. **Closing line.** When the output contains at least one error that protects a recorded decision (`forbidden effect`, `forbidden path`, `forbidden hypercycle`, `forbidden provides`, `guarded shape changed`, `guarded source changed`, `rule loosening`, or `decision edit`), one line after all the diagnostics names those errors by title. It says they are cleared by changing the code or by asking the decision's owner, and not by weakening or removing the rule, trait, memory, rationale or guard behind them. It is printed once, however many such errors there are. It does not cover the other errors in the same output: a `governed source changed without current Shape update`, `missing grant` or `unknown effects` error is still fixed as its own page section says, which can mean adding an attestation, a grant or effect entries. A `missing grant` alone prints no closing line.
+6. **Closing line.** When the output contains at least one error that protects a recorded decision (`forbidden effect`, `forbidden effect in source`, `forbidden path`, `forbidden hypercycle`, `forbidden provides`, `function outside its implementation`, `guarded shape changed`, `guarded source changed`, `rule loosening`, or `decision edit`), one line after all the diagnostics names those errors by title. It says they are cleared by changing the code or by asking the decision's owner, and not by weakening or removing the rule, trait, memory, rationale or guard behind them. It is printed once, however many such errors there are. It does not cover the other errors in the same output: a `governed source changed without current Shape update`, `missing grant` or `unknown effects` error is still fixed as its own page section says, which can mean adding an attestation, a grant or effect entries. A `missing grant` alone prints no closing line.
 
 The graph rules use the same layout with a different body: the rule, one line per relation in the witness, and a `witness:` line with the vertex path. Each rule clause reports one shortest witness, so fixing it can reveal the next; see [Relations and Graph Rules](/shapelang/concepts/relations/).
 
@@ -339,15 +339,15 @@ Kind `invalid_trait` · emitted by `check`
 ```text
 error: invalid trait
 
-trait DraftOnly is invalid: plain forbid Export<T> is not enforced; write forbid final or remove it.
+trait DraftOnly is invalid: plain forbid Export<T> is not enforced; write forbid final, or remove it if the decision's owner agrees.
 
 caused by:
   - feed.shape: trait DraftOnly forbids Export<T>
 ```
 
-**Cause.** A trait declares a plain `forbid`. Only `forbid final` rejects an effect, so a plain `forbid` reads as a protection while rejecting nothing. Prelude traits are not checked. A plain `forbid` in a `rule` is reported as [`invalid rule`](#error-invalid-rule) with the same reason.
+**Cause.** A trait declares a plain `forbid`. Only `forbid final` rejects an effect, so a plain `forbid` reads as a protection while rejecting nothing. A plain `forbid` in a `rule` is reported as [`invalid rule`](#error-invalid-rule) with the same reason.
 
-**Fix.** Write `forbid final Export<T>` to enforce it, or remove the line if the effect is allowed.
+**Fix.** Write `forbid final Export<T>` to enforce it. If the effect is allowed, remove the line, but only if the decision's owner agrees: the plain `forbid` recorded an intent, so `--check-loosening` reports its removal as a [`decision edit`](#error-decision-edit).
 
 ### `error: invalid trait application`
 
@@ -357,13 +357,13 @@ Kind `invalid_trait_application` · emitted by `check`
 error: invalid trait application
 
 component RevisionLog has trait AppendOnly, but AppendOnly forbids HardDelete<T>, Truncate<T>, DropStorage<T> on the resource that has it, so on a component it constrains nothing.
-Attach it to resource Revision instead (resource Revision : AppendOnly). If it also sets obligations for a component, split it into two traits.
+Attach it to resource Revision instead (resource Revision : AppendOnly).
 
 caused by:
   - history.shape: component RevisionLog : AppendOnly
 ```
 
-**Cause.** A component or a function names a resource trait as a shape trait. A trait's final forbids apply only to the resource that has it, so `AppendOnly` on the component that stores revisions protects nothing. A trait is a resource trait when it has final forbids, or when it has a type parameter bound to `Resource`; the second form reads `but X takes a Resource type parameter T`. When the component owns a resource, the suggestion names the first one in codepoint order.
+**Cause.** A component or a function names a resource trait as a shape trait. A trait's final forbids apply only to the resource that has it, so `AppendOnly` on the component that stores revisions protects nothing. A trait is a resource trait when it has final forbids, when it has a type parameter bound to `Resource`, or when it is the condition of a rule with a final forbid, such as `PII` in `rule personal_revisions_kept { when R has PII; forbid final HardDelete<R> }`. The second form reads `but X takes a Resource type parameter T`, and the third `but PII is the condition of rule personal_revisions_kept, which forbids HardDelete<R> on the resource that has it`. When the trait also has a `require_context` for that kind of target, the fix adds `It also sets obligations for a component, so split it into two traits.` When the component owns a resource, the suggestion names the first one in codepoint order.
 
 **Fix.** Attach the trait to the resource, as in `resource Revision : AppendOnly`, and remove it from the component or function. A trait that also carries a `require_context` for components belongs in two traits.
 
@@ -374,9 +374,9 @@ Kind `function_outside_implementation` · emitted by `check`
 ```text
 error: function outside its implementation
 
-fn DraftStore.buildFeedDrafts names source src/feed/feed.ts, which no implementation of DraftStore governs.
+fn DraftStore.buildFeedDrafts names source src/feed/feed.ts, which matches none of the paths of DraftStore's implementations.
 DraftStore's code is in DraftStoreImpl ("src/drafts/**/*.ts"), so a function in another file cannot use DraftStore's grants.
-Declare the function under the component whose code is in that file, or fix its source path. If the file is DraftStore's code, add it to the paths of an implementation that conforms to DraftStore.
+src/feed/feed.ts is the code of Feed (FeedImpl). Declare the function there, or fix its source path.
 
 caused by:
   - feed.shape: fn DraftStore.buildFeedDrafts
@@ -385,7 +385,9 @@ caused by:
 
 **Cause.** A component has at least one `implementation` with `paths` that `conforms_to` it, and one of its functions names a `source` file that none of those paths match. Grants describe what a component's code may do, so filing a function from another component's file under a component that grants the effect would let that code borrow the grant. Components without such an implementation, functions without a `source`, and generated functions are not checked.
 
-**Fix.** Declare the function under the component that owns the file and give that component the grant it needs, which surfaces the decision to review. If the file really is the component's code, widen an implementation's `paths` to include it.
+The third line names the components whose implementations hold the file. When none does, it reads `Declare the function under the component whose code is in that file, or fix its source path. If the file is DraftStore's code, add it to the paths of an implementation that conforms to DraftStore.`
+
+**Fix.** Declare the function under the component that owns the file and give that component the grant it needs, which surfaces the decision to review. If the file really is the component's code and no other component's implementation holds it, widen an implementation's `paths` to include it. Widening them over another component's file instead is reported by `--check-loosening` as a [`rule loosening`](#error-rule-loosening).
 
 ### `error: missing grant`
 
@@ -501,7 +503,7 @@ caused by:
 - `rule condition trait X type parameter T has incompatible bound B; expected Resource`
 - `forbidden path endpoints must be distinct; use forbid hypercycle for cycles`
 - `relation kind K has no directed traversal semantics`, or `relation kinds K, L have no directed traversal semantics`: a `forbid path` or `forbid hypercycle` lists a kind other than `calls`, `callbacks`, `provides`, or `coordinated_call`. Such a kind contributes no steps, so the clause could never match.
-- `plain forbid Export<D> is not enforced; write forbid final or remove it`: the rule has a plain `forbid`, which rejects nothing.
+- `plain forbid Export<D> is not enforced; write forbid final, or remove it if the decision's owner agrees`: the rule has a plain `forbid`, which rejects nothing.
 - `path endpoint X resolves to both a component and a resource`
 
 Only the offending part of an invalid rule is inert: an invalid final-forbid rule derives no forbid, and an invalid `forbid path` or `forbid hypercycle` clause is not evaluated.
@@ -552,7 +554,7 @@ caused by:
 Errors from recorded decisions: forbidden hypercycle. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-**Cause.** A `forbid hypercycle` clause found a directed cycle among relations of the listed kinds, or of every kind when `over` is omitted. The relation lines follow the witness walk, which starts at the codepoint-smallest vertex, and the `witness:` line ends where it began. Each clause reports its one shortest cycle. Custom kinds contribute no steps, so `over` with only custom kinds is accepted but never matches.
+**Cause.** A `forbid hypercycle` clause found a directed cycle among relations of the listed kinds, or of every kind when `over` is omitted. The relation lines follow the witness walk, which starts at the codepoint-smallest vertex, and the `witness:` line ends where it began. Each clause reports its one shortest cycle. An `over` list that names a custom kind is rejected as an [`invalid rule`](#error-invalid-rule), since a custom kind contributes no steps.
 
 **Fix.** Change the code to break the cycle, then remove or redirect that relation in the model. Narrowing the rule's kind list reverses the decision the rule records: ask its owner first.
 
@@ -810,30 +812,37 @@ Errors from recorded decisions: rule loosening. Change the code so each decision
 
 **Cause.** The change removed or edited a declaration in the rule layer (a `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, or `policy`), removed a trait from a resource, component, or function, or removed or changed a resource's `storage`. With that edit put back to its base version, the check reports the quoted error, so the edit is what lets the model pass. Here a nightly job deletes old revisions, and the change removed `AppendOnly` from `Revision` so that the final forbid no longer applies. The first line says what the change did: `removes`, `edits`, `removes trait`, or `removes storage`.
 
-A relation of a custom kind is reported the same way. Path, provider, and cycle rules read only prelude kinds, so a change could model a forbidden dependency as `kind serves` or `kind invokes` and pass. The check reads each new custom-kind relation as `provides` when it connects a component to a resource and as `calls` otherwise, and a relation whose kind the change turned from a prelude kind into a custom one with its base kind. When that reading raises a new `forbidden provides`, `forbidden path`, or `forbidden hypercycle`, the report names the relation and the reading:
+A relation that the change moves from a prelude kind to a custom kind is reported the same way. Path, provider, and cycle rules read only prelude kinds, so a change could keep a forbidden dependency out of them by writing `kind invokes` where the base had `kind calls`. The check reads such a relation with its base kind, and a new relation with the endpoints of a prelude-kind relation the change removed with that relation's kind. When that reading raises a new `forbidden provides`, `forbidden path`, or `forbidden hypercycle`, the report names the relation and the reading:
 
 ```text
 error: rule loosening
 
-This change adds custom-kind relation StoryMirrorServesStories.
-Read as provides, it breaks rule publisher_only_story_endpoint:
+This change replaces kind calls with custom kind invokes in relation RecommenderCallsDraftStore.
+Read with its base kind calls, it breaks rule no_feed_to_drafts:
 
-  error: forbidden provides
+  error: forbidden path
 
-  StoryMirror provides StoryEndpoint via relation StoryMirrorServesStories.
-  rule publisher_only_story_endpoint forbids provides StoryEndpoint except Publisher.
+  rule no_feed_to_drafts rejects this dependency path:
+    calls FeedCallsRecommender: Feed -> Recommender
+    calls RecommenderCallsDraftStore: Recommender -> DraftStore
+    provides DraftStoreProvidesDrafts: DraftStore -> PrivateDraft
+  witness: Feed -> Recommender -> DraftStore -> PrivateDraft
 
   caused by:
-    - shape/publishing.shape: relation StoryMirrorServesStories
-    - shape/publishing.shape: rule publisher_only_story_endpoint forbids provides StoryEndpoint
+    - shape/feed.shape: rule no_feed_to_drafts forbids path Feed -> PrivateDraft over calls or provides
+    - shape/feed.shape: relation FeedCallsRecommender
+    - shape/feed.shape: relation RecommenderCallsDraftStore
+    - shape/feed.shape: relation DraftStoreProvidesDrafts
 
-Path, provider, and cycle rules do not follow a custom kind. Give the relation the prelude kind it stands for and change the code. If the owner asked for this loosening, record their reason as your CI requires.
+Path, provider, and cycle rules do not follow a custom kind. If the code still has this dependency, keep the kind the base recorded and change the code so the rule holds. If the relation no longer stands for a dependency, ask the rule's owner to accept the change and record their reason as your CI requires.
 
 caused by:
-  - shape/publishing.shape: relation StoryMirrorServesStories kind serves
+  - shape/feed.shape: relation RecommenderCallsDraftStore
 ```
 
-A custom-kind relation that the base already had, or whose prelude reading breaks no rule, is not reported. The quoted error is the one the edit silenced, and `caused by` names the declaration at the base and in the change. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) describes how edits are found and which errors count.
+A relation of a custom kind that is new in the change, or whose endpoints changed, is read as `calls` between two components and as `provides` between a component and a resource. A rule that reading breaks does not fail the check, because a custom kind is also how a team records a link that is no dependency. It is listed under `Decisions changed in this change:` as `custom-kind relation added: StoryMirrorServesStories, which read as provides would break rule publisher_only_story_endpoint`, for review to judge.
+
+A custom-kind relation that the base already had with the same endpoints, or whose prelude reading breaks no rule, is not reported. The quoted error is the one the edit silenced, and `caused by` names the declaration at the base and in the change. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) describes how edits are found and which errors count.
 
 **Fix.** Restore the base version and change the code instead. The quoted error carries a `Decision` line for each rationale or memory the base model records behind it, quoted as the base wrote it, so a summary rewritten or deleted in the same change does not hide what the edit would undo. [Run Shape in CI](/shapelang/guides/ci/) shows one policy for approving a loosening. If the decision's owner asked for the behaviour, the loosening is their design decision: record their reason as your CI requires.
 

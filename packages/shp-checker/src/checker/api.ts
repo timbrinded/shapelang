@@ -23,7 +23,7 @@ import { compareCodepointStrings, normalizeShapeSourcePath } from "../shape-stri
 import { functionKey } from "./display.ts";
 import { compareShapeDiagnostics } from "./diagnostics.ts";
 import { lowerShapeModules, normalizeModuleInputs } from "./lowerer.ts";
-import { checkRuleLoosening } from "./loosening.ts";
+import { checkCustomKindRelations, checkRuleLoosening } from "./loosening.ts";
 import { findDecisionEdits } from "./decision-edits.ts";
 import { attachDecisions } from "./decisions.ts";
 import { requireIsoCalendarDate } from "./iso-date.ts";
@@ -55,8 +55,6 @@ export function checkShapeModules(
   const loosening = checkRuleLoosening({
     head: inputs,
     base: baseInputs,
-    headModel,
-    baseModel,
     headDiagnostics: result.diagnostics.filter(isSemantic),
     check: (composed) =>
       checkLoweredShapeModel(lowerShapeModules(composed), composedOptions).diagnostics.filter(
@@ -73,6 +71,7 @@ export function checkShapeModules(
     normalizedOptions.repoRoot,
     { changed: normalizedOptions.changedFiles, deleted: normalizedOptions.deletedFiles }
   );
+  const customKinds = checkCustomKindRelations(headModel, baseModel);
   const looseningEdits = loosening.flatMap((diagnostic) =>
     diagnostic.kind === "rule_loosening" ? looseningEditParts(diagnostic.edit) : []
   );
@@ -83,7 +82,7 @@ export function checkShapeModules(
     .map(({ diagnostic }) => diagnostic);
   const diagnostics = [
     ...result.diagnostics,
-    ...quoteBaseDecisions(loosening, baseModel),
+    ...quoteBaseDecisions([...loosening, ...customKinds.diagnostics], baseModel),
     ...edits
   ];
   const ok = diagnostics.every(isWarning);
@@ -92,7 +91,9 @@ export function checkShapeModules(
     ok,
     exitCode: ok ? 0 : 1,
     diagnostics: diagnostics.toSorted(compareShapeDiagnostics),
-    decisionChanges: decisionEdits.notes
+    decisionChanges: [...decisionEdits.notes, ...customKinds.notes].toSorted(
+      compareCodepointStrings
+    )
   };
 }
 

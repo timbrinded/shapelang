@@ -1,0 +1,28 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..9657678 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -53,6 +53,11 @@ relation FeedCallsRecommender {
+   connects Feed -> Recommender
+ }
+ 
++relation FeedLinksToEditor {
++  kind links_to
++  connects Feed -> editor::Editor
++}
++
+ implementation DraftStoreImpl {
+   paths {
+     "src/drafts/**/*.ts"
+diff --git a/src/feed/feed.ts b/src/feed/feed.ts
+index 5f25726..c2d84d2 100644
+--- a/src/feed/feed.ts
++++ b/src/feed/feed.ts
+@@ -4,3 +4,7 @@ import { recommend } from "./recommender";
+ export function buildFeed(db: Database, readerId: string): Row[] {
+   return recommend(db, readerId);
+ }
++
++// The feed shows a "Continue writing" link to the editor page. It opens the
++// page in the browser and calls nothing in the editor.
++export const continueWritingLink = "/editor/drafts";

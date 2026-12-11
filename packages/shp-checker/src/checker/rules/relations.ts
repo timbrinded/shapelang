@@ -368,7 +368,7 @@ export function findShortestPath(
  * change blocks. The step names the first such function and effect in name
  * order, so the witness is deterministic.
  */
-export function declaredEffectSteps(model: Model): RelationTraversalStep[] {
+function declaredEffectSteps(model: Model): RelationTraversalStep[] {
   const steps = new Map<string, RelationTraversalStep>();
   const components = [...model.components.values()]
     .filter((component) => !isAmbiguousVertex(component.name, model))

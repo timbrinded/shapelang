@@ -16,6 +16,11 @@ resource RuleLooseningTestModuleDecisionEditsAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:1fdaf9d0caf45039c1b7e8d92f1c8c7a1c5ac874976b11c4f90ffed4923c06e0")
 }
 
+resource RuleLooseningTestModuleHeadWithAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/behavioural/rule-loosening.test.ts#headWith")
+  fingerprint ast.semantic_subtree_v1("sha256:c05872f1902154457915ce8a5bf7a2f0d3d36f1b29dd495265f96f0413c6f42b")
+}
+
 resource RuleLooseningTestModuleLinesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/behavioural/rule-loosening.test.ts#lines")
   fingerprint ast.semantic_subtree_v1("sha256:5ad0dad77d1f046ddff0b2d81a1aec4ccae5a87fbe79354b59f5949c53725665")
@@ -37,6 +42,9 @@ component RuleLooseningTestModule : GeneratedCandidate {
     effects unknown
   fn decisionEdits
     source ts("packages/shp-checker/src/behavioural/rule-loosening.test.ts#decisionEdits")
+    effects unknown
+  fn headWith
+    source ts("packages/shp-checker/src/behavioural/rule-loosening.test.ts#headWith")
     effects unknown
   fn lines
     source ts("packages/shp-checker/src/behavioural/rule-loosening.test.ts#lines")
@@ -63,6 +71,14 @@ relation RuleLooseningTestModuleDecisionEditsGeneratedFromRuleLooseningTestModul
   roles { RuleLooseningTestModule as generated, RuleLooseningTestModuleDecisionEditsAstAnchor as syntax }
   expects RuleLooseningTestModuleDecisionEditsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:1fdaf9d0caf45039c1b7e8d92f1c8c7a1c5ac874976b11c4f90ffed4923c06e0")
   summary "fn RuleLooseningTestModule.decisionEdits generated from typescript function_declaration at packages/shp-checker/src/behavioural/rule-loosening.test.ts#decisionEdits."
+}
+
+relation RuleLooseningTestModuleHeadWithGeneratedFromRuleLooseningTestModuleHeadWithAstAnchor {
+  kind generated_from
+  connects RuleLooseningTestModule -> RuleLooseningTestModuleHeadWithAstAnchor
+  roles { RuleLooseningTestModule as generated, RuleLooseningTestModuleHeadWithAstAnchor as syntax }
+  expects RuleLooseningTestModuleHeadWithAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c05872f1902154457915ce8a5bf7a2f0d3d36f1b29dd495265f96f0413c6f42b")
+  summary "fn RuleLooseningTestModule.headWith generated from typescript function_declaration at packages/shp-checker/src/behavioural/rule-loosening.test.ts#headWith."
 }
 
 relation RuleLooseningTestModuleLinesGeneratedFromRuleLooseningTestModuleLinesAstAnchor {
