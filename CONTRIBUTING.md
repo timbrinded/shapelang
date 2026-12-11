@@ -123,7 +123,7 @@ bun run docs:check
 | `bun test` | Every workspace test. Behavioural tests follow [packages/shp-checker/TESTING.md](packages/shp-checker/TESTING.md). | Test |
 | `bun run typecheck` | `tsgo -p tsconfig.json --noEmit` | Typecheck |
 | `bun run shape:ci` | The Shape gate, described [below](#the-shape-gate). | Shape |
-| `bun run shape:loosening` | `shp check --check-loosening` against `changed-base.txt`: fails when the change removes or narrows a rule or trait, drops a final forbid, removes or rewrites a memory or rationale, or removes an `on_change` implementation or binding, and when an edit to a rule, trait, memory, or governed path is what lets the change pass. See [Rule loosening](#rule-loosening). | Rule Loosening |
+| `bun run shape:loosening` | `shp check --check-cited-paths --check-loosening` against `changed-base.txt`: fails when the change removes or narrows a rule or trait, drops a final forbid, removes or rewrites a memory or rationale, or removes an `on_change` implementation or binding, and when an edit to a rule, trait, memory, or governed path is what lets the change pass. See [Rule loosening](#rule-loosening). | Rule Loosening |
 | `bun run docs:check` | `astro check`, the Shape-fence verifier, and the static site build. | Docs |
 
 These commands cover the CI jobs that you reproduce locally. The other jobs are
