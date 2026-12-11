@@ -508,8 +508,8 @@ caused by:
 - `rule condition trait X type parameter T is unbound; expected Resource`
 - `rule condition trait X type parameter T has incompatible bound B; expected Resource`
 - `forbidden path endpoints must be distinct; use forbid hypercycle for cycles`
-- `relation kind K has no directed traversal semantics`, or `relation kinds K, L have no directed traversal semantics`: a `forbid path` or `forbid hypercycle` lists a kind other than `calls`, `callbacks`, `provides`, or `coordinated_call`. Such a kind contributes no steps, so the clause could never match.
-- `plain forbid Export<D> is not enforced; write forbid final, or remove it if the decision's owner agrees`: the rule has a plain `forbid`, which rejects nothing This reason, and the same check for `forbid hypercycle`, is not in the pinned release yet.
+- `relation kind K has no directed traversal semantics`, or `relation kinds K, L have no directed traversal semantics`: a `forbid path` or `forbid hypercycle` lists a kind other than `calls`, `callbacks`, `provides`, or `coordinated_call`. Such a kind contributes no steps, so the clause could never match. Its use for `forbid hypercycle` is not in the pinned release yet.
+- `plain forbid Export<D> is not enforced; write forbid final, or remove it if the decision's owner agrees`: the rule has a plain `forbid`, which rejects nothing. This reason is not in the pinned release yet.
 - `path endpoint X resolves to both a component and a resource`
 
 Only the offending part of an invalid rule is inert: an invalid final-forbid rule derives no forbid, and an invalid `forbid path` or `forbid hypercycle` clause is not evaluated.

@@ -82,7 +82,7 @@ A trait may declare type parameters: `<T>` or `<T: Bound>`, separated by commas.
 
 ### Dates and value types
 
-`review_by` and `decided_on` are strings. `review_by` must be a real ISO `YYYY-MM-DD` calendar date on every run; any other value, such as `"next quarter"` or `"2026-02-30"`, fails with [`invalid review_by`](/shapelang/reference/diagnostics/#error-invalid-review_by). It is compared with today's date only when freshness is on ([Freshness](/shapelang/reference/cli/#freshness)). `decided_on` (required on `reevaluation`) and `expires` (required on `unsafe` functions) are never parsed as dates.
+`review_by` and `decided_on` are strings. `review_by` must be a real ISO `YYYY-MM-DD` calendar date on every run; any other value, such as `"next quarter"` or `"2026-02-30"`, fails with [`invalid review_by`](/shapelang/reference/diagnostics/#error-invalid-review_by) (not in the pinned release yet). It is compared with today's date only when freshness is on ([Freshness](/shapelang/reference/cli/#freshness)). `decided_on` (required on `reevaluation`) and `expires` (required on `unsafe` functions) are never parsed as dates.
 
 `why`, `status`, `confidence`, `outcome`, `owner`, `reviewer`, and `approver` take a single identifier, so `status "Unexplained"` is a parse error. `summary`, `description`, `reason`, `expires`, `review_by`, and `decided_on` take a string.
 
@@ -345,7 +345,7 @@ implementation RevisionLogImpl {
 | --- | --- | --- | --- |
 | Name | Yes | `implementation Name` | Not checked for duplicates. |
 | `paths` | No | `paths { "glob" … }` | Repeatable. See [path globs](#path-globs). |
-| `conforms_to` | No | `conforms_to Component` | The component must be declared. Coverage never reads it. With `paths`, every non-generated function of the component whose `source` names a file must name one under these paths, or under another conforming implementation's ([`function outside its implementation`](/shapelang/reference/diagnostics/#error-function-outside-its-implementation)). |
+| `conforms_to` | No | `conforms_to Component` | The component must be declared. Coverage never reads it. With `paths`, every non-generated function of the component whose `source` names a file must name one under these paths, or under another conforming implementation's ([`function outside its implementation`](/shapelang/reference/diagnostics/#error-function-outside-its-implementation), not in the pinned release yet). |
 | `on_change` | No | `on_change require shape_update` | `shape_update` is the only supported requirement; any other identifier is rejected with `invalid implementation`, so a typo cannot silently ungovern the paths. |
 
 An implementation with `on_change require shape_update` makes its paths governed. How a changed governed path is covered is described in [Keep the Model Current](/shapelang/guides/keep-model-current/).
@@ -552,7 +552,7 @@ rationale AutosaveInline : InlineRationale<fn Editor.mergeAutosaves> {
 | `protects { … }` | Comma-separated: `description`, `shape Trait`, or any `label [Value]` | Which entries are detectable, and how that narrows when the guard fires, is in [Design Memory](/shapelang/concepts/design-memory/). |
 | `guards { … }` | One action per line: `on_change require ReEvaluation<Self>` or `forbid transform Label` | `ReEvaluation<Self>` and `ReEvaluation` are the only requirements that act; any other parses and is inert. `forbid transform Label` fires only on a `modify fn` that declares `transform Label`. |
 | `who { … }` | At most one `owner Identifier` | Shown by `shp memory` and `shp explain`, and named on the `Decision` line of a diagnostic about the target. |
-| `when { … }` | At most one `review_by "YYYY-MM-DD"` | A value that is not a real calendar date fails with [`invalid review_by`](/shapelang/reference/diagnostics/#error-invalid-review_by) on every run. The date is compared with today only under [freshness](/shapelang/reference/cli/#freshness). |
+| `when { … }` | At most one `review_by "YYYY-MM-DD"` | A value that is not a real calendar date fails with [`invalid review_by`](/shapelang/reference/diagnostics/#error-invalid-review_by) on every run (not in the pinned release yet). The date is compared with today only under [freshness](/shapelang/reference/cli/#freshness). |
 
 A block may be empty. `shp fmt` writes context members in this order: `applies_to`; then `why` (rationale) or `status`, `confidence`, and `sensitive` (memory); then `summary`, `who`, `when`, `protects`, `guards`, `enforced_by`, `observed` (memory only), and `evidence`. It sorts the entries within a block and merges repeated blocks of the same kind. When a guard fires, and what satisfies it, is explained in [Design Memory](/shapelang/concepts/design-memory/).
 

@@ -199,7 +199,7 @@ A `forbid path` rule must meet these requirements, and a rule that fails one rep
 - Each endpoint names a declared component or resource (`unknown relation_endpoint` otherwise).
 - Every listed kind has traversal steps. A custom kind makes the rule invalid: `forbid path Revision -> RevisionLog over generated_from` gives `invalid rule` with the reason `relation kind generated_from has no directed traversal semantics`.
 
-When the `over` list includes `provides`, a declared effect also completes a path. A component one of whose authored functions lists an effect on resource `R` inside `effects complete` contributes one step from the component to `R`, so a component reached by `calls` that reads drafts through its own grant is a path to the drafts even without a `provides` relation. Replacing `RecommenderProvidesDrafts` in the model above with a `Recommender` function that declares `Read<PrivateDraft>`, and giving `Recommender` the grant it needs, reports: Declared-effect steps are not in the pinned release yet.
+When the `over` list includes `provides`, a declared effect also completes a path. A component one of whose authored functions lists an effect on resource `R` inside `effects complete` contributes one step from the component to `R`, so a component reached by `calls` that reads drafts through its own grant is a path to the drafts even without a `provides` relation. Declared-effect steps are not in the pinned release yet. Replacing `RecommenderProvidesDrafts` in the model above with a `Recommender` function that declares `Read<PrivateDraft>`, and giving `Recommender` the grant it needs, reports:
 
 ```text
 rule no_feed_to_drafts rejects this dependency path:
@@ -208,7 +208,7 @@ rule no_feed_to_drafts rejects this dependency path:
 witness: Feed -> Recommender -> PrivateDraft
 ```
 
-A rule `over calls` alone does not read effects, and neither `forbid hypercycle` nor `forbid provides` does. `effects unknown` and generated functions contribute no step. `shp explain PrivateDraft` lists the functions with effects on a resource.
+A rule `over calls` alone does not read effects, and neither `forbid hypercycle` nor `forbid provides` does. `effects unknown` and generated functions contribute no step. `shp explain PrivateDraft` lists the functions with effects on a resource (not in the pinned release yet).
 
 A relation with an unresolved or ambiguous endpoint, or a `provides` relation whose provider is not a component or whose target is not a resource, contributes no steps to a path.
 
@@ -240,7 +240,7 @@ caused by:
 Errors from recorded decisions: forbidden hypercycle. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-Every kind in the `over` list must have traversal steps, as for `forbid path`. A custom or misspelled kind would contribute no steps and hide the cycle it names, so the rule is invalid instead of searching. In the first model, `RevisionWritePath` steps from RevisionLog to Revision and `RevisionLineage` links Revision back to RevisionLog. Adding this rule: This check is not in the pinned release yet.
+Every kind in the `over` list must have traversal steps, as for `forbid path`. A custom or misspelled kind would contribute no steps and hide the cycle it names, so the rule is invalid instead of searching. In the first model, `RevisionWritePath` steps from RevisionLog to Revision and `RevisionLineage` links Revision back to RevisionLog. This check is not in the pinned release yet. Adding this rule:
 
 ```shape
 rule no_lineage_cycle {
