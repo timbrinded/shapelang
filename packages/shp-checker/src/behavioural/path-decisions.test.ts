@@ -10,7 +10,9 @@ import { checkShapeModules, type CheckModuleInput } from "../index.ts";
 import { lowerShapeModules } from "../checker/lowerer.ts";
 import {
   decisionsForPaths,
+  decisionsReport,
   formatDecisionsForPaths,
+  formatDecisionsReport,
   listDecisionsForPathsShapeModules,
   type PathDecisions
 } from "../checker/path-decisions.ts";
@@ -187,6 +189,12 @@ const modules = (memoryMembers = GUARDED): CheckModuleInput[] =>
     filePath,
     origin: "authored"
   }));
+
+/** The shared model and one more writing-app module, added by a single test. */
+const withModule = (filePath: string, source: string): CheckModuleInput[] => [
+  ...modules(),
+  { module: parseModuleOrThrow(source, filePath), filePath, origin: "authored" }
+];
 
 function reportFor(path: string, inputs = modules()): PathDecisions {
   const [report] = decisionsForPaths(lowerShapeModules(inputs), [path], REPO);
@@ -435,15 +443,15 @@ implementation NotesModuleImpl {
 
   test(
     lockedIntended(
-      "a path the model never names is reported as model silence, not as a path without decisions",
+      "a path no function, implementation, binding or enforced_by test names is reported as model silence, not as a path without decisions",
       DECISIONS
     ),
     () => {
-      const text = listDecisionsForPathsShapeModules(modules(), ["docs/history.md"], {
+      const text = listDecisionsForPathsShapeModules(modules(), ["docs/editor.md"], {
         repoRoot: REPO
       });
       expect(text).toBe(
-        "docs/history.md: no authored decision is anchored to this path (model silence is not evidence either way)\n\nDecisions in play: none.\n"
+        "docs/editor.md: no function, implementation, binding or enforced_by test in the model names this path (model silence is not evidence either way)\n\nDecisions in play: none.\n"
       );
       // Control: an anchored path prints its block and the closing guidance.
       const anchored = formatDecisionsForPaths(
@@ -461,7 +469,7 @@ implementation NotesModuleImpl {
 
   test(
     lockedIntended(
-      "the report has one entry per distinct path in sorted order, whatever the order, repetition or anchor suffix of the input",
+      "the report has one entry per distinct path in sorted order, whatever the order, repetition, anchor suffix or dot segments of the input",
       DECISIONS
     ),
     () => {
@@ -477,7 +485,7 @@ implementation NotesModuleImpl {
           "./src/feed/feed.ts",
           "src/editor/merge.ts#mergeAutosaves",
           "src/history/purge.ts:12",
-          "src/feed/feed.ts"
+          "src/feed/../feed/feed.ts"
         ],
         REPO
       );
@@ -487,6 +495,346 @@ implementation NotesModuleImpl {
         "src/history/purge.ts"
       ]);
       expect(formatDecisionsForPaths(reordered)).toBe(formatDecisionsForPaths(forward));
+    }
+  );
+});
+
+describe("decisions a path reaches without a declaration naming it", () => {
+  test(
+    lockedIntended(
+      "memories and rationales on a matched implementation, or on a relation with an endpoint in play, are listed",
+      DECISIONS
+    ),
+    () => {
+      const inputs = withModule(
+        "shape/editor-notes.shape",
+        `module editor_notes
+
+import editor
+import history
+
+memory EditorLogCoupling : RefactorConstraint<relation EditorCallsLog> {
+  applies_to relation EditorCallsLog
+  summary "Rerouting the editor's log calls has dropped revisions before."
+  who {
+    owner EditorTeam
+  }
+  guards {
+    on_change require ReEvaluation<Self>
+  }
+}
+
+rationale EditorFilesStayPlain : DesignRationale<implementation EditorImpl> {
+  applies_to implementation EditorImpl
+  why Portability
+  summary "Editor files stay free of framework imports so the editor runs offline."
+  who {
+    owner EditorTeam
+  }
+}
+`
+      );
+      const editorReport = reportFor("src/editor/editor.ts", inputs);
+      expect(contextNamed(editorReport, "EditorFilesStayPlain").target).toEqual({
+        kind: "implementation",
+        name: "editor::EditorImpl"
+      });
+      expect(contextNamed(editorReport, "EditorLogCoupling").reevaluation).toEqual({
+        required: false,
+        reason: "its guard fires on change entries for relation EditorCallsLog"
+      });
+      // The relation's other endpoint is the revision log, so its code is in play too.
+      expect(
+        contextNamed(reportFor("src/history/purge.ts", inputs), "EditorLogCoupling").target
+      ).toEqual({ kind: "relation", name: "editor::EditorCallsLog" });
+
+      // Control: the feed is neither governed by EditorImpl nor an endpoint of
+      // the relation.
+      expect(
+        reportFor("src/feed/feed.ts", inputs).contexts.map((context) => context.decision.name)
+      ).toEqual(["feed::DraftsStayPrivate"]);
+    }
+  );
+
+  test(
+    lockedIntended(
+      "a path only an implementation governs lists the memories on its component's functions, without requiring a reevaluation",
+      DECISIONS
+    ),
+    () => {
+      const helper = contextNamed(
+        reportFor("src/editor/autosave-queue.ts"),
+        "MergeRefactorConstraint"
+      );
+      expect(helper.onImplementedFunction).toBe(true);
+      expect(helper.reevaluation).toEqual({
+        required: false,
+        reason: "its guard fires when src/editor/merge.ts changes, not this path"
+      });
+
+      // Control: a path a function names lists only that function's decisions,
+      // not its siblings'.
+      expect(reportFor("src/editor/editor.ts").contexts).toEqual([]);
+    }
+  );
+
+  test(
+    lockedIntended(
+      "a forbid path clause is listed for a component reachable from its source, since one more relation from it completes the path",
+      DECISIONS
+    ),
+    () => {
+      const ranking = (relation: string) => `module ranking
+
+import feed
+
+component Ranker {
+}
+${relation}
+implementation RankerImpl {
+  paths {
+    "src/ranking/**/*.ts"
+  }
+  conforms_to Ranker
+  on_change require shape_update
+}
+`;
+      const reached = reportFor(
+        "src/ranking/score.ts",
+        withModule(
+          "shape/ranking.shape",
+          ranking(`
+relation FeedCallsRanker {
+  kind calls
+  connects Feed -> Ranker
+}
+`)
+        )
+      );
+      expect(reached.rules).toEqual([
+        {
+          name: "feed::no_feed_to_drafts",
+          members: ["forbid path Feed -> PrivateDraft over calls or provides"]
+        }
+      ]);
+      expect(contextNamed(reached, "DraftsStayPrivate").target).toEqual({
+        kind: "rule",
+        name: "feed::no_feed_to_drafts"
+      });
+
+      // Control: the same component with no relation from the feed is not bound.
+      expect(
+        reportFor("src/ranking/score.ts", withModule("shape/ranking.shape", ranking(""))).rules
+      ).toEqual([]);
+    }
+  );
+
+  test(
+    lockedIntended(
+      "forbid provides and forbid hypercycle rules, and the rationales on them, are listed once for every component the paths reach",
+      DECISIONS
+    ),
+    () => {
+      const inputs = withModule(
+        "shape/publishing.shape",
+        `module publishing
+
+resource StoryEndpoint
+
+component Publisher {
+}
+
+rule publisher_only_story_endpoint {
+  forbid provides StoryEndpoint except Publisher
+}
+
+rule no_call_cycles {
+  forbid hypercycle over calls
+}
+
+rationale OneStoryEndpoint : DesignRationale<rule publisher_only_story_endpoint> {
+  applies_to rule publisher_only_story_endpoint
+  why SingleAuthority
+  summary "Only the publisher serves stories, so takedowns apply in one place."
+  who {
+    owner PublishingTeam
+  }
+}
+`
+      );
+      const model = lowerShapeModules(inputs);
+      const report = decisionsReport(model, ["src/editor/editor.ts"], REPO);
+      expect(report.everyComponent?.rules).toEqual([
+        { name: "publishing::no_call_cycles", members: ["forbid hypercycle over calls"] },
+        {
+          name: "publishing::publisher_only_story_endpoint",
+          members: ["forbid provides StoryEndpoint except Publisher"]
+        }
+      ]);
+      expect(report.everyComponent?.contexts.map((context) => context.decision.name)).toEqual([
+        "publishing::OneStoryEndpoint"
+      ]);
+      expect(report.paths[0]?.rules).toEqual([]);
+      const text = formatDecisionsReport(report);
+      expect(text).toContain("Decisions in play: 1 memory or rationale, 2 rules, 0 final forbids.");
+      expect(text).not.toContain("Decisions in play: none.");
+
+      // Control: a path that reaches no component prints no such block.
+      expect(decisionsReport(model, ["docs/editor.md"], REPO).everyComponent).toBeUndefined();
+    }
+  );
+
+  test(
+    lockedIntended(
+      "a function's path lists the final forbids of a resource its effects name, even when its component does not own it",
+      DECISIONS
+    ),
+    () => {
+      const archive = (effects: string) => `module archive
+
+import history
+
+component Archive {
+  fn exportRevisions
+    source ts("src/archive/export.ts#exportRevisions")
+    effects complete {
+${effects}    }
+}
+`;
+      const reading = reportFor(
+        "src/archive/export.ts",
+        withModule("shape/archive.shape", archive("      Read<Revision>\n"))
+      );
+      expect(reading.finalForbids.map((forbid) => forbid.term)).toEqual([
+        "DropStorage<Revision>",
+        "HardDelete<Revision>",
+        "Truncate<Revision>"
+      ]);
+      expect(contextNamed(reading, "RevisionsAreRecoverable").target).toEqual({
+        kind: "resource",
+        name: "history::Revision"
+      });
+
+      // Control: the same function without the effect is bound by neither.
+      const unrelated = reportFor(
+        "src/archive/export.ts",
+        withModule("shape/archive.shape", archive(""))
+      );
+      expect(unrelated.finalForbids).toEqual([]);
+      expect(unrelated.contexts).toEqual([]);
+    }
+  );
+});
+
+describe("the reevaluation answer and the paths it is asked for", () => {
+  test(
+    lockedIntended(
+      "a guard a change entry in the model already fires is reported as required, as shp check requires it",
+      DECISIONS
+    ),
+    () => {
+      const inputs = withModule(
+        "shape/editor-change.shape",
+        `module editor_change
+
+import editor
+
+change ReorderMerge {
+  modify fn Editor.mergeAutosaves : RefactorSensitive
+    source ts("src/editor/merge.ts#mergeAutosaves")
+    effects complete {
+      Read<Autosave>
+        evidence ts("src/editor/ordering.ts#sortAutosaves")
+    }
+}
+`
+      );
+      expect(
+        checkShapeModules(inputs, { repoRoot: REPO }).diagnostics.filter(
+          (diagnostic) => diagnostic.kind === "guarded_shape_changed"
+        )
+      ).toMatchObject([{ guard: "editor::MergeRefactorConstraint" }]);
+      expect(
+        contextNamed(reportFor("src/editor/merge.ts", inputs), "MergeRefactorConstraint")
+          .reevaluation
+      ).toEqual({ required: true, trigger: "change_entry" });
+
+      // Control: without the change entry the source edit is what fires it.
+      expect(
+        contextNamed(reportFor("src/editor/merge.ts"), "MergeRefactorConstraint").reevaluation
+      ).toEqual({ required: true, trigger: "source" });
+    }
+  );
+
+  test(
+    lockedIntended(
+      "a changed-file line is a whole path, so a # in it is kept, while a positional path loses its anchor",
+      DECISIONS
+    ),
+    () => {
+      const model = lowerShapeModules(modules());
+      const [fromList] = decisionsForPaths(model, [], REPO, ["src/editor/c#/merge.ts"]);
+      expect(fromList?.path).toBe("src/editor/c#/merge.ts");
+      expect(fromList?.implementations.map((implementation) => implementation.name)).toEqual([
+        "editor::EditorImpl"
+      ]);
+
+      // Control: the same text given as a positional path is read as an anchor.
+      const [positional] = decisionsForPaths(model, ["src/editor/c#/merge.ts"], REPO);
+      expect(positional?.path).toBe("src/editor/c");
+    }
+  );
+
+  test(
+    lockedIntended(
+      "the closing lines count and name same-named declarations from different modules separately",
+      DECISIONS
+    ),
+    () => {
+      const inputs = withModule(
+        "shape/archive.shape",
+        `module archive
+
+resource Revision : AppendOnly
+
+component ArchiveLog {
+  owns Revision
+  fn mergeSnapshots
+    source ts("src/archive/merge.ts#mergeSnapshots")
+    effects complete {
+      Read<Revision>
+    }
+}
+
+memory MergeRefactorConstraint : RefactorConstraint<fn ArchiveLog.mergeSnapshots> {
+  applies_to fn ArchiveLog.mergeSnapshots
+  summary "Archived snapshots merge in write order."
+  who {
+    owner HistoryTeam
+  }
+  guards {
+    on_change require ReEvaluation<Self>
+  }
+}
+`
+      );
+      const model = lowerShapeModules(inputs);
+      const text = formatDecisionsForPaths(
+        decisionsForPaths(
+          model,
+          ["src/archive/merge.ts", "src/editor/merge.ts", "src/history/purge.ts"],
+          REPO
+        )
+      );
+      expect(text).toContain(", 6 final forbids.");
+      expect(text).toContain(
+        "Reevaluation required if these paths change: memory archive::MergeRefactorConstraint, memory editor::MergeRefactorConstraint."
+      );
+
+      // Control: one of them alone is named by its short name.
+      expect(
+        formatDecisionsForPaths(decisionsForPaths(model, ["src/archive/merge.ts"], REPO))
+      ).toContain("Reevaluation required if these paths change: memory MergeRefactorConstraint.");
     }
   );
 });

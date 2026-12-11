@@ -6,9 +6,9 @@ trait GeneratedAstAnchor {
 trait GeneratedCandidate {
 }
 
-resource PathDecisionsModuleClausesNamingAstAnchor : GeneratedAstAnchor {
-  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#clausesNaming")
-  fingerprint ast.semantic_subtree_v1("sha256:2e811863fd15fdfe9f2b2fc0d80323dc23e05a71a255d60a9bce8a955c7edab1")
+resource PathDecisionsModuleAnchoredAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#anchored")
+  fingerprint ast.semantic_subtree_v1("sha256:73f7ed2987eee9f92a00dfc1b089e096b1cd832361aa8928840fcb69b952ab87")
 }
 
 resource PathDecisionsModuleCompareNamesAstAnchor : GeneratedAstAnchor {
@@ -16,9 +16,14 @@ resource PathDecisionsModuleCompareNamesAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:b0a99bc0bcea85ba84e7ded975c1ec25b9abfb11aceb6667b1d8396b00fea8b1")
 }
 
+resource PathDecisionsModuleContextLinesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#contextLines")
+  fingerprint ast.semantic_subtree_v1("sha256:eae68295b60f3ae3abb251e26ffe8bd1f5a769127c3a85d9cdbf4212d7bc9d38")
+}
+
 resource PathDecisionsModuleContextsInPlayAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#contextsInPlay")
-  fingerprint ast.semantic_subtree_v1("sha256:918f6f2497f3a031983cbdaa6914b8164a36a41ee52511fc27232aca30879453")
+  fingerprint ast.semantic_subtree_v1("sha256:e3a7a5c5fbaadfe28af59b64238233c8b8a08b04aa79907ef607cf9cf86fa305")
 }
 
 resource PathDecisionsModuleCountTextAstAnchor : GeneratedAstAnchor {
@@ -28,17 +33,27 @@ resource PathDecisionsModuleCountTextAstAnchor : GeneratedAstAnchor {
 
 resource PathDecisionsModuleDecisionsForPathAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#decisionsForPath")
-  fingerprint ast.semantic_subtree_v1("sha256:431d6ea3f40967dab459758948930d62468df9b6a4759429ddac734305650245")
+  fingerprint ast.semantic_subtree_v1("sha256:e2bd3d43d617dfc69f658a724e35534781505531f628c3b9ca555a89a8365afa")
 }
 
 resource PathDecisionsModuleDecisionsForPathsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#decisionsForPaths")
-  fingerprint ast.semantic_subtree_v1("sha256:2b5fa2520e1d16892c708e697d36ac3122d04b777611dce7c15ae8295d31818d")
+  fingerprint ast.semantic_subtree_v1("sha256:5897dfa4818df88046e051550330a5b255cefb5359aa7fa73dd098388de93056")
 }
 
-resource PathDecisionsModuleDeclaredInGeneratedModuleAstAnchor : GeneratedAstAnchor {
-  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#declaredInGeneratedModule")
-  fingerprint ast.semantic_subtree_v1("sha256:4457ac86142884e78718e165ad8a0671f5f5b36a81d74000a319d55f0b4513ac")
+resource PathDecisionsModuleDecisionsOnEveryComponentAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#decisionsOnEveryComponent")
+  fingerprint ast.semantic_subtree_v1("sha256:80b72d55943f2c60fe5e7c94df4f9b307d9e4001dcca944fcaf4602f2da086af")
+}
+
+resource PathDecisionsModuleDecisionsReportAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#decisionsReport")
+  fingerprint ast.semantic_subtree_v1("sha256:bce550a9824460a539d01699fa50c069505a040bbe53eae1c86c0a06e647a96c")
+}
+
+resource PathDecisionsModuleDistinctDisplayNamesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#distinctDisplayNames")
+  fingerprint ast.semantic_subtree_v1("sha256:cd2da8cc60381a29382928a2a825a0c3d213505c0678d4b22aa202af06564b96")
 }
 
 resource PathDecisionsModuleFinalForbidsOnAstAnchor : GeneratedAstAnchor {
@@ -51,24 +66,24 @@ resource PathDecisionsModuleForbidEffectNamesAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:5d74359f10730f9a20e2ce43797ad6381a1c6a19343ede1f272db8518025e6b3")
 }
 
-resource PathDecisionsModuleForbidPathNamesAstAnchor : GeneratedAstAnchor {
-  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#forbidPathNames")
-  fingerprint ast.semantic_subtree_v1("sha256:93a09c5d511d86fcf664e7de0e560ecb9b2011b8e7bc2010925680b146ad97d5")
-}
-
-resource PathDecisionsModuleForbidProvidesNamesAstAnchor : GeneratedAstAnchor {
-  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#forbidProvidesNames")
-  fingerprint ast.semantic_subtree_v1("sha256:11da69c7a197cf04549360d4d9d13f44fc9ba75c9c0f783a78c57b45a5fdd45c")
-}
-
 resource PathDecisionsModuleFormatDecisionsForPathsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#formatDecisionsForPaths")
-  fingerprint ast.semantic_subtree_v1("sha256:63e4757d447a544715212bb0b006dbf2aa595c5531d1283dae03745b562920fe")
+  fingerprint ast.semantic_subtree_v1("sha256:6dd6a3a7e16d44a45bc18e8dd2a61c49f9cba41adc026157bf68a99b97f4aa62")
+}
+
+resource PathDecisionsModuleFormatDecisionsReportAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#formatDecisionsReport")
+  fingerprint ast.semantic_subtree_v1("sha256:05ee784e7a45101cbd60082ee6fd64b7acd9ea4ddfd43255cfef3406eb734933")
+}
+
+resource PathDecisionsModuleFormatEveryComponentAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#formatEveryComponent")
+  fingerprint ast.semantic_subtree_v1("sha256:5a46fd8542e58358917b173653fb32f6c7cb2bb858a552f3b4c105550a639d58")
 }
 
 resource PathDecisionsModuleFormatPathDecisionsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#formatPathDecisions")
-  fingerprint ast.semantic_subtree_v1("sha256:0c9bcc50d914ce340ff8143e2c121d26dd7c756e3073d32249ea7753aeddfcff")
+  fingerprint ast.semantic_subtree_v1("sha256:bfbc5483c8f93ecb0a45cfd23e3d000b91fb4fce19093e0d77d3cd54767cdae4")
 }
 
 resource PathDecisionsModuleFunctionsCitingAstAnchor : GeneratedAstAnchor {
@@ -76,29 +91,54 @@ resource PathDecisionsModuleFunctionsCitingAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:cba60ec5912cc6eb04e681cc022df71cf063f9dda6a7b4e69b42c12d80f16b57")
 }
 
+resource PathDecisionsModuleGuardsFiredByChangeEntriesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#guardsFiredByChangeEntries")
+  fingerprint ast.semantic_subtree_v1("sha256:75240c1eccb06abfe6bd98df1d033de7d8ad1017464f7812e5966a17d2a47254")
+}
+
 resource PathDecisionsModuleListDecisionsForPathsShapeModulesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#listDecisionsForPathsShapeModules")
-  fingerprint ast.semantic_subtree_v1("sha256:c28386ed34a262213235a3468651c5cafd6f973a11ed3c434e2a35f01eb7b74e")
+  fingerprint ast.semantic_subtree_v1("sha256:300315eb7f14633c8a0697bcbde37d1832f799dd310cb391ed55bcb589813193")
 }
 
 resource PathDecisionsModuleNoReevaluationReasonAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#noReevaluationReason")
-  fingerprint ast.semantic_subtree_v1("sha256:a4e231529272105702d2fa4b90c491f2168fced2827d820b20a0ffc5dcc9a7e5")
+  fingerprint ast.semantic_subtree_v1("sha256:b038f6dd779c6df28ed32118315904cd4f1d2c0b84cceb249530636c1e6e6001")
+}
+
+resource PathDecisionsModuleQueryPathAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#queryPath")
+  fingerprint ast.semantic_subtree_v1("sha256:44553cac2fdaeb2f607ba7fac12545aab4d330567d1687764ff431c688a5d9c4")
+}
+
+resource PathDecisionsModuleReachabilityCacheAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#reachabilityCache")
+  fingerprint ast.semantic_subtree_v1("sha256:29b60bc0fe8c55cacd69c9c5b7ff05cbe7b631e7ca0b07876060c821a5859e7f")
 }
 
 resource PathDecisionsModuleReevaluationTextAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#reevaluationText")
-  fingerprint ast.semantic_subtree_v1("sha256:2a0feac8503e755b41c91bd19a18f56f88a11a1d8f6817d718a54d6a94db85f2")
+  fingerprint ast.semantic_subtree_v1("sha256:b7fe83d6e4ec550ed42da9084a58cb3d08d4894359b63be7a044a011a2bc176d")
 }
 
-resource PathDecisionsModuleRuleNamesAstAnchor : GeneratedAstAnchor {
-  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#ruleNames")
-  fingerprint ast.semantic_subtree_v1("sha256:e70a26d05fc96bbed224936a758dee2361c5d3b263f17c0b2d4a270864c7e683")
+resource PathDecisionsModuleRelationsConnectingAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#relationsConnecting")
+  fingerprint ast.semantic_subtree_v1("sha256:f802b789f8a7efdbdd4163fddf05e83aa1888e3c60ee46339d43b6389a81c470")
+}
+
+resource PathDecisionsModuleRuleLinesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#ruleLines")
+  fingerprint ast.semantic_subtree_v1("sha256:76659dbb1911c6fe15cfe9ce17485b2f2d180638f0f1289dfc19988e42dfab0e")
 }
 
 resource PathDecisionsModuleRulesInPlayAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#rulesInPlay")
-  fingerprint ast.semantic_subtree_v1("sha256:e46bf4f6d4f70e2a6ded2bb0a37f672dccbc0a789f77cb87ff5689ce78c1d783")
+  fingerprint ast.semantic_subtree_v1("sha256:dab8c50fee8bce637617be10c8163ec5af4e3b5a351170d752e924c98fa10f4c")
+}
+
+resource PathDecisionsModuleSectionWriterAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/path-decisions.ts#sectionWriter")
+  fingerprint ast.semantic_subtree_v1("sha256:3a9a2047e861b444775f2aa8d869088ede2f0b0a9add99d4628a08ff348c72ad")
 }
 
 resource PathDecisionsModuleTargetKeyAstAnchor : GeneratedAstAnchor {
@@ -112,11 +152,14 @@ resource PathDecisionsModuleUniqueCountAstAnchor : GeneratedAstAnchor {
 }
 
 component PathDecisionsModule : GeneratedCandidate {
-  fn clausesNaming
-    source ts("packages/shp-checker/src/checker/path-decisions.ts#clausesNaming")
+  fn anchored
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#anchored")
     effects unknown
   fn compareNames
     source ts("packages/shp-checker/src/checker/path-decisions.ts#compareNames")
+    effects unknown
+  fn contextLines
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#contextLines")
     effects unknown
   fn contextsInPlay
     source ts("packages/shp-checker/src/checker/path-decisions.ts#contextsInPlay")
@@ -130,8 +173,14 @@ component PathDecisionsModule : GeneratedCandidate {
   fn decisionsForPaths
     source ts("packages/shp-checker/src/checker/path-decisions.ts#decisionsForPaths")
     effects unknown
-  fn declaredInGeneratedModule
-    source ts("packages/shp-checker/src/checker/path-decisions.ts#declaredInGeneratedModule")
+  fn decisionsOnEveryComponent
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#decisionsOnEveryComponent")
+    effects unknown
+  fn decisionsReport
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#decisionsReport")
+    effects unknown
+  fn distinctDisplayNames
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#distinctDisplayNames")
     effects unknown
   fn finalForbidsOn
     source ts("packages/shp-checker/src/checker/path-decisions.ts#finalForbidsOn")
@@ -139,14 +188,14 @@ component PathDecisionsModule : GeneratedCandidate {
   fn forbidEffectNames
     source ts("packages/shp-checker/src/checker/path-decisions.ts#forbidEffectNames")
     effects unknown
-  fn forbidPathNames
-    source ts("packages/shp-checker/src/checker/path-decisions.ts#forbidPathNames")
-    effects unknown
-  fn forbidProvidesNames
-    source ts("packages/shp-checker/src/checker/path-decisions.ts#forbidProvidesNames")
-    effects unknown
   fn formatDecisionsForPaths
     source ts("packages/shp-checker/src/checker/path-decisions.ts#formatDecisionsForPaths")
+    effects unknown
+  fn formatDecisionsReport
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#formatDecisionsReport")
+    effects unknown
+  fn formatEveryComponent
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#formatEveryComponent")
     effects unknown
   fn formatPathDecisions
     source ts("packages/shp-checker/src/checker/path-decisions.ts#formatPathDecisions")
@@ -154,20 +203,35 @@ component PathDecisionsModule : GeneratedCandidate {
   fn functionsCiting
     source ts("packages/shp-checker/src/checker/path-decisions.ts#functionsCiting")
     effects unknown
+  fn guardsFiredByChangeEntries
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#guardsFiredByChangeEntries")
+    effects unknown
   fn listDecisionsForPathsShapeModules
     source ts("packages/shp-checker/src/checker/path-decisions.ts#listDecisionsForPathsShapeModules")
     effects unknown
   fn noReevaluationReason
     source ts("packages/shp-checker/src/checker/path-decisions.ts#noReevaluationReason")
     effects unknown
+  fn queryPath
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#queryPath")
+    effects unknown
+  fn reachabilityCache
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#reachabilityCache")
+    effects unknown
   fn reevaluationText
     source ts("packages/shp-checker/src/checker/path-decisions.ts#reevaluationText")
     effects unknown
-  fn ruleNames
-    source ts("packages/shp-checker/src/checker/path-decisions.ts#ruleNames")
+  fn relationsConnecting
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#relationsConnecting")
+    effects unknown
+  fn ruleLines
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#ruleLines")
     effects unknown
   fn rulesInPlay
     source ts("packages/shp-checker/src/checker/path-decisions.ts#rulesInPlay")
+    effects unknown
+  fn sectionWriter
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#sectionWriter")
     effects unknown
   fn targetKey
     source ts("packages/shp-checker/src/checker/path-decisions.ts#targetKey")
@@ -177,12 +241,12 @@ component PathDecisionsModule : GeneratedCandidate {
     effects unknown
 }
 
-relation PathDecisionsModuleClausesNamingGeneratedFromPathDecisionsModuleClausesNamingAstAnchor {
+relation PathDecisionsModuleAnchoredGeneratedFromPathDecisionsModuleAnchoredAstAnchor {
   kind generated_from
-  connects PathDecisionsModule -> PathDecisionsModuleClausesNamingAstAnchor
-  roles { PathDecisionsModule as generated, PathDecisionsModuleClausesNamingAstAnchor as syntax }
-  expects PathDecisionsModuleClausesNamingAstAnchor fingerprint ast.semantic_subtree_v1("sha256:2e811863fd15fdfe9f2b2fc0d80323dc23e05a71a255d60a9bce8a955c7edab1")
-  summary "fn PathDecisionsModule.clausesNaming generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#clausesNaming."
+  connects PathDecisionsModule -> PathDecisionsModuleAnchoredAstAnchor
+  roles { PathDecisionsModule as generated, PathDecisionsModuleAnchoredAstAnchor as syntax }
+  expects PathDecisionsModuleAnchoredAstAnchor fingerprint ast.semantic_subtree_v1("sha256:73f7ed2987eee9f92a00dfc1b089e096b1cd832361aa8928840fcb69b952ab87")
+  summary "fn PathDecisionsModule.anchored generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#anchored."
 }
 
 relation PathDecisionsModuleCompareNamesGeneratedFromPathDecisionsModuleCompareNamesAstAnchor {
@@ -193,11 +257,19 @@ relation PathDecisionsModuleCompareNamesGeneratedFromPathDecisionsModuleCompareN
   summary "fn PathDecisionsModule.compareNames generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#compareNames."
 }
 
+relation PathDecisionsModuleContextLinesGeneratedFromPathDecisionsModuleContextLinesAstAnchor {
+  kind generated_from
+  connects PathDecisionsModule -> PathDecisionsModuleContextLinesAstAnchor
+  roles { PathDecisionsModule as generated, PathDecisionsModuleContextLinesAstAnchor as syntax }
+  expects PathDecisionsModuleContextLinesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:eae68295b60f3ae3abb251e26ffe8bd1f5a769127c3a85d9cdbf4212d7bc9d38")
+  summary "fn PathDecisionsModule.contextLines generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#contextLines."
+}
+
 relation PathDecisionsModuleContextsInPlayGeneratedFromPathDecisionsModuleContextsInPlayAstAnchor {
   kind generated_from
   connects PathDecisionsModule -> PathDecisionsModuleContextsInPlayAstAnchor
   roles { PathDecisionsModule as generated, PathDecisionsModuleContextsInPlayAstAnchor as syntax }
-  expects PathDecisionsModuleContextsInPlayAstAnchor fingerprint ast.semantic_subtree_v1("sha256:918f6f2497f3a031983cbdaa6914b8164a36a41ee52511fc27232aca30879453")
+  expects PathDecisionsModuleContextsInPlayAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e3a7a5c5fbaadfe28af59b64238233c8b8a08b04aa79907ef607cf9cf86fa305")
   summary "fn PathDecisionsModule.contextsInPlay generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#contextsInPlay."
 }
 
@@ -213,7 +285,7 @@ relation PathDecisionsModuleDecisionsForPathGeneratedFromPathDecisionsModuleDeci
   kind generated_from
   connects PathDecisionsModule -> PathDecisionsModuleDecisionsForPathAstAnchor
   roles { PathDecisionsModule as generated, PathDecisionsModuleDecisionsForPathAstAnchor as syntax }
-  expects PathDecisionsModuleDecisionsForPathAstAnchor fingerprint ast.semantic_subtree_v1("sha256:431d6ea3f40967dab459758948930d62468df9b6a4759429ddac734305650245")
+  expects PathDecisionsModuleDecisionsForPathAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e2bd3d43d617dfc69f658a724e35534781505531f628c3b9ca555a89a8365afa")
   summary "fn PathDecisionsModule.decisionsForPath generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#decisionsForPath."
 }
 
@@ -221,16 +293,32 @@ relation PathDecisionsModuleDecisionsForPathsGeneratedFromPathDecisionsModuleDec
   kind generated_from
   connects PathDecisionsModule -> PathDecisionsModuleDecisionsForPathsAstAnchor
   roles { PathDecisionsModule as generated, PathDecisionsModuleDecisionsForPathsAstAnchor as syntax }
-  expects PathDecisionsModuleDecisionsForPathsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:2b5fa2520e1d16892c708e697d36ac3122d04b777611dce7c15ae8295d31818d")
+  expects PathDecisionsModuleDecisionsForPathsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5897dfa4818df88046e051550330a5b255cefb5359aa7fa73dd098388de93056")
   summary "fn PathDecisionsModule.decisionsForPaths generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#decisionsForPaths."
 }
 
-relation PathDecisionsModuleDeclaredInGeneratedModuleGeneratedFromPathDecisionsModuleDeclaredInGeneratedModuleAstAnchor {
+relation PathDecisionsModuleDecisionsOnEveryComponentGeneratedFromPathDecisionsModuleDecisionsOnEveryComponentAstAnchor {
   kind generated_from
-  connects PathDecisionsModule -> PathDecisionsModuleDeclaredInGeneratedModuleAstAnchor
-  roles { PathDecisionsModule as generated, PathDecisionsModuleDeclaredInGeneratedModuleAstAnchor as syntax }
-  expects PathDecisionsModuleDeclaredInGeneratedModuleAstAnchor fingerprint ast.semantic_subtree_v1("sha256:4457ac86142884e78718e165ad8a0671f5f5b36a81d74000a319d55f0b4513ac")
-  summary "fn PathDecisionsModule.declaredInGeneratedModule generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#declaredInGeneratedModule."
+  connects PathDecisionsModule -> PathDecisionsModuleDecisionsOnEveryComponentAstAnchor
+  roles { PathDecisionsModule as generated, PathDecisionsModuleDecisionsOnEveryComponentAstAnchor as syntax }
+  expects PathDecisionsModuleDecisionsOnEveryComponentAstAnchor fingerprint ast.semantic_subtree_v1("sha256:80b72d55943f2c60fe5e7c94df4f9b307d9e4001dcca944fcaf4602f2da086af")
+  summary "fn PathDecisionsModule.decisionsOnEveryComponent generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#decisionsOnEveryComponent."
+}
+
+relation PathDecisionsModuleDecisionsReportGeneratedFromPathDecisionsModuleDecisionsReportAstAnchor {
+  kind generated_from
+  connects PathDecisionsModule -> PathDecisionsModuleDecisionsReportAstAnchor
+  roles { PathDecisionsModule as generated, PathDecisionsModuleDecisionsReportAstAnchor as syntax }
+  expects PathDecisionsModuleDecisionsReportAstAnchor fingerprint ast.semantic_subtree_v1("sha256:bce550a9824460a539d01699fa50c069505a040bbe53eae1c86c0a06e647a96c")
+  summary "fn PathDecisionsModule.decisionsReport generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#decisionsReport."
+}
+
+relation PathDecisionsModuleDistinctDisplayNamesGeneratedFromPathDecisionsModuleDistinctDisplayNamesAstAnchor {
+  kind generated_from
+  connects PathDecisionsModule -> PathDecisionsModuleDistinctDisplayNamesAstAnchor
+  roles { PathDecisionsModule as generated, PathDecisionsModuleDistinctDisplayNamesAstAnchor as syntax }
+  expects PathDecisionsModuleDistinctDisplayNamesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:cd2da8cc60381a29382928a2a825a0c3d213505c0678d4b22aa202af06564b96")
+  summary "fn PathDecisionsModule.distinctDisplayNames generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#distinctDisplayNames."
 }
 
 relation PathDecisionsModuleFinalForbidsOnGeneratedFromPathDecisionsModuleFinalForbidsOnAstAnchor {
@@ -249,35 +337,35 @@ relation PathDecisionsModuleForbidEffectNamesGeneratedFromPathDecisionsModuleFor
   summary "fn PathDecisionsModule.forbidEffectNames generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#forbidEffectNames."
 }
 
-relation PathDecisionsModuleForbidPathNamesGeneratedFromPathDecisionsModuleForbidPathNamesAstAnchor {
-  kind generated_from
-  connects PathDecisionsModule -> PathDecisionsModuleForbidPathNamesAstAnchor
-  roles { PathDecisionsModule as generated, PathDecisionsModuleForbidPathNamesAstAnchor as syntax }
-  expects PathDecisionsModuleForbidPathNamesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:93a09c5d511d86fcf664e7de0e560ecb9b2011b8e7bc2010925680b146ad97d5")
-  summary "fn PathDecisionsModule.forbidPathNames generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#forbidPathNames."
-}
-
-relation PathDecisionsModuleForbidProvidesNamesGeneratedFromPathDecisionsModuleForbidProvidesNamesAstAnchor {
-  kind generated_from
-  connects PathDecisionsModule -> PathDecisionsModuleForbidProvidesNamesAstAnchor
-  roles { PathDecisionsModule as generated, PathDecisionsModuleForbidProvidesNamesAstAnchor as syntax }
-  expects PathDecisionsModuleForbidProvidesNamesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:11da69c7a197cf04549360d4d9d13f44fc9ba75c9c0f783a78c57b45a5fdd45c")
-  summary "fn PathDecisionsModule.forbidProvidesNames generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#forbidProvidesNames."
-}
-
 relation PathDecisionsModuleFormatDecisionsForPathsGeneratedFromPathDecisionsModuleFormatDecisionsForPathsAstAnchor {
   kind generated_from
   connects PathDecisionsModule -> PathDecisionsModuleFormatDecisionsForPathsAstAnchor
   roles { PathDecisionsModule as generated, PathDecisionsModuleFormatDecisionsForPathsAstAnchor as syntax }
-  expects PathDecisionsModuleFormatDecisionsForPathsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:63e4757d447a544715212bb0b006dbf2aa595c5531d1283dae03745b562920fe")
+  expects PathDecisionsModuleFormatDecisionsForPathsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6dd6a3a7e16d44a45bc18e8dd2a61c49f9cba41adc026157bf68a99b97f4aa62")
   summary "fn PathDecisionsModule.formatDecisionsForPaths generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#formatDecisionsForPaths."
+}
+
+relation PathDecisionsModuleFormatDecisionsReportGeneratedFromPathDecisionsModuleFormatDecisionsReportAstAnchor {
+  kind generated_from
+  connects PathDecisionsModule -> PathDecisionsModuleFormatDecisionsReportAstAnchor
+  roles { PathDecisionsModule as generated, PathDecisionsModuleFormatDecisionsReportAstAnchor as syntax }
+  expects PathDecisionsModuleFormatDecisionsReportAstAnchor fingerprint ast.semantic_subtree_v1("sha256:05ee784e7a45101cbd60082ee6fd64b7acd9ea4ddfd43255cfef3406eb734933")
+  summary "fn PathDecisionsModule.formatDecisionsReport generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#formatDecisionsReport."
+}
+
+relation PathDecisionsModuleFormatEveryComponentGeneratedFromPathDecisionsModuleFormatEveryComponentAstAnchor {
+  kind generated_from
+  connects PathDecisionsModule -> PathDecisionsModuleFormatEveryComponentAstAnchor
+  roles { PathDecisionsModule as generated, PathDecisionsModuleFormatEveryComponentAstAnchor as syntax }
+  expects PathDecisionsModuleFormatEveryComponentAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5a46fd8542e58358917b173653fb32f6c7cb2bb858a552f3b4c105550a639d58")
+  summary "fn PathDecisionsModule.formatEveryComponent generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#formatEveryComponent."
 }
 
 relation PathDecisionsModuleFormatPathDecisionsGeneratedFromPathDecisionsModuleFormatPathDecisionsAstAnchor {
   kind generated_from
   connects PathDecisionsModule -> PathDecisionsModuleFormatPathDecisionsAstAnchor
   roles { PathDecisionsModule as generated, PathDecisionsModuleFormatPathDecisionsAstAnchor as syntax }
-  expects PathDecisionsModuleFormatPathDecisionsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:0c9bcc50d914ce340ff8143e2c121d26dd7c756e3073d32249ea7753aeddfcff")
+  expects PathDecisionsModuleFormatPathDecisionsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:bfbc5483c8f93ecb0a45cfd23e3d000b91fb4fce19093e0d77d3cd54767cdae4")
   summary "fn PathDecisionsModule.formatPathDecisions generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#formatPathDecisions."
 }
 
@@ -289,11 +377,19 @@ relation PathDecisionsModuleFunctionsCitingGeneratedFromPathDecisionsModuleFunct
   summary "fn PathDecisionsModule.functionsCiting generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#functionsCiting."
 }
 
+relation PathDecisionsModuleGuardsFiredByChangeEntriesGeneratedFromPathDecisionsModuleGuardsFiredByChangeEntriesAstAnchor {
+  kind generated_from
+  connects PathDecisionsModule -> PathDecisionsModuleGuardsFiredByChangeEntriesAstAnchor
+  roles { PathDecisionsModule as generated, PathDecisionsModuleGuardsFiredByChangeEntriesAstAnchor as syntax }
+  expects PathDecisionsModuleGuardsFiredByChangeEntriesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:75240c1eccb06abfe6bd98df1d033de7d8ad1017464f7812e5966a17d2a47254")
+  summary "fn PathDecisionsModule.guardsFiredByChangeEntries generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#guardsFiredByChangeEntries."
+}
+
 relation PathDecisionsModuleListDecisionsForPathsShapeModulesGeneratedFromPathDecisionsModuleListDecisionsForPathsShapeModulesAstAnchor {
   kind generated_from
   connects PathDecisionsModule -> PathDecisionsModuleListDecisionsForPathsShapeModulesAstAnchor
   roles { PathDecisionsModule as generated, PathDecisionsModuleListDecisionsForPathsShapeModulesAstAnchor as syntax }
-  expects PathDecisionsModuleListDecisionsForPathsShapeModulesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c28386ed34a262213235a3468651c5cafd6f973a11ed3c434e2a35f01eb7b74e")
+  expects PathDecisionsModuleListDecisionsForPathsShapeModulesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:300315eb7f14633c8a0697bcbde37d1832f799dd310cb391ed55bcb589813193")
   summary "fn PathDecisionsModule.listDecisionsForPathsShapeModules generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#listDecisionsForPathsShapeModules."
 }
 
@@ -301,32 +397,64 @@ relation PathDecisionsModuleNoReevaluationReasonGeneratedFromPathDecisionsModule
   kind generated_from
   connects PathDecisionsModule -> PathDecisionsModuleNoReevaluationReasonAstAnchor
   roles { PathDecisionsModule as generated, PathDecisionsModuleNoReevaluationReasonAstAnchor as syntax }
-  expects PathDecisionsModuleNoReevaluationReasonAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a4e231529272105702d2fa4b90c491f2168fced2827d820b20a0ffc5dcc9a7e5")
+  expects PathDecisionsModuleNoReevaluationReasonAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b038f6dd779c6df28ed32118315904cd4f1d2c0b84cceb249530636c1e6e6001")
   summary "fn PathDecisionsModule.noReevaluationReason generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#noReevaluationReason."
+}
+
+relation PathDecisionsModuleQueryPathGeneratedFromPathDecisionsModuleQueryPathAstAnchor {
+  kind generated_from
+  connects PathDecisionsModule -> PathDecisionsModuleQueryPathAstAnchor
+  roles { PathDecisionsModule as generated, PathDecisionsModuleQueryPathAstAnchor as syntax }
+  expects PathDecisionsModuleQueryPathAstAnchor fingerprint ast.semantic_subtree_v1("sha256:44553cac2fdaeb2f607ba7fac12545aab4d330567d1687764ff431c688a5d9c4")
+  summary "fn PathDecisionsModule.queryPath generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#queryPath."
+}
+
+relation PathDecisionsModuleReachabilityCacheGeneratedFromPathDecisionsModuleReachabilityCacheAstAnchor {
+  kind generated_from
+  connects PathDecisionsModule -> PathDecisionsModuleReachabilityCacheAstAnchor
+  roles { PathDecisionsModule as generated, PathDecisionsModuleReachabilityCacheAstAnchor as syntax }
+  expects PathDecisionsModuleReachabilityCacheAstAnchor fingerprint ast.semantic_subtree_v1("sha256:29b60bc0fe8c55cacd69c9c5b7ff05cbe7b631e7ca0b07876060c821a5859e7f")
+  summary "fn PathDecisionsModule.reachabilityCache generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#reachabilityCache."
 }
 
 relation PathDecisionsModuleReevaluationTextGeneratedFromPathDecisionsModuleReevaluationTextAstAnchor {
   kind generated_from
   connects PathDecisionsModule -> PathDecisionsModuleReevaluationTextAstAnchor
   roles { PathDecisionsModule as generated, PathDecisionsModuleReevaluationTextAstAnchor as syntax }
-  expects PathDecisionsModuleReevaluationTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:2a0feac8503e755b41c91bd19a18f56f88a11a1d8f6817d718a54d6a94db85f2")
+  expects PathDecisionsModuleReevaluationTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b7fe83d6e4ec550ed42da9084a58cb3d08d4894359b63be7a044a011a2bc176d")
   summary "fn PathDecisionsModule.reevaluationText generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#reevaluationText."
 }
 
-relation PathDecisionsModuleRuleNamesGeneratedFromPathDecisionsModuleRuleNamesAstAnchor {
+relation PathDecisionsModuleRelationsConnectingGeneratedFromPathDecisionsModuleRelationsConnectingAstAnchor {
   kind generated_from
-  connects PathDecisionsModule -> PathDecisionsModuleRuleNamesAstAnchor
-  roles { PathDecisionsModule as generated, PathDecisionsModuleRuleNamesAstAnchor as syntax }
-  expects PathDecisionsModuleRuleNamesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e70a26d05fc96bbed224936a758dee2361c5d3b263f17c0b2d4a270864c7e683")
-  summary "fn PathDecisionsModule.ruleNames generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#ruleNames."
+  connects PathDecisionsModule -> PathDecisionsModuleRelationsConnectingAstAnchor
+  roles { PathDecisionsModule as generated, PathDecisionsModuleRelationsConnectingAstAnchor as syntax }
+  expects PathDecisionsModuleRelationsConnectingAstAnchor fingerprint ast.semantic_subtree_v1("sha256:f802b789f8a7efdbdd4163fddf05e83aa1888e3c60ee46339d43b6389a81c470")
+  summary "fn PathDecisionsModule.relationsConnecting generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#relationsConnecting."
+}
+
+relation PathDecisionsModuleRuleLinesGeneratedFromPathDecisionsModuleRuleLinesAstAnchor {
+  kind generated_from
+  connects PathDecisionsModule -> PathDecisionsModuleRuleLinesAstAnchor
+  roles { PathDecisionsModule as generated, PathDecisionsModuleRuleLinesAstAnchor as syntax }
+  expects PathDecisionsModuleRuleLinesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:76659dbb1911c6fe15cfe9ce17485b2f2d180638f0f1289dfc19988e42dfab0e")
+  summary "fn PathDecisionsModule.ruleLines generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#ruleLines."
 }
 
 relation PathDecisionsModuleRulesInPlayGeneratedFromPathDecisionsModuleRulesInPlayAstAnchor {
   kind generated_from
   connects PathDecisionsModule -> PathDecisionsModuleRulesInPlayAstAnchor
   roles { PathDecisionsModule as generated, PathDecisionsModuleRulesInPlayAstAnchor as syntax }
-  expects PathDecisionsModuleRulesInPlayAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e46bf4f6d4f70e2a6ded2bb0a37f672dccbc0a789f77cb87ff5689ce78c1d783")
+  expects PathDecisionsModuleRulesInPlayAstAnchor fingerprint ast.semantic_subtree_v1("sha256:dab8c50fee8bce637617be10c8163ec5af4e3b5a351170d752e924c98fa10f4c")
   summary "fn PathDecisionsModule.rulesInPlay generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#rulesInPlay."
+}
+
+relation PathDecisionsModuleSectionWriterGeneratedFromPathDecisionsModuleSectionWriterAstAnchor {
+  kind generated_from
+  connects PathDecisionsModule -> PathDecisionsModuleSectionWriterAstAnchor
+  roles { PathDecisionsModule as generated, PathDecisionsModuleSectionWriterAstAnchor as syntax }
+  expects PathDecisionsModuleSectionWriterAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3a9a2047e861b444775f2aa8d869088ede2f0b0a9add99d4628a08ff348c72ad")
+  summary "fn PathDecisionsModule.sectionWriter generated from typescript function_declaration at packages/shp-checker/src/checker/path-decisions.ts#sectionWriter."
 }
 
 relation PathDecisionsModuleTargetKeyGeneratedFromPathDecisionsModuleTargetKeyAstAnchor {

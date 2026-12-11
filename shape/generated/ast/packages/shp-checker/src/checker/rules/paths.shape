@@ -23,7 +23,7 @@ resource PathsModuleCheckUnmatchedPathGlobsAstAnchor : GeneratedAstAnchor {
 
 resource PathsModuleIsGeneratedAstNameAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/paths.ts#isGeneratedAstName")
-  fingerprint ast.semantic_subtree_v1("sha256:d268e6d47d58d159b6364cb023f791913296e5ab57d50c7a2281ed83ee2c2206")
+  fingerprint ast.semantic_subtree_v1("sha256:29aef36d813cb4e65085c72d825dce26e9ca17b34bda52953518ab8611fa0e1a")
 }
 
 component PathsModule : GeneratedCandidate {
@@ -69,7 +69,7 @@ relation PathsModuleIsGeneratedAstNameGeneratedFromPathsModuleIsGeneratedAstName
   kind generated_from
   connects PathsModule -> PathsModuleIsGeneratedAstNameAstAnchor
   roles { PathsModule as generated, PathsModuleIsGeneratedAstNameAstAnchor as syntax }
-  expects PathsModuleIsGeneratedAstNameAstAnchor fingerprint ast.semantic_subtree_v1("sha256:d268e6d47d58d159b6364cb023f791913296e5ab57d50c7a2281ed83ee2c2206")
+  expects PathsModuleIsGeneratedAstNameAstAnchor fingerprint ast.semantic_subtree_v1("sha256:29aef36d813cb4e65085c72d825dce26e9ca17b34bda52953518ab8611fa0e1a")
   summary "fn PathsModule.isGeneratedAstName generated from typescript function_declaration at packages/shp-checker/src/checker/rules/paths.ts#isGeneratedAstName."
 }
 

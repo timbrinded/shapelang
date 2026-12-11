@@ -195,10 +195,12 @@ component ShapeChecker {
     }
   fn listDecisionsForPaths
     source ts("packages/shp-checker/src/checker/path-decisions.ts#listDecisionsForPathsShapeModules")
-    description "Answers which recorded decisions apply to a repository file: for each distinct path, in codepoint order, the authored functions whose source or effect evidence cites it, the implementations and bindings whose globs match it, and the memories, rationales, rules, and final forbids on those functions, their components, the resources the components own or the functions' effects name, and those rules, plus memories and rationales that list the path in enforced_by; rule clauses are printed as explain prints them and decisions with the Decision line diagnostics print. Whether an edit to the path requires a reevaluation is what checkGuardedSources reports for that path alone, so the answer matches shp check --changed-files without a base. Generated AST declarations are left out, and a path nothing names is reported as model silence, never as clearance."
+    description "Answers which recorded decisions apply to a repository file: for each distinct path, in codepoint order, the authored functions whose source or effect evidence cites it, the implementations and bindings whose globs match it, and the memories, rationales, rules, and final forbids on those functions and implementations, their components, the resources the components own or the functions' effects name, the relations with one of those at an end, and those rules, plus memories and rationales that list the path in enforced_by; a path only an implementation governs also lists the memories and rationales on its component's functions. A forbid path clause is listed for the components it names and every component reachable from its source; forbid provides and forbid hypercycle rules, which bind every component, are listed once for the query. Rule clauses are printed as explain prints them and decisions with the Decision line diagnostics print. Whether an edit to the path requires a reevaluation is what checkGuardedSources reports for that path alone, or a guard a change entry already fires, so the answer matches shp check --changed-files without a base. Positional paths lose an anchor suffix, changed-file lines are kept whole, and dot segments are resolved. Generated AST declarations are left out, and a path that no function, implementation, binding or enforced_by test names is reported as model silence, never as clearance."
     effects complete {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/path-decisions.ts#decisionsForPaths")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/path-decisions.ts#rulesInPlay")
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/query.ts#ruleMemberLines")
       Read<ParsedModule>
@@ -1971,4 +1973,9 @@ reevaluation SharedPipelineUnchangedBySourceEffects {
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/source-effects.test.ts")
   evidence ts("packages/shp-checker/src/checker/api.ts#checkLoweredShapeModel")
+}
+
+attest no_shape_change {
+  source ts("packages/shp-checker/src/checker/rules/paths.ts")
+  reason "isGeneratedAstName is now exported so shp decisions reuses it instead of a copy; no rule in the file changes what it reports."
 }
