@@ -73,6 +73,7 @@ component Editor {
   owns Autosave
   grants Read<Autosave>
   fn mergeAutosaves : RefactorSensitive
+    source ts("src/editor/merge.ts#mergeAutosaves")
     effects complete {
       Read<Autosave>
     }

@@ -712,7 +712,7 @@ caused by:
   - shape/editor.shape: implementation EditorSource path src/editr/**/*.ts
 ```
 
-**Cause.** An implementation `paths` glob or a binding `when_changed` glob matches no file in the repository, usually because of a typo or because the files were moved. Such a pattern never puts a changed file under coverage or a binding, so the rule it was meant to enforce never runs. A `require_changed` typo needs no separate check: the binding then fails as `bound docs change missing`.
+**Cause.** An implementation `paths` glob or a binding `when_changed` or `require_changed` glob matches no file in the repository, usually because of a typo or because the files were moved. Such a pattern never puts a changed file under coverage or a binding, so the rule it was meant to enforce never runs. A `require_changed` typo hides too: a binding is satisfied when any one of its `require_changed` paths changes. A glob written ahead of the files it will match fails the same way, so add it with its first file.
 
 **Fix.** Correct the glob so it names the files it should govern, or remove it if those files were deleted.
 
@@ -940,7 +940,7 @@ caused by:
 Errors from recorded decisions: guarded shape changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-**Cause.** A `modify` or `remove` entry in a `change` block targets a function, component, resource, relation, rule, or implementation that a `rationale` or `memory` guards, and no valid `reevaluation` satisfies that context. With a base model, an entry that is new in this change needs a reevaluation that is also new in this change; an entry carried over unchanged from the base accepts any valid one. Editing a declaration in place produces no change event and never triggers this diagnostic. The `Decision` line quotes the guarding context, and the line after it says which guard fired:
+**Cause.** A `modify` or `remove` entry in a `change` block targets a function, component, resource, relation, rule, or implementation that a `rationale` or `memory` guards, and no valid `reevaluation` satisfies that context. With a base model, an entry that is new in this change needs a reevaluation written for this change, one whose `summary` no base reevaluation has; an entry carried over unchanged from the base accepts any valid one. A comment or layout change inside an entry keeps it carried over. Editing a declaration in place produces no change event and never triggers this diagnostic. The `Decision` line quotes the guarding context, and the line after it says which guard fired:
 
 - `This change modifies the guarded target.` for `on_change require ReEvaluation<Self>` when the context has no `protects` entries or any entry is not detectable;
 - `This change removes shape trait X from the guarded target.` or `This change removes description from the guarded target.` when every `protects` entry is detectable and the change removes one;
@@ -979,10 +979,10 @@ tests/editor/out-of-order-autosaves.test.ts changed. It is a test that enforces 
 Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
 
 Required:
-  restore the test, or leave tests/editor/out-of-order-autosaves.test.ts unchanged;
+  keep the test checking what the decision says, or leave tests/editor/out-of-order-autosaves.test.ts unchanged;
 ```
 
-**Cause.** A changed file is the `source` of a function that a `rationale` or `memory` guards with `on_change require ReEvaluation`, at the head or at the base, or a test the context lists in `enforced_by` (with a base model, only tests the base already lists), and no valid reevaluation of that context was written for this change: new relative to the base model when there is one, or declared in a changed `.shape` file when there is not. Each changed file is reported once. `caused by` names the function, or the `enforced_by` line, and the guard clause. [When the guarded code changes](/shapelang/concepts/design-memory/#when-the-guarded-code-changes) lists the guards that do not fire this way, and [Tests that enforce a decision](/shapelang/concepts/design-memory/#tests-that-enforce-a-decision) explains `enforced_by`.
+**Cause.** A changed file is the `source` of a function that a `rationale` or `memory` guards with `on_change require ReEvaluation`, at the head or at the base, or a test the context lists in `enforced_by` (with a base model, the tests the base lists, whether or not the head still lists them), and no valid reevaluation of that context was written for this change: one whose `summary` no base reevaluation has when there is a base model, or one declared in a changed `.shape` file when there is not. Each changed file is reported once. `caused by` names the function, or the `enforced_by` line, and the guard clause; a path read from the base model is cited as `base FILE: ...`. [When the guarded code changes](/shapelang/concepts/design-memory/#when-the-guarded-code-changes) lists the guards that do not fire this way, and [Tests that enforce a decision](/shapelang/concepts/design-memory/#tests-that-enforce-a-decision) explains `enforced_by`.
 
 **Fix.** Review the change against the summary on the `Decision` line. If the code, or the test, no longer does what the decision says, change it back. If the change keeps the decision, add a `reevaluation` that satisfies the context and says how, with its evidence. If the change drops the decision, stop and ask the owner. A reevaluation carried over from an earlier change does not count, so write a new one rather than editing the model around the guard. If the edit was not meant to touch the guarded function, move it out of that file or undo it.
 
@@ -994,7 +994,6 @@ Kind `guarded_function_without_source` · emitted by `check`
 error: guarded function has no source
 
 fn Editor.mergeAutosaves is protected by memory MergeRefactorConstraint, but it names no source file, so editing its code cannot fire the guard.
-Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
 
 Required:
   add a source line to fn Editor.mergeAutosaves that names the file holding its code.
@@ -1004,9 +1003,16 @@ caused by:
   - shape/editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
 ```
 
-**Cause.** A `rationale` or `memory` guards a function with `on_change require ReEvaluation`, but the function has no `source`. [`guarded source changed`](#error-guarded-source-changed) fires on edits to the file a function's `source` names, so without one the guard could only fire on a `change` declaration, and editing the code would pass unnoticed. Deleting the `source` line of a guarded function also raises this error.
+**Cause.** A `rationale` or `memory` guards a function with `on_change require ReEvaluation`, but the function has no `source`. [`guarded source changed`](#error-guarded-source-changed) fires on edits to the file a function's `source` names, so without one the guard could only fire on a `change` declaration, and editing the code would pass unnoticed. Deleting the `source` line of a guarded function also raises this error, and so does a `modify fn` entry that leaves out `source`, because the entry replaces the whole function. In that case the `Required:` line names the entry (excerpt):
 
-**Fix.** Add a `source` line naming the file that holds the function's code.
+```text
+Required:
+  restate the source line in the change entry that rewrites fn Editor.mergeAutosaves, since the entry replaces the whole function (shape/editor.shape: change RefactorMerge modify fn Editor.mergeAutosaves).
+```
+
+The error prints no `Decision` line and is not counted in the closing line: it is a fix to the model, not a decision to weigh.
+
+**Fix.** Add a `source` line naming the file that holds the function's code, or restate it in the `modify fn` entry.
 
 ### `error: invalid reevaluation`
 

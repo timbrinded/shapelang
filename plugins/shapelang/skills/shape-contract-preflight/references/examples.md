@@ -19,6 +19,7 @@ module preflight
 
 change RefactorDecision {
   modify fn RequestHandler.buildDecision
+    source ts("src/request-handler.ts#buildDecision")
     effects unknown
 }
 ```

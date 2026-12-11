@@ -466,7 +466,7 @@ rationale AutosaveInline : InlineRationale<fn Editor.mergeAutosaves> {
 | `why` | No | `why Identifier` | Not interpreted. |
 | `summary` | No | `summary "TEXT"` | Not interpreted. |
 | `evidence` | No | `evidence REF` | Repeatable. |
-| `enforced_by` | No | `enforced_by test("PATH[#title]")` | Repeatable. A test that enforces the decision: with an `on_change require ReEvaluation` guard, editing it fires the guard like editing the guarded code. See [Tests that enforce a decision](/shapelang/concepts/design-memory/#tests-that-enforce-a-decision). |
+| `enforced_by` | No | `enforced_by test("PATH[#title]")` | Repeatable. A test that enforces the decision, or a fixture or helper file it reads, with any source reference tag: with an `on_change require ReEvaluation` guard, editing it fires the guard like editing the guarded code. See [Tests that enforce a decision](/shapelang/concepts/design-memory/#tests-that-enforce-a-decision). |
 | Guard blocks | No | `protects`, `guards`, `who`, `when` | See [guard blocks](#guard-blocks). |
 
 ### `memory`
@@ -479,6 +479,7 @@ resource Autosave
 component Editor {
   grants Read<Autosave>
   fn mergeAutosaves : RefactorSensitive
+    source ts("src/editor/merge.ts#mergeAutosaves")
     effects complete {
       Read<Autosave>
     }
@@ -559,6 +560,7 @@ module editor
 
 component Editor {
   fn mergeAutosaves : RefactorSensitive
+    source ts("src/editor/merge.ts#mergeAutosaves")
     effects complete {
     }
 }

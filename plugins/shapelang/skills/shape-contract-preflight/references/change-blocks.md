@@ -14,7 +14,7 @@ Use this reference only in `contract-simulation` mode. A temporary `change` bloc
 
 ## Declaration Choices
 
-- Existing function behavior: `modify fn Component.functionName`. `add fn` on an existing function fails with `invalid change` (not in the pinned release yet).
+- Existing function behavior: `modify fn Component.functionName`, restating the function's current `source` line, because a `modify fn` replaces the whole function. `add fn` on an existing function fails with `invalid change` (not in the pinned release yet).
 - New modeled function: `add fn Component.functionName`.
 - Removed modeled function: `remove fn Component.functionName`.
 - Existing component, resource, relation, implementation, or binding: `modify` with the complete intended replacement declaration.
@@ -51,13 +51,14 @@ change AppendAuditEvent {
 
 ## Guarded Target
 
-Allow the simulation to surface the existing reevaluation obligation:
+Allow the simulation to surface the existing reevaluation obligation. Keep the function's `source` line; an entry without it drops the source of a guarded function and adds `guarded function has no source`:
 
 ```shape
 module preflight
 
 change RefactorDecision {
   modify fn RequestHandler.buildDecision
+    source ts("src/request-handler.ts#buildDecision")
     effects unknown
 }
 ```
