@@ -11,6 +11,11 @@ resource ShapeFilesModuleDefaultShapeFilesAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:08f7ddd6e6a46a87367677611adae04275a1ef5cc4d9a35844461644fc8089a3")
 }
 
+resource ShapeFilesModuleIsDirectoryAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-cli/src/shape-files.ts#isDirectory")
+  fingerprint ast.semantic_subtree_v1("sha256:f8c3db79241b06117166d694011fd6f6ea1a00f6081ad4fd1914b97480e15d4b")
+}
+
 resource ShapeFilesModuleLoadShapeModulesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/shape-files.ts#loadShapeModules")
   fingerprint ast.semantic_subtree_v1("sha256:5a75f4df54f629d12cb6c66cb1c313c8028505492e897e3c4ff55a0938829880")
@@ -45,6 +50,9 @@ component ShapeFilesModule : GeneratedCandidate {
   fn defaultShapeFiles
     source ts("packages/shp-cli/src/shape-files.ts#defaultShapeFiles")
     effects unknown
+  fn isDirectory
+    source ts("packages/shp-cli/src/shape-files.ts#isDirectory")
+    effects unknown
   fn loadShapeModules
     source ts("packages/shp-cli/src/shape-files.ts#loadShapeModules")
     effects unknown
@@ -71,6 +79,14 @@ relation ShapeFilesModuleDefaultShapeFilesGeneratedFromShapeFilesModuleDefaultSh
   roles { ShapeFilesModule as generated, ShapeFilesModuleDefaultShapeFilesAstAnchor as syntax }
   expects ShapeFilesModuleDefaultShapeFilesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:08f7ddd6e6a46a87367677611adae04275a1ef5cc4d9a35844461644fc8089a3")
   summary "fn ShapeFilesModule.defaultShapeFiles generated from typescript function_declaration at packages/shp-cli/src/shape-files.ts#defaultShapeFiles."
+}
+
+relation ShapeFilesModuleIsDirectoryGeneratedFromShapeFilesModuleIsDirectoryAstAnchor {
+  kind generated_from
+  connects ShapeFilesModule -> ShapeFilesModuleIsDirectoryAstAnchor
+  roles { ShapeFilesModule as generated, ShapeFilesModuleIsDirectoryAstAnchor as syntax }
+  expects ShapeFilesModuleIsDirectoryAstAnchor fingerprint ast.semantic_subtree_v1("sha256:f8c3db79241b06117166d694011fd6f6ea1a00f6081ad4fd1914b97480e15d4b")
+  summary "fn ShapeFilesModule.isDirectory generated from typescript function_declaration at packages/shp-cli/src/shape-files.ts#isDirectory."
 }
 
 relation ShapeFilesModuleLoadShapeModulesGeneratedFromShapeFilesModuleLoadShapeModulesAstAnchor {

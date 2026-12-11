@@ -15,12 +15,12 @@ import {
 } from "@shape/shp-checker";
 import { Glob } from "bun";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rm, stat } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import type { CliContext } from "../../context";
 import { CliDiagnosticError, EXIT_FAILURE, EXIT_USAGE, errorMessage } from "../../errors";
 import { stderr, stdout } from "../../io";
-import { readCliTextFile } from "../../shape-files";
+import { isDirectory, readCliTextFile } from "../../shape-files";
 
 type AstOutputFlags = {
   readonly module?: string;
@@ -348,14 +348,6 @@ async function generatedModuleFiles(dir: string, listed: ReadonlySet<string>): P
     }
   }
   return files;
-}
-
-async function isDirectory(path: string): Promise<boolean> {
-  try {
-    return (await stat(path)).isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 function manifestEntryOutputPath(

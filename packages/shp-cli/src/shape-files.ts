@@ -1,4 +1,5 @@
 import { Glob } from "bun";
+import { stat } from "node:fs/promises";
 import {
   formatDiagnostics,
   parseShapeModule,
@@ -87,5 +88,14 @@ export async function readCliTextFile(path: string): Promise<string> {
     return await Bun.file(path).text();
   } catch (error) {
     throw new CliDiagnosticError(`error: failed to read ${path}\n\n${errorMessage(error)}\n`);
+  }
+}
+
+/** True when `path` names an existing directory; false when it is missing or a file. */
+export async function isDirectory(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isDirectory();
+  } catch {
+    return false;
   }
 }
