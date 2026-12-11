@@ -100,7 +100,7 @@ component ShapeChecker {
     }
   fn checkRuleLoosening : RefactorSensitive
     source ts("packages/shp-checker/src/checker/loosening.ts#checkRuleLoosening")
-    description "Restores each rule-layer declaration or trait list that the head removed or edited to its base version, one at a time and then together, re-checks each copy with the head's options, and reports rule_loosening for each edit whose revert adds rule-violation diagnostics; a resource renamed under the same owning component keeps its base traits for the comparison, and head claims are never replaced."
+    description "Restores each rule-layer declaration, trait list, or resource storage value that the head removed or edited to its base version, one at a time and then together, re-checks each copy with the head's options, and reports rule_loosening for each edit whose revert adds rule-violation diagnostics; a resource renamed under the same owning component keeps its base traits for the comparison, and head claims are never replaced."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/loosening.ts#checkRuleLoosening")
@@ -122,7 +122,7 @@ component ShapeChecker {
     }
   fn checkShapeModules : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
-    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown and stale attestations are non-fatal warnings. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result, quotes on each error a loosening silenced the decisions as the lowered base model records them, and adds the decision edits findDecisionEdits reports between the lowered base and head models, comparing only the base files at the checked paths when compareHeadFilesOnly is set and leaving out an edit a rule loosening already names, with its notes as decision changes. The base summary also records each authored function's source path, so coverage can recognise a moved file, and the ungoverned_changed_files warning, like stale attestations, does not fail the check."
+    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown, stale attestations, and the ungoverned_changed_files warning are non-fatal. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result, quotes on each error a loosening silenced the decisions as the lowered base model records them, and adds the decision edits findDecisionEdits reports between the lowered base and head models, comparing only the base files at the checked paths when compareHeadFilesOnly is set and leaving out an edit a rule loosening already names, with its notes as decision changes. The base summary also records each authored function's source path, so coverage can recognise a moved file."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/api.ts")
@@ -398,7 +398,7 @@ component ShapeRuleEngine {
     }
   fn checkCoverage : RefactorSensitive
     source ts("packages/shp-checker/src/checker/rules/coverage.ts#checkCoverage")
-    description "Requires each changed governed path to be cited by a function in a changed Shape file or attested for this change. A path no function cites any more is also covered when a function whose source named it at the base now names another changed path from a changed Shape file, the record of a move. A changed list that names source files while no implementation declares on_change require shape_update gets one non-fatal ungoverned_changed_files warning instead."
+    description "Requires each changed governed path to be cited by a function in a changed Shape file or attested for this change. A deleted path, as the caller lists it in deletedFiles, that no function cites any more is also covered when a function whose source named it at the base now names another changed path from a changed Shape file, the record of a move; a path that still exists is never covered this way. A changed list that names files other than .shape files while no implementation declares on_change require shape_update gets one non-fatal ungoverned_changed_files warning instead."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/rules/coverage.ts")
@@ -499,7 +499,7 @@ component ShapeRuleEngine {
     }
   fn checkSourceEffects : RefactorSensitive
     source ts("packages/shp-checker/src/checker/rules/source-effects.ts#checkSourceEffects")
-    description "Given analyzer hints for the changed source files, reports forbidden_effect_in_source for each hint whose static target names a resource, by a storage value or failing that by the resource name ignoring case, when a final forbid covers the effect on that resource, whatever the model declares or attests about the file. Test paths and hints in a function named down are skipped, and a hint is left to the declared final_forbidden_effect when a function citing the file declares the same effect on the same resource. It opens no files."
+    description "Given analyzer hints for the changed source files, reports forbidden_effect_in_source for each hint whose static target names a resource, by a storage value or failing that by the resource name ignoring case, when a final forbid covers the effect on that resource, whatever the model declares or attests about the file. Targets are compared with the analyzer's own target comparison, ignoring a schema on either side. Test code (test-named files and files under test, tests, or __tests__ directories) and hints the analyzer marks as rollback code in a file under a migration or migrations directory are skipped, and a hint is left to the declared final_forbidden_effect when a function citing the file declares the same effect on the same resource. It opens no files."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/rules/source-effects.ts#checkSourceEffects")
@@ -1008,7 +1008,7 @@ memory RuleLayerSplit : RefactorConstraint<fn ShapeChecker.checkRuleLoosening> {
   applies_to fn ShapeChecker.checkRuleLoosening
   status Explained
   confidence High
-  summary "The loosening check restores only the rule layer (traits, rules, memory, rationale, implementations, bindings, roles, policies, and trait lists) from the base and takes every claim about the code from the head. Moving a declaration kind across that line changes which edits count as loosening, so a coding agent could silence a violation through a kind the check treats as a claim."
+  summary "The loosening check restores only the rule layer (traits, rules, memory, rationale, implementations, bindings, roles, policies, trait lists, and resource storage) from the base and takes every claim about the code from the head. Moving a declaration kind across that line changes which edits count as loosening, so a coding agent could silence a violation through a kind the check treats as a claim."
   who {
     owner ShapeMaintainers
   }
@@ -1069,7 +1069,7 @@ memory SourceEffectsIgnoreModelClaims : RefactorConstraint<fn ShapeRuleEngine.ch
   applies_to fn ShapeRuleEngine.checkSourceEffects
   status Explained
   confidence High
-  summary "A delete, truncate, or drop in changed source that a final forbid rules out fails the check whether the model declares the function, attests the file, or leaves it out, so no edit to the model's claims clears it; only a change to the code or to the forbid does. A hint is skipped only for test paths, a function named down, or a function citing the file that already declares the same effect on the same resource, which reports it once."
+  summary "A delete, truncate, or drop in changed source that a final forbid rules out fails the check whether the model declares the function, attests the file, or leaves it out. Only a change to the code, or a model edit that the loosening check reports (removing the forbid's trait or changing the resource's storage), clears it. A hint is skipped only for test code, rollback code in a migration file, or a function citing the file that already declares the same effect on the same resource, which reports it once."
   who {
     owner ShapeMaintainers
   }
@@ -1217,7 +1217,7 @@ reevaluation CoverageAttestationsComparedWithBase {
 reevaluation CoverageCoversMovedSources {
   satisfies memory CoverageCurrentUpdateContract
   outcome Confirmed
-  summary "Coverage still accepts a source reference only from a Shape file in the changed-file list. The moved-file rule covers an old path only when the function whose source named it at the base now names another changed path and is declared in a changed Shape file, so the reference that covers the move is current; attestations are unchanged."
+  summary "Coverage gains one base-derived route: a changed path that the caller lists as deleted, and that no function cites any more, is covered when the function whose source named it at the base now names another changed path and is declared in a changed Shape file. A path that still exists never takes this route, so an edited file left behind still needs its own update or attestation. Source references still count only from Shape files in the changed-file list, and attestations are unchanged."
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/source-effects.test.ts")
@@ -1289,7 +1289,7 @@ reevaluation DeclarationIntegrityDiagnosticsChecked {
 reevaluation DiagnosticOutputForSourceEffects {
   satisfies memory DiagnosticContract
   outcome Confirmed
-  summary "The forbidden effect in source report keeps a causal path a reviewer can follow: the changed file and line, the target and whether it matched the resource's storage or name, the trait, its final forbid, the scanned evidence, the decisions behind it, and caused by lines for the source line, the matching storage or resource, the trait, and the forbid. The ungoverned warning names the count of source files coverage did not check."
+  summary "The forbidden effect in source report keeps a causal path a reviewer can follow: the changed file and line, the target and whether it matched the resource's storage or name, the trait, its final forbid, the scanned evidence, the decisions behind it, and caused by lines for the source line, the matching storage or resource, the trait, and the forbid. Reports in one file are ordered by line. The ungoverned warning counts the changed files other than .shape files that coverage did not check."
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/source-effects.test.ts")
@@ -1490,7 +1490,7 @@ reevaluation LooseningCountsGuardedSources {
 reevaluation LooseningCountsSourceEffects {
   satisfies memory RuleLayerSplit
   outcome Confirmed
-  summary "loosening.ts only adds forbidden_effect_in_source to the violation kinds, so removing a trait whose final forbid a changed source line breaks is reported as a rule loosening. The rule layer and the claims taken from the head are unchanged."
+  summary "loosening.ts adds forbidden_effect_in_source to the violation kinds, so removing a trait whose final forbid a changed source line breaks is reported as a rule loosening. It also moves resource storage into the rule layer: a removed or changed storage value is restored like a removed trait, because the source-effect check matches deletes by storage. This widens what counts as loosening and moves no kind out of the rule layer, so no new way to silence a violation opens; every other claim is still taken from the head."
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/source-effects.test.ts")

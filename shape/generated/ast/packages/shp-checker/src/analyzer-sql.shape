@@ -6,6 +6,11 @@ trait GeneratedAstAnchor {
 trait GeneratedCandidate {
 }
 
+resource AnalyzerSqlModuleCollectSqlRollbackSpansAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-sql.ts#collectSqlRollbackSpans")
+  fingerprint ast.semantic_subtree_v1("sha256:65c26d0b4630fe9a6f414eca0820ad16030664c07271e7749c7b7b1f929ec121")
+}
+
 resource AnalyzerSqlModuleIsBareSqlKeywordAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/analyzer-sql.ts#isBareSqlKeyword")
   fingerprint ast.semantic_subtree_v1("sha256:e86bca41dca9db73bd69c124addc82847e14f93f7268a477ab3b66c08017e4d0")
@@ -57,6 +62,9 @@ resource AnalyzerSqlModuleSqlStatementEvidenceSpanAstAnchor : GeneratedAstAnchor
 }
 
 component AnalyzerSqlModule : GeneratedCandidate {
+  fn collectSqlRollbackSpans
+    source ts("packages/shp-checker/src/analyzer-sql.ts#collectSqlRollbackSpans")
+    effects unknown
   fn isBareSqlKeyword
     source ts("packages/shp-checker/src/analyzer-sql.ts#isBareSqlKeyword")
     effects unknown
@@ -87,6 +95,14 @@ component AnalyzerSqlModule : GeneratedCandidate {
   fn sqlStatementEvidenceSpan
     source ts("packages/shp-checker/src/analyzer-sql.ts#sqlStatementEvidenceSpan")
     effects unknown
+}
+
+relation AnalyzerSqlModuleCollectSqlRollbackSpansGeneratedFromAnalyzerSqlModuleCollectSqlRollbackSpansAstAnchor {
+  kind generated_from
+  connects AnalyzerSqlModule -> AnalyzerSqlModuleCollectSqlRollbackSpansAstAnchor
+  roles { AnalyzerSqlModule as generated, AnalyzerSqlModuleCollectSqlRollbackSpansAstAnchor as syntax }
+  expects AnalyzerSqlModuleCollectSqlRollbackSpansAstAnchor fingerprint ast.semantic_subtree_v1("sha256:65c26d0b4630fe9a6f414eca0820ad16030664c07271e7749c7b7b1f929ec121")
+  summary "fn AnalyzerSqlModule.collectSqlRollbackSpans generated from typescript function_declaration at packages/shp-checker/src/analyzer-sql.ts#collectSqlRollbackSpans."
 }
 
 relation AnalyzerSqlModuleIsBareSqlKeywordGeneratedFromAnalyzerSqlModuleIsBareSqlKeywordAstAnchor {

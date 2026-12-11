@@ -811,7 +811,22 @@ describe("Shape workflow", () => {
     const result = await runLooseningRationale(await looseningLog("rule_added"), undefined);
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("No rule loosening or decision edit.");
+    expect(result.stdout).toContain(
+      "No rule loosening, decision edit, or forbidden effect in source."
+    );
+  });
+
+  test("rule loosening fails when shp printed no result", async () => {
+    // The pinned shp does not know a flag, or crashed: no report is not a pass.
+    for (const log of [
+      "error: No flag registered for --check-source-effects\n",
+      "error: --check-source-effects needs --changed-files\n\n",
+      ""
+    ]) {
+      const result = await runLooseningRationale(log, "## Testing\n\nRan it.\n");
+      expect(result.exitCode).toBe(1);
+      expect(result.stdout).toContain("::error title=Shape check did not run::");
+    }
   });
 
   test("a decision edit needs a visible reason that names the edited declaration", async () => {
@@ -863,6 +878,7 @@ describe("Shape workflow", () => {
       expect(unexplained.stdout).toContain(
         "::error title=Rule loosening without a reason::This change touches src/jobs/cleanup.ts, which performs HardDelete on resource Revision."
       );
+      expect(unexplained.stdout).toContain("Change the code so it no longer does this.");
       expect(unexplained.stdout).toContain("add a line naming Revision");
       // One line per resource covers every report on it, whatever the line number.
       const explained = await runLooseningRationale(
@@ -1333,11 +1349,6 @@ async function runSkillGate(
   }
 }
 
-/**
- * The output of the loosening check on a fixtures/loosening case, given by name
- * or as a directory holding base/ and head/. The exit code is checked against
- * the output: 0 exactly when nothing failed.
- */
 /** The string-valued entries of a package.json `scripts` object. */
 function packageScripts(manifest: unknown): Map<string, string> {
   const scripts =
@@ -1358,6 +1369,11 @@ function packageScripts(manifest: unknown): Map<string, string> {
 const NO_CHANGED_FILES_NOTE =
   "note: coverage, bindings, guarded sources and source effects were not checked: no --changed-files\n";
 
+/**
+ * The output of the loosening check on a fixtures/loosening case, given by name
+ * or as a directory holding base/ and head/. The exit code is checked against
+ * the output: 0 exactly when nothing failed.
+ */
 async function looseningLog(fixture: string, args: string[] = []): Promise<string> {
   const cli = resolve(repoRoot, "packages/shp-cli/src/index.ts");
   const directory = fixture.startsWith("/")

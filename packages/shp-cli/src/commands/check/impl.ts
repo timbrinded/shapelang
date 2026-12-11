@@ -64,6 +64,12 @@ export default async function check(
   }
   const changedFiles =
     flags.changedFiles !== undefined ? await readChangedFiles(flags.changedFiles) : undefined;
+  const existingFiles = new Set<string>();
+  for (const path of changedFiles ?? []) {
+    if (await Bun.file(path).exists()) {
+      existingFiles.add(path);
+    }
+  }
   const { modules: baseModules, unparsedFile } = await loadBaseModel(
     this,
     flags,
@@ -85,12 +91,13 @@ export default async function check(
       checkLoosening: flags.checkLoosening === true && baseModules !== undefined,
       compareHeadFilesOnly: providedFiles.length > 0,
       changedFiles,
+      deletedFiles: changedFiles?.filter((path) => !existingFiles.has(path)),
       enforceBindings: true,
       freshnessDate: resolveFreshnessDate(flags),
       repositoryFiles: flags.checkCitedPaths ? await repositoryFiles() : undefined,
       sourceEffectHints:
         flags.checkSourceEffects && changedFiles !== undefined
-          ? await analyzeChangedSources(changedFiles)
+          ? await analyzeChangedSources([...existingFiles])
           : undefined
     },
     notChecked
@@ -101,10 +108,10 @@ export default async function check(
  * Analyzer hints for every changed source file that still exists, whether the
  * model governs it or not. A deleted file has no code left to check.
  */
-async function analyzeChangedSources(changedFiles: readonly string[]): Promise<AnalyzerHint[]> {
+async function analyzeChangedSources(existingFiles: readonly string[]): Promise<AnalyzerHint[]> {
   const hints: AnalyzerHint[] = [];
-  for (const path of changedFiles) {
-    if (!ANALYZED_EXTENSIONS.has(extname(path).toLowerCase()) || !(await Bun.file(path).exists())) {
+  for (const path of existingFiles) {
+    if (!ANALYZED_EXTENSIONS.has(extname(path).toLowerCase())) {
       continue;
     }
     hints.push(...analyzeSourceText(path, await readCliTextFile(path)));

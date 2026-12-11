@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource AnalyzerModuleAnalyzeSourceTextAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/analyzer.ts#analyzeSourceText")
-  fingerprint ast.semantic_subtree_v1("sha256:a2641146c25106dded9e07f031592b635fdf09be9af8f112a143727280e2dc23")
+  fingerprint ast.semantic_subtree_v1("sha256:3b0b51489f0c01a07a87b8e06020157aa082e6646a4a541413d0eb004f1eb5e0")
 }
 
 resource AnalyzerModuleCallEvidenceSpanAstAnchor : GeneratedAstAnchor {
@@ -157,7 +157,7 @@ relation AnalyzerModuleAnalyzeSourceTextGeneratedFromAnalyzerModuleAnalyzeSource
   kind generated_from
   connects AnalyzerModule -> AnalyzerModuleAnalyzeSourceTextAstAnchor
   roles { AnalyzerModule as generated, AnalyzerModuleAnalyzeSourceTextAstAnchor as syntax }
-  expects AnalyzerModuleAnalyzeSourceTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a2641146c25106dded9e07f031592b635fdf09be9af8f112a143727280e2dc23")
+  expects AnalyzerModuleAnalyzeSourceTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3b0b51489f0c01a07a87b8e06020157aa082e6646a4a541413d0eb004f1eb5e0")
   summary "fn AnalyzerModule.analyzeSourceText generated from typescript function_declaration at packages/shp-checker/src/analyzer.ts#analyzeSourceText."
 }
 

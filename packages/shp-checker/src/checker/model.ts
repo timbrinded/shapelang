@@ -60,7 +60,7 @@ export type SemanticDiagnostic =
   | {
       kind: "ungoverned_changed_files";
       /** How many changed files outside `.shape` the list names. */
-      sourceFileCount: number;
+      changedFileCount: number;
       filePath?: string;
       causedBy: string[];
     }
@@ -431,8 +431,9 @@ export type CheckOptions = {
   baseModules?: ShapeModule[] | CheckModuleInput[];
   /**
    * Requires `baseModules`. Reverts each edit to the rule layer (traits, rules,
-   * design memory, rationale, implementations, bindings, roles, policies, and the
-   * trait lists on resources, components, and functions) to its base version and
+   * design memory, rationale, implementations, bindings, roles, policies, the
+   * trait lists on resources, components, and functions, and resource storage)
+   * to its base version and
    * checks again; an edit that silences an error is reported as
    * `rule_loosening`. It also compares the lowered base and head models and
    * reports every removed or narrowed rule, lost final forbid, and rewritten
@@ -449,6 +450,13 @@ export type CheckOptions = {
    */
   compareHeadFilesOnly?: boolean;
   changedFiles?: string[];
+  /**
+   * The entries of `changedFiles` that no longer exist in the working tree. With
+   * a base model, coverage treats a governed path in this list as moved when a
+   * function whose `source` named it at the base now names another changed
+   * path; a path that still exists needs its own Shape update or attestation.
+   */
+  deletedFiles?: string[];
   enforceBindings?: boolean;
   includeFacts?: boolean;
   /**

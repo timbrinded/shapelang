@@ -6,6 +6,11 @@ trait GeneratedAstAnchor {
 trait GeneratedCandidate {
 }
 
+resource CheckLooseningRationaleModuleCheckFinishedAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor(".github/scripts/check-loosening-rationale.mjs#checkFinished")
+  fingerprint ast.semantic_subtree_v1("sha256:4a7b3664730f037b874c7a9f1f1a64aed9c55bf3afa6826decc1514f8f789d88")
+}
+
 resource CheckLooseningRationaleModuleExplainsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor(".github/scripts/check-loosening-rationale.mjs#explains")
   fingerprint ast.semantic_subtree_v1("sha256:5ff42e2aa1838a818ff0f46e57dd1a63b6084403e80afcf3605ab0ac237d2ae8")
@@ -18,12 +23,12 @@ resource CheckLooseningRationaleModuleIsMainModuleAstAnchor : GeneratedAstAnchor
 
 resource CheckLooseningRationaleModuleLooseningEditsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor(".github/scripts/check-loosening-rationale.mjs#looseningEdits")
-  fingerprint ast.semantic_subtree_v1("sha256:487767823bb196c1b2b30f0292d75106f8195ac7a699d70596b4c64a4cfc0158")
+  fingerprint ast.semantic_subtree_v1("sha256:26ffb2efe094c9a3923b432e024dee8487c896b5b1378b8c36daeaf22b1528cd")
 }
 
 resource CheckLooseningRationaleModuleMainAstAnchor : GeneratedAstAnchor {
   storage ast.anchor(".github/scripts/check-loosening-rationale.mjs#main")
-  fingerprint ast.semantic_subtree_v1("sha256:bbcc9908ae7d5d73bb685842bc76e2f7f80c04e5e6d569c6b4b4b5eb1c556710")
+  fingerprint ast.semantic_subtree_v1("sha256:c8cbd65abd4bc2cb807087feb499500c21096891ec8f36e12fc597ba3870790b")
 }
 
 resource CheckLooseningRationaleModuleRationaleSectionAstAnchor : GeneratedAstAnchor {
@@ -42,6 +47,9 @@ resource CheckLooseningRationaleModuleVisibleMarkdownAstAnchor : GeneratedAstAnc
 }
 
 component CheckLooseningRationaleModule : GeneratedCandidate {
+  fn checkFinished
+    source js(".github/scripts/check-loosening-rationale.mjs#checkFinished")
+    effects unknown
   fn explains
     source js(".github/scripts/check-loosening-rationale.mjs#explains")
     effects unknown
@@ -65,6 +73,14 @@ component CheckLooseningRationaleModule : GeneratedCandidate {
     effects unknown
 }
 
+relation CheckLooseningRationaleModuleCheckFinishedGeneratedFromCheckLooseningRationaleModuleCheckFinishedAstAnchor {
+  kind generated_from
+  connects CheckLooseningRationaleModule -> CheckLooseningRationaleModuleCheckFinishedAstAnchor
+  roles { CheckLooseningRationaleModule as generated, CheckLooseningRationaleModuleCheckFinishedAstAnchor as syntax }
+  expects CheckLooseningRationaleModuleCheckFinishedAstAnchor fingerprint ast.semantic_subtree_v1("sha256:4a7b3664730f037b874c7a9f1f1a64aed9c55bf3afa6826decc1514f8f789d88")
+  summary "fn CheckLooseningRationaleModule.checkFinished generated from javascript function_declaration at .github/scripts/check-loosening-rationale.mjs#checkFinished."
+}
+
 relation CheckLooseningRationaleModuleExplainsGeneratedFromCheckLooseningRationaleModuleExplainsAstAnchor {
   kind generated_from
   connects CheckLooseningRationaleModule -> CheckLooseningRationaleModuleExplainsAstAnchor
@@ -85,7 +101,7 @@ relation CheckLooseningRationaleModuleLooseningEditsGeneratedFromCheckLooseningR
   kind generated_from
   connects CheckLooseningRationaleModule -> CheckLooseningRationaleModuleLooseningEditsAstAnchor
   roles { CheckLooseningRationaleModule as generated, CheckLooseningRationaleModuleLooseningEditsAstAnchor as syntax }
-  expects CheckLooseningRationaleModuleLooseningEditsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:487767823bb196c1b2b30f0292d75106f8195ac7a699d70596b4c64a4cfc0158")
+  expects CheckLooseningRationaleModuleLooseningEditsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:26ffb2efe094c9a3923b432e024dee8487c896b5b1378b8c36daeaf22b1528cd")
   summary "fn CheckLooseningRationaleModule.looseningEdits generated from javascript function_declaration at .github/scripts/check-loosening-rationale.mjs#looseningEdits."
 }
 
@@ -93,7 +109,7 @@ relation CheckLooseningRationaleModuleMainGeneratedFromCheckLooseningRationaleMo
   kind generated_from
   connects CheckLooseningRationaleModule -> CheckLooseningRationaleModuleMainAstAnchor
   roles { CheckLooseningRationaleModule as generated, CheckLooseningRationaleModuleMainAstAnchor as syntax }
-  expects CheckLooseningRationaleModuleMainAstAnchor fingerprint ast.semantic_subtree_v1("sha256:bbcc9908ae7d5d73bb685842bc76e2f7f80c04e5e6d569c6b4b4b5eb1c556710")
+  expects CheckLooseningRationaleModuleMainAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c8cbd65abd4bc2cb807087feb499500c21096891ec8f36e12fc597ba3870790b")
   summary "fn CheckLooseningRationaleModule.main generated from javascript function_declaration at .github/scripts/check-loosening-rationale.mjs#main."
 }
 

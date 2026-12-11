@@ -163,13 +163,19 @@ describe("changed source checked against final forbids", () => {
 
   test(
     lockedIntended(
-      "test files and a migration's down function are skipped; the same calls elsewhere fail",
+      "test code and a migration's rollback are skipped; the same calls elsewhere fail",
       GATE
     ),
     () => {
       const teardown = `afterEach(() => db.deleteFrom("revisions"));\n`;
-      expect(check(history(), hints("tests/history/log.test.ts", teardown)).exitCode).toBe(0);
-      expect(check(history(), hints("src/history/__tests__/log.ts", teardown)).exitCode).toBe(0);
+      for (const path of [
+        "src/history/log.test.ts",
+        "src/history/__tests__/log.ts",
+        "tests/support/reset-database.ts",
+        "test/setup.ts"
+      ]) {
+        expect(check(history(), hints(path, teardown)).exitCode).toBe(0);
+      }
       requireDiagnostic(
         check(history(), hints("src/history/teardown.ts", teardown)),
         "forbidden_effect_in_source"
@@ -177,14 +183,52 @@ describe("changed source checked against final forbids", () => {
 
       const migration = (name: string) =>
         `export async function ${name}(db: Kysely<unknown>): Promise<void> {\n  await db.schema.dropTable("revisions").execute();\n}\n`;
-      expect(
-        check(history(), hints("migrations/001_revisions.ts", migration("down"))).exitCode
-      ).toBe(0);
       const up = requireDiagnostic(
         check(history(), hints("migrations/001_revisions.ts", migration("up"))),
         "forbidden_effect_in_source"
       );
       expect(up.effect).toBe("DropStorage");
+
+      const rollbacks: [string, string][] = [
+        ["migrations/001_revisions.ts", migration("down")],
+        [
+          "migrations/002_revisions.js",
+          `exports.up = function (knex) {\n  return knex.schema.createTable("revisions", () => {});\n};\n\nexports.down = function (knex) {\n  return knex.schema.dropTable("revisions");\n};\n`
+        ],
+        [
+          "src/migration/003_revisions.cjs",
+          `module.exports = {\n  down: async (queryInterface) => queryInterface.dropTable("revisions"),\n};\n`
+        ],
+        [
+          "migrations/004_revisions.ts",
+          `export async function down(db: Kysely<unknown>): Promise<void> {\n  const dropAll = async () => {\n    await db.schema.dropTable("revisions").execute();\n  };\n  await dropAll();\n}\n`
+        ],
+        ["migrations/005_revisions.down.sql", `DROP TABLE revisions;\n`],
+        [
+          "db/migrations/006_revisions.sql",
+          `-- migrate:up\nCREATE TABLE revisions (id text);\n\n-- migrate:down\nDROP TABLE revisions;\n`
+        ]
+      ];
+      for (const [path, source] of rollbacks) {
+        expect(check(history(), hints(path, source)).exitCode).toBe(0);
+      }
+
+      // Rollback code counts only in a migration file; a purge named `down`
+      // elsewhere, or a drop in a migration's up section, still fails.
+      requireDiagnostic(
+        check(history(), hints("src/jobs/retention.ts", migration("down"))),
+        "forbidden_effect_in_source"
+      );
+      requireDiagnostic(
+        check(
+          history(),
+          hints(
+            "db/migrations/007_revisions.sql",
+            `-- migrate:up\nDROP TABLE revisions;\n\n-- migrate:down\nCREATE TABLE revisions (id text);\n`
+          )
+        ),
+        "forbidden_effect_in_source"
+      );
     }
   );
 
@@ -275,6 +319,36 @@ describe("changed source checked against final forbids", () => {
 
   test(
     lockedIntended(
+      "changing or removing a resource's storage so a delete no longer matches it is reported as rule loosening",
+      "docs-site/src/content/docs/reference/cli.md (Rule loosening and decision edits)"
+    ),
+    () => {
+      const withStorage = (storage: string, sourceEffectHints: CheckOptions["sourceEffectHints"]) =>
+        checkShapeModules(modules(["shape/history.shape", history({ storage })]), {
+          repoRoot: "/repo",
+          sourceEffectHints,
+          checkLoosening: true,
+          baseModules: modules(["shape/history.shape", history()])
+        });
+      const deletes = hints("src/jobs/compact.ts", `db.deleteFrom("revisions");\n`);
+      for (const storage of [`  storage postgres.table("revision_rows")\n`, ""]) {
+        const loosening = requireDiagnostic(withStorage(storage, deletes), "rule_loosening");
+        expect(loosening.edit).toBe(
+          `removes storage postgres.table("revisions") from resource Revision`
+        );
+        expect(loosening.silenced.map((diagnostic) => diagnostic.kind)).toEqual([
+          "forbidden_effect_in_source"
+        ]);
+      }
+
+      // A table rename whose code deletes nothing silences nothing.
+      const renamed = withStorage(`  storage postgres.table("revision_rows")\n`, []);
+      requireNoDiagnostic(renamed, "rule_loosening");
+    }
+  );
+
+  test(
+    lockedIntended(
       "a change entry that replaces an honest declaration does not hide the delete",
       DIAGNOSTIC
     ),
@@ -317,7 +391,7 @@ change TidyRevisionLog {
 describe("changed-file list checks", () => {
   test(
     lockedIntended(
-      "a moved file is covered when the function whose source named it now names the new path; a removed function leaves it uncovered",
+      "a deleted file is covered when the function whose source named it now names the new path; a file that still exists, or a removed function, leaves it uncovered",
       MOVES
     ),
     () => {
@@ -328,15 +402,19 @@ describe("changed-file list checks", () => {
         "src/history/purge.ts",
         "src/history/retention.ts"
       ];
-      const moved = checkShapeModules(
-        modules(["shape/history.shape", at("src/history/retention.ts")]),
-        {
+      const repointed = (deletedFiles: string[]) =>
+        checkShapeModules(modules(["shape/history.shape", at("src/history/retention.ts")]), {
           repoRoot: "/repo",
           changedFiles,
+          deletedFiles,
           baseModules: modules(["shape/history.shape", at("src/history/purge.ts")])
-        }
+        });
+      expect(repointed(["src/history/purge.ts"]).exitCode).toBe(0);
+
+      // Edited in place and left behind, the old file is no longer cited by anything.
+      expect(requireDiagnostic(repointed([]), "missing_shape_update").changedFile).toBe(
+        "src/history/purge.ts"
       );
-      expect(moved.exitCode).toBe(0);
 
       const removed = checkShapeModules(
         modules([
@@ -346,6 +424,7 @@ describe("changed-file list checks", () => {
         {
           repoRoot: "/repo",
           changedFiles,
+          deletedFiles: ["src/history/purge.ts"],
           baseModules: modules(["shape/history.shape", at("src/history/purge.ts")])
         }
       );
@@ -367,7 +446,7 @@ describe("changed-file list checks", () => {
         changedFiles: ["src/history/purge.ts"]
       });
       expect(result.exitCode).toBe(0);
-      expect(requireDiagnostic(result, "ungoverned_changed_files").sourceFileCount).toBe(1);
+      expect(requireDiagnostic(result, "ungoverned_changed_files").changedFileCount).toBe(1);
 
       const shapeOnly = checkShapeModules(modules(["shape/history.shape", ungoverned]), {
         repoRoot: "/repo",

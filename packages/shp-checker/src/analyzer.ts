@@ -7,8 +7,12 @@ import {
   skipTrivia,
   trimHorizontalWhitespace
 } from "./analyzer-lexical.ts";
-import { collectTypeScriptFunctionScopes, sourceAnchorAtOffset } from "./analyzer-scopes.ts";
-import { scanDestructiveSql } from "./analyzer-sql.ts";
+import {
+  collectRollbackSpans,
+  collectTypeScriptFunctionScopes,
+  sourceAnchorAtOffset
+} from "./analyzer-scopes.ts";
+import { collectSqlRollbackSpans, scanDestructiveSql } from "./analyzer-sql.ts";
 import type {
   AnalyzerEffect,
   AnalyzerHint,
@@ -90,6 +94,9 @@ export function analyzeSourceText(sourcePath: string, source: string): AnalyzerH
     ? collectSqlFileMatches(source, lexical)
     : collectTypeScriptMatches(source, lexical);
   const functionScopes = isSqlFile ? [] : collectTypeScriptFunctionScopes(lexical.masked);
+  const rollbackSpans = isSqlFile
+    ? collectSqlRollbackSpans(sourcePath, source)
+    : collectRollbackSpans(lexical.masked, functionScopes);
   const lineStarts = collectLineStarts(source);
   const hints: AnalyzerHint[] = [];
   const seen = new Set<string>();
@@ -122,6 +129,11 @@ export function analyzeSourceText(sourcePath: string, source: string): AnalyzerH
     const sourceAnchor = sourceAnchorAtOffset(functionScopes, match.span.start);
     if (sourceAnchor !== undefined) {
       hint.sourceAnchor = sourceAnchor;
+    }
+    if (
+      rollbackSpans.some((span) => span.start <= match.span.start && match.span.start < span.end)
+    ) {
+      hint.rollback = true;
     }
     hints.push(hint);
   }

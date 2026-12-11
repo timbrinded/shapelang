@@ -303,7 +303,7 @@ component CiPipeline {
     }
   fn runRuleLooseningCheck
     source yaml(".github/workflows/shape-loosening.yml")
-    description "Runs shape:loosening on each pull request event, including body edits, and fails when a reported rule loosening, decision edit, or forbidden effect in source, or a base model the check could not read, has no line in the body's visible Rule loosening section that names it and gives a reason; HTML comments and collapsed details blocks do not count."
+    description "Runs shape:loosening on each pull request event, including body edits, and fails when a reported rule loosening, decision edit, or forbidden effect in source, or a base model the check could not read, has no line in the body's visible Rule loosening section that names it and gives a reason; HTML comments and collapsed details blocks do not count. A log with neither a pass line nor a report, such as a usage error or a crash, fails rather than passing as nothing to explain."
     effects complete {
       Read<ChangeBaseRevision>
         evidence json("package.json")

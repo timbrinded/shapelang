@@ -66,10 +66,12 @@ component ShapeAnalyzer {
   grants Read<NormalizedShapeReference>
   fn analyzeSourceText
     source ts("packages/shp-checker/src/analyzer.ts#analyzeSourceText")
-    description "Lexically emits advisory destructive-operation hints with quote-aware direct static targets, one hint per supported SQL list target, and conservative balanced TypeScript function anchors while excluding comments, inert literals including SQL dollar-quoted text, malformed scopes, and dynamic target guesses; raw-SQL string literals are scanned as their decoded runtime value."
+    description "Lexically emits advisory destructive-operation hints with quote-aware direct static targets, one hint per supported SQL list target, and conservative balanced TypeScript function anchors, and marks a hint as rollback code when it sits in a function named down at any depth, a function assigned to down, a .down.sql file, or the down section of a SQL migration, while excluding comments, inert literals including SQL dollar-quoted text, malformed scopes, and dynamic target guesses; raw-SQL string literals are scanned as their decoded runtime value."
     effects complete {
       Append<AnalyzerHint>
         evidence ts("packages/shp-checker/src/analyzer.ts")
+      Append<AnalyzerHint>
+        evidence ts("packages/shp-checker/src/analyzer-types.ts#AnalyzerHint")
       Read<LanguageSource>
         evidence ts("packages/shp-checker/src/analyzer.ts")
       Read<LanguageSource>
@@ -83,7 +85,7 @@ component ShapeAnalyzer {
     }
   fn compareAnalyzerHintsToShape
     source ts("packages/shp-checker/src/analyzer-shape.ts#compareAnalyzerHintsToShape")
-    description "Compares advisory hints against exact function-anchored or path-scoped complete Shape effects, preserving explicit SQL quote identity and reporting ambiguity instead of unioning divergent scoped targets."
+    description "Compares advisory hints against exact function-anchored or path-scoped complete Shape effects, preserving explicit SQL quote identity and reporting ambiguity instead of unioning divergent scoped targets. Its target comparison is exported so the source-effect check matches targets the same way."
     effects complete {
       Append<AnalyzerWarning>
         evidence ts("packages/shp-checker/src/analyzer-shape.ts")
@@ -484,7 +486,7 @@ component ShpCli {
   grants Update<ShapeSource>
   fn analyzeChangedSources
     source ts("packages/shp-cli/src/commands/check/impl.ts#analyzeChangedSources")
-    description "For check --check-source-effects, which needs --changed-files, reads each changed file that still exists and ends in .ts, .tsx, .mts, .cts, .js, .jsx, .mjs, .cjs, or .sql, governed or not, runs the lexical analyzer over it, and passes the hints to the checker as sourceEffectHints; the checker itself opens no files."
+    description "For check --check-source-effects, which needs --changed-files, reads each changed file that still exists and ends in .ts, .tsx, .mts, .cts, .js, .jsx, .mjs, .cjs, or .sql, governed or not, runs the lexical analyzer over it, and passes the hints to the checker as sourceEffectHints; the checker itself opens no files. With any changed-file list, check also passes the changed paths that no longer exist as deletedFiles, so coverage can tell a moved file from one left behind."
     effects complete {
       Read<ChangedFileList>
         evidence ts("packages/shp-cli/src/commands/check/impl.ts#analyzeChangedSources")
@@ -1189,6 +1191,16 @@ reevaluation CriticPromptPrDiffWorkflowRechecked {
   decided_on "2026-07-27"
   evidence md("docs-site/src/content/docs/guides/authoring.md")
   evidence test("packages/shp-checker/src/authoring.test.ts")
+}
+
+reevaluation DefaultShapeDiscoveryKeptByChangedFileUnquoting {
+  satisfies memory DefaultShapeFileDiscovery
+  outcome Confirmed
+  summary "defaultShapeFiles is unchanged and still loads every Shape file under shape, nested vendor packs included. The edit to shape-files.ts is in readChangedFiles only: a changed-file line that git quoted, because the path has a non-ASCII byte, a quote, or a backslash, is unquoted, so the path matches governed globs and can be read."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-cli/src/index.test.ts")
+  evidence ts("packages/shp-cli/src/shape-files.ts#unquoteGitPath")
 }
 
 reevaluation DefaultShapeDiscoveryRechecked {

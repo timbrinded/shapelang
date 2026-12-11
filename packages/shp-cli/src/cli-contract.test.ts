@@ -6,6 +6,7 @@ import {
   type CheckModuleInput
 } from "@shape/shp-checker";
 import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -330,6 +331,8 @@ describe("shp check --check-loosening / library parity over fixtures/loosening",
           baseModules: await modulesAt(join(directory, "base")),
           changedFiles,
           checkLoosening: true,
+          // The CLI treats a listed path that is missing from the head as deleted.
+          deletedFiles: changedFiles?.filter((path) => !existsSync(join(directory, "head", path))),
           enforceBindings: true,
           repoRoot: join(directory, "head")
         });

@@ -673,21 +673,22 @@ binding EditorDocs {
 
   test(
     lockedIntended(
-      "narrowing governed paths to follow a moved directory is not reported: the function that moved with the file covers its old path, with or without the repository file list",
+      "with the repository file list, narrowing governed paths away from deleted files is not reported; without it, it is",
       CLI_DOCS
     ),
     async () => {
-      // The old path is gone from the repository, and the base function whose
-      // source named it now names the new path in a changed Shape file. The
-      // governed_paths_narrowed case above, where no function moves, is reported.
       const repositoryFiles = await lines("governed_directory_moved", "repository.txt");
       expect(repositoryFiles).not.toContain("src/share/public.ts");
       const withList = await checkFixture("governed_directory_moved", { repositoryFiles });
       requireNoDiagnostic(withList.loosening, "rule_loosening");
 
       const withoutList = await checkFixture("governed_directory_moved");
-      expect(withoutList.loosening.exitCode).toBe(0);
-      requireNoDiagnostic(withoutList.loosening, "rule_loosening");
+      const silenced = requireDiagnostic(withoutList.loosening, "rule_loosening").silenced;
+      expect(
+        silenced.map((item) =>
+          item.kind === "missing_shape_update" ? item.changedFile : item.kind
+        )
+      ).toEqual(["src/share/public.ts"]);
     }
   );
 

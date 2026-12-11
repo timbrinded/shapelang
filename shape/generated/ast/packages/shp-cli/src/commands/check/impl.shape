@@ -8,12 +8,12 @@ trait GeneratedCandidate {
 
 resource ImplModuleAnalyzeChangedSourcesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/commands/check/impl.ts#analyzeChangedSources")
-  fingerprint ast.semantic_subtree_v1("sha256:5d394c8df25b38f28919c37011168785e863efb5f3ec4593bf6940ae277e9042")
+  fingerprint ast.semantic_subtree_v1("sha256:8ff650ef64eb7c7c4b41cecd37a952bb34aa1732b1e34b2ab4bbdbdbe553d84a")
 }
 
 resource ImplModuleCheckAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/commands/check/impl.ts#check")
-  fingerprint ast.semantic_subtree_v1("sha256:ca0568c460d1dcdd030b78f6661467ade255b1c8065a6abfa5600633fcaae85d")
+  fingerprint ast.semantic_subtree_v1("sha256:b726feee2824e6697eb11b31dc244e80ca29775dac8f6373ae245d949669ad1c")
 }
 
 component ImplModule : GeneratedCandidate {
@@ -29,7 +29,7 @@ relation ImplModuleAnalyzeChangedSourcesGeneratedFromImplModuleAnalyzeChangedSou
   kind generated_from
   connects ImplModule -> ImplModuleAnalyzeChangedSourcesAstAnchor
   roles { ImplModule as generated, ImplModuleAnalyzeChangedSourcesAstAnchor as syntax }
-  expects ImplModuleAnalyzeChangedSourcesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5d394c8df25b38f28919c37011168785e863efb5f3ec4593bf6940ae277e9042")
+  expects ImplModuleAnalyzeChangedSourcesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:8ff650ef64eb7c7c4b41cecd37a952bb34aa1732b1e34b2ab4bbdbdbe553d84a")
   summary "fn ImplModule.analyzeChangedSources generated from typescript function_declaration at packages/shp-cli/src/commands/check/impl.ts#analyzeChangedSources."
 }
 
@@ -37,7 +37,7 @@ relation ImplModuleCheckGeneratedFromImplModuleCheckAstAnchor {
   kind generated_from
   connects ImplModule -> ImplModuleCheckAstAnchor
   roles { ImplModule as generated, ImplModuleCheckAstAnchor as syntax }
-  expects ImplModuleCheckAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ca0568c460d1dcdd030b78f6661467ade255b1c8065a6abfa5600633fcaae85d")
+  expects ImplModuleCheckAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b726feee2824e6697eb11b31dc244e80ca29775dac8f6373ae245d949669ad1c")
   summary "fn ImplModule.check generated from typescript function_declaration at packages/shp-cli/src/commands/check/impl.ts#check."
 }
 

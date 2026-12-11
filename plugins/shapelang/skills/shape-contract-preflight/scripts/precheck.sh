@@ -272,6 +272,9 @@ set +e
 proposal_output="$("${shape_cmd[@]}" "${proposal_args[@]}" 2>&1)"
 proposal_status_code=$?
 set -e
+# The proposal is checked without a changed-file list on purpose, so the note
+# that says so is noise here.
+proposal_output="$(grep -v '^note: coverage, bindings, guarded sources and source effects were not checked' <<<"$proposal_output" || true)"
 
 if [[ "$proposal_status_code" -ne 0 ]]; then
   # A proposal that does not parse, or names something that does not exist,

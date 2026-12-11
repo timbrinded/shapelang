@@ -77,6 +77,14 @@ export function compareShapeDiagnostics(left: ShapeDiagnostic, right: ShapeDiagn
   if (byKind !== 0) {
     return byKind;
   }
+  // Source-effect reports in one file read in line order, not text order.
+  if (left.kind === "forbidden_effect_in_source" && right.kind === "forbidden_effect_in_source") {
+    const byLocation =
+      compareCodepointStrings(left.sourcePath, right.sourcePath) || left.line - right.line;
+    if (byLocation !== 0) {
+      return byLocation;
+    }
+  }
   return compareCodepointStrings(formatDiagnostic(left), formatDiagnostic(right));
 }
 
@@ -209,11 +217,13 @@ function formatForbiddenEffectInSourceDiagnostic(
 function formatUngovernedChangedFilesDiagnostic(
   diagnostic: Extract<SemanticDiagnostic, { kind: "ungoverned_changed_files" }>
 ): string {
-  const files = diagnostic.sourceFileCount === 1 ? "file" : "files";
+  const count = diagnostic.changedFileCount;
+  const files =
+    count === 1 ? "1 file other than a .shape file" : `${count} files other than .shape files`;
   return [
     "warning: no implementation governs source paths",
     "",
-    `The changed-file list names ${diagnostic.sourceFileCount} source ${files}, but no implementation declares on_change require shape_update, so coverage checks none of them against this model.`
+    `The changed-file list names ${files}, but no implementation declares on_change require shape_update, so coverage does not check ${count === 1 ? "it" : "them"} against this model.`
   ].join("\n");
 }
 

@@ -244,6 +244,7 @@ function checkOptionsKey(options: CheckOptions): string {
     checkLoosening: options.checkLoosening ?? null,
     compareHeadFilesOnly: options.compareHeadFilesOnly ?? null,
     changedFiles: options.changedFiles ?? null,
+    deletedFiles: options.deletedFiles ?? null,
     enforceBindings: options.enforceBindings ?? null,
     includeFacts: options.includeFacts ?? null,
     repositoryFiles: options.repositoryFiles ?? null,

@@ -23,7 +23,7 @@ resource CoverageModuleCheckBindingsAstAnchor : GeneratedAstAnchor {
 
 resource CoverageModuleCheckCoverageAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/coverage.ts#checkCoverage")
-  fingerprint ast.semantic_subtree_v1("sha256:8e5b55856fea9c6367327e1bc1feae9f625d84ed604cbce9119696dabe5078f5")
+  fingerprint ast.semantic_subtree_v1("sha256:5b068933d09d1626843b1d4883087e90d08733718d15d778cfd3ebb7d6e0d1c0")
 }
 
 resource CoverageModuleCheckStaleAttestationsAstAnchor : GeneratedAstAnchor {
@@ -133,7 +133,7 @@ relation CoverageModuleCheckCoverageGeneratedFromCoverageModuleCheckCoverageAstA
   kind generated_from
   connects CoverageModule -> CoverageModuleCheckCoverageAstAnchor
   roles { CoverageModule as generated, CoverageModuleCheckCoverageAstAnchor as syntax }
-  expects CoverageModuleCheckCoverageAstAnchor fingerprint ast.semantic_subtree_v1("sha256:8e5b55856fea9c6367327e1bc1feae9f625d84ed604cbce9119696dabe5078f5")
+  expects CoverageModuleCheckCoverageAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5b068933d09d1626843b1d4883087e90d08733718d15d778cfd3ebb7d6e0d1c0")
   summary "fn CoverageModule.checkCoverage generated from typescript function_declaration at packages/shp-checker/src/checker/rules/coverage.ts#checkCoverage."
 }
 

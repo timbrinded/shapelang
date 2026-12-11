@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource SourceEffectsModuleCheckSourceEffectsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/source-effects.ts#checkSourceEffects")
-  fingerprint ast.semantic_subtree_v1("sha256:82aa493247a0724658571ccd3de21094c4e43d3d2332818a93823a9f174f0e98")
+  fingerprint ast.semantic_subtree_v1("sha256:6b7364ec961de3dd934e875d08806c11832085ae6c254e1371aa190e523610e1")
 }
 
 resource SourceEffectsModuleDeclaredInFileAstAnchor : GeneratedAstAnchor {
@@ -26,19 +26,9 @@ resource SourceEffectsModuleLastSegmentAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:5b7e9db71232545c687ddf464c6c959c6353f5be3997a3026a1947934e341716")
 }
 
-resource SourceEffectsModuleLibraryNameKeyAstAnchor : GeneratedAstAnchor {
-  storage ast.anchor("packages/shp-checker/src/checker/rules/source-effects.ts#libraryNameKey")
-  fingerprint ast.semantic_subtree_v1("sha256:51230fad3c3423633a7637e44ca1bf65ee9ba52658bcd5f6199840e6ec96794b")
-}
-
 resource SourceEffectsModuleMatchResourcesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/source-effects.ts#matchResources")
-  fingerprint ast.semantic_subtree_v1("sha256:0311fc6a0d65c22d0dc7214778562f345f64fc79fd2a9798b26b745b63625884")
-}
-
-resource SourceEffectsModuleTargetMatchesStorageAstAnchor : GeneratedAstAnchor {
-  storage ast.anchor("packages/shp-checker/src/checker/rules/source-effects.ts#targetMatchesStorage")
-  fingerprint ast.semantic_subtree_v1("sha256:6eaeee06cfb3917e9453ffbb2fb9f5293a8d4b55cd542c38670794608b9ac176")
+  fingerprint ast.semantic_subtree_v1("sha256:899091d628c4875cdb81c85f7193acdf3e47dba54b9ab1e2bb52f233e324d010")
 }
 
 component SourceEffectsModule : GeneratedCandidate {
@@ -54,14 +44,8 @@ component SourceEffectsModule : GeneratedCandidate {
   fn lastSegment
     source ts("packages/shp-checker/src/checker/rules/source-effects.ts#lastSegment")
     effects unknown
-  fn libraryNameKey
-    source ts("packages/shp-checker/src/checker/rules/source-effects.ts#libraryNameKey")
-    effects unknown
   fn matchResources
     source ts("packages/shp-checker/src/checker/rules/source-effects.ts#matchResources")
-    effects unknown
-  fn targetMatchesStorage
-    source ts("packages/shp-checker/src/checker/rules/source-effects.ts#targetMatchesStorage")
     effects unknown
 }
 
@@ -69,7 +53,7 @@ relation SourceEffectsModuleCheckSourceEffectsGeneratedFromSourceEffectsModuleCh
   kind generated_from
   connects SourceEffectsModule -> SourceEffectsModuleCheckSourceEffectsAstAnchor
   roles { SourceEffectsModule as generated, SourceEffectsModuleCheckSourceEffectsAstAnchor as syntax }
-  expects SourceEffectsModuleCheckSourceEffectsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:82aa493247a0724658571ccd3de21094c4e43d3d2332818a93823a9f174f0e98")
+  expects SourceEffectsModuleCheckSourceEffectsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6b7364ec961de3dd934e875d08806c11832085ae6c254e1371aa190e523610e1")
   summary "fn SourceEffectsModule.checkSourceEffects generated from typescript function_declaration at packages/shp-checker/src/checker/rules/source-effects.ts#checkSourceEffects."
 }
 
@@ -97,28 +81,12 @@ relation SourceEffectsModuleLastSegmentGeneratedFromSourceEffectsModuleLastSegme
   summary "fn SourceEffectsModule.lastSegment generated from typescript function_declaration at packages/shp-checker/src/checker/rules/source-effects.ts#lastSegment."
 }
 
-relation SourceEffectsModuleLibraryNameKeyGeneratedFromSourceEffectsModuleLibraryNameKeyAstAnchor {
-  kind generated_from
-  connects SourceEffectsModule -> SourceEffectsModuleLibraryNameKeyAstAnchor
-  roles { SourceEffectsModule as generated, SourceEffectsModuleLibraryNameKeyAstAnchor as syntax }
-  expects SourceEffectsModuleLibraryNameKeyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:51230fad3c3423633a7637e44ca1bf65ee9ba52658bcd5f6199840e6ec96794b")
-  summary "fn SourceEffectsModule.libraryNameKey generated from typescript function_declaration at packages/shp-checker/src/checker/rules/source-effects.ts#libraryNameKey."
-}
-
 relation SourceEffectsModuleMatchResourcesGeneratedFromSourceEffectsModuleMatchResourcesAstAnchor {
   kind generated_from
   connects SourceEffectsModule -> SourceEffectsModuleMatchResourcesAstAnchor
   roles { SourceEffectsModule as generated, SourceEffectsModuleMatchResourcesAstAnchor as syntax }
-  expects SourceEffectsModuleMatchResourcesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:0311fc6a0d65c22d0dc7214778562f345f64fc79fd2a9798b26b745b63625884")
+  expects SourceEffectsModuleMatchResourcesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:899091d628c4875cdb81c85f7193acdf3e47dba54b9ab1e2bb52f233e324d010")
   summary "fn SourceEffectsModule.matchResources generated from typescript function_declaration at packages/shp-checker/src/checker/rules/source-effects.ts#matchResources."
-}
-
-relation SourceEffectsModuleTargetMatchesStorageGeneratedFromSourceEffectsModuleTargetMatchesStorageAstAnchor {
-  kind generated_from
-  connects SourceEffectsModule -> SourceEffectsModuleTargetMatchesStorageAstAnchor
-  roles { SourceEffectsModule as generated, SourceEffectsModuleTargetMatchesStorageAstAnchor as syntax }
-  expects SourceEffectsModuleTargetMatchesStorageAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6eaeee06cfb3917e9453ffbb2fb9f5293a8d4b55cd542c38670794608b9ac176")
-  summary "fn SourceEffectsModule.targetMatchesStorage generated from typescript function_declaration at packages/shp-checker/src/checker/rules/source-effects.ts#targetMatchesStorage."
 }
 
 implementation SourceEffectsModuleImpl {

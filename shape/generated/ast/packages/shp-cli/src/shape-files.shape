@@ -38,12 +38,17 @@ resource ShapeFilesModuleProvidedOrDefaultShapeFilesAstAnchor : GeneratedAstAnch
 
 resource ShapeFilesModuleReadChangedFilesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/shape-files.ts#readChangedFiles")
-  fingerprint ast.semantic_subtree_v1("sha256:878d525aae1591d5055c4dbf1ce8919448a323eb2c388e8b2effaffe6db9f36a")
+  fingerprint ast.semantic_subtree_v1("sha256:037f2e5b75e7df6fe7e66e18de55b76f3e2f4f328f8b753e9641160e247f8bd0")
 }
 
 resource ShapeFilesModuleReadCliTextFileAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/shape-files.ts#readCliTextFile")
   fingerprint ast.semantic_subtree_v1("sha256:3edf6f56361a3da54cf030a435a39ae204f043c4652abe430fde59d6fc8cd128")
+}
+
+resource ShapeFilesModuleUnquoteGitPathAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-cli/src/shape-files.ts#unquoteGitPath")
+  fingerprint ast.semantic_subtree_v1("sha256:f699c22abf7d318464be1bd60e7d289e2f78bdabbd3ab08c6107571920417269")
 }
 
 component ShapeFilesModule : GeneratedCandidate {
@@ -70,6 +75,9 @@ component ShapeFilesModule : GeneratedCandidate {
     effects unknown
   fn readCliTextFile
     source ts("packages/shp-cli/src/shape-files.ts#readCliTextFile")
+    effects unknown
+  fn unquoteGitPath
+    source ts("packages/shp-cli/src/shape-files.ts#unquoteGitPath")
     effects unknown
 }
 
@@ -125,7 +133,7 @@ relation ShapeFilesModuleReadChangedFilesGeneratedFromShapeFilesModuleReadChange
   kind generated_from
   connects ShapeFilesModule -> ShapeFilesModuleReadChangedFilesAstAnchor
   roles { ShapeFilesModule as generated, ShapeFilesModuleReadChangedFilesAstAnchor as syntax }
-  expects ShapeFilesModuleReadChangedFilesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:878d525aae1591d5055c4dbf1ce8919448a323eb2c388e8b2effaffe6db9f36a")
+  expects ShapeFilesModuleReadChangedFilesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:037f2e5b75e7df6fe7e66e18de55b76f3e2f4f328f8b753e9641160e247f8bd0")
   summary "fn ShapeFilesModule.readChangedFiles generated from typescript function_declaration at packages/shp-cli/src/shape-files.ts#readChangedFiles."
 }
 
@@ -135,6 +143,14 @@ relation ShapeFilesModuleReadCliTextFileGeneratedFromShapeFilesModuleReadCliText
   roles { ShapeFilesModule as generated, ShapeFilesModuleReadCliTextFileAstAnchor as syntax }
   expects ShapeFilesModuleReadCliTextFileAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3edf6f56361a3da54cf030a435a39ae204f043c4652abe430fde59d6fc8cd128")
   summary "fn ShapeFilesModule.readCliTextFile generated from typescript function_declaration at packages/shp-cli/src/shape-files.ts#readCliTextFile."
+}
+
+relation ShapeFilesModuleUnquoteGitPathGeneratedFromShapeFilesModuleUnquoteGitPathAstAnchor {
+  kind generated_from
+  connects ShapeFilesModule -> ShapeFilesModuleUnquoteGitPathAstAnchor
+  roles { ShapeFilesModule as generated, ShapeFilesModuleUnquoteGitPathAstAnchor as syntax }
+  expects ShapeFilesModuleUnquoteGitPathAstAnchor fingerprint ast.semantic_subtree_v1("sha256:f699c22abf7d318464be1bd60e7d289e2f78bdabbd3ab08c6107571920417269")
+  summary "fn ShapeFilesModule.unquoteGitPath generated from typescript function_declaration at packages/shp-cli/src/shape-files.ts#unquoteGitPath."
 }
 
 implementation ShapeFilesModuleImpl {

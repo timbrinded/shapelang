@@ -23,6 +23,13 @@ export type AnalyzerHint = {
   target?: string;
   targetIdentity?: AnalyzerTargetIdentity;
   sourceAnchor?: string;
+  /**
+   * Set when the match is in rollback code: inside a function or method named
+   * `down` at any depth, a function assigned to `down` (`exports.down = ...`,
+   * `down: (knex) => ...`), a `.down.sql` file, or the down section of a SQL
+   * migration (`-- migrate:down`, `-- +migrate Down`, `-- +goose Down`).
+   */
+  rollback?: true;
 };
 
 export type AnalyzerWarning =

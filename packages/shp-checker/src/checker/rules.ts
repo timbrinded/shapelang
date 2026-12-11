@@ -58,7 +58,13 @@ export const SEMANTIC_CHECKS: ReadonlyArray<
   (model) => checkForbiddenPaths(model),
   (model) => checkHypercycles(model),
   (model, options) =>
-    checkCoverage(model, options.changedFiles ?? [], options.repoRoot, options.base),
+    checkCoverage(
+      model,
+      options.changedFiles ?? [],
+      options.repoRoot,
+      options.base,
+      options.deletedFiles
+    ),
   (model, options) => (options.base ? checkStaleAttestations(model, options.base) : []),
   (model, options) =>
     options.repositoryFiles ? checkCitedPaths(model, options.repositoryFiles, options.repoRoot) : []

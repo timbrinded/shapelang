@@ -3,6 +3,7 @@
 // in CheckOptions; this rule never opens a file. A hint counts only when its
 // static target names a protected resource, so the check reads what the code
 // does, not what the model claims about it.
+import { analyzerTargetMatchesName } from "../../analyzer-shape.ts";
 import type { AnalyzerHint, AnalyzerTargetIdentity } from "../../analyzer-types.ts";
 import type { FunctionInfo, Model, ResourceInfo, SemanticDiagnostic } from "../model.ts";
 import { findFinalForbidden } from "../derivations.ts";
@@ -11,11 +12,15 @@ import { normalizeRepoPath } from "../globs.ts";
 import { describeProvenance } from "../provenance.ts";
 import { normalizeShapeSourcePath } from "../../shape-strings.ts";
 
-/** Test files, whose teardown routinely empties protected tables. */
-const TEST_PATH = /(?:^|\/)__tests__\/|\.(?:test|spec)\.[^/]+$/;
+/**
+ * Test code, whose setup and teardown routinely empty protected tables: files
+ * named `*.test.*` or `*.spec.*`, and anything under a `test`, `tests` or
+ * `__tests__` directory.
+ */
+const TEST_PATH = /(?:^|\/)(?:__tests__|tests?)\/|\.(?:test|spec)\.[^/]+$/;
 
-/** A migration's rollback, which undoes the migration that created the table. */
-const ROLLBACK_ANCHOR = "down";
+/** Migration files, whose rollback undoes the migration that created the table. */
+const MIGRATION_PATH = /(?:^|\/)migrations?\//;
 
 type ResourceMatch = {
   resource: ResourceInfo;
@@ -34,7 +39,7 @@ export function checkSourceEffects(
     if (
       target === undefined ||
       TEST_PATH.test(sourcePath) ||
-      hint.sourceAnchor === ROLLBACK_ANCHOR
+      (hint.rollback === true && MIGRATION_PATH.test(sourcePath))
     ) {
       continue;
     }
@@ -46,8 +51,9 @@ export function checkSourceEffects(
       }
       const matchedProvenance =
         matchedBy === "storage"
-          ? resource.storage.find((storage) => targetMatchesStorage(identity, storage.value))
-              ?.provenance
+          ? resource.storage.find((storage) =>
+              analyzerTargetMatchesName(identity, storage.value, true)
+            )?.provenance
           : resource.provenance;
       diagnostics.push({
         kind: "forbidden_effect_in_source",
@@ -80,7 +86,7 @@ export function checkSourceEffects(
 function matchResources(identity: AnalyzerTargetIdentity, model: Model): ResourceMatch[] {
   const resources = [...model.resources.values()];
   const byStorage = resources.filter((resource) =>
-    resource.storage.some((storage) => targetMatchesStorage(identity, storage.value))
+    resource.storage.some((storage) => analyzerTargetMatchesName(identity, storage.value, true))
   );
   if (byStorage.length > 0) {
     return byStorage.map((resource) => ({ resource, matchedBy: "storage" }));
@@ -91,40 +97,10 @@ function matchResources(identity: AnalyzerTargetIdentity, model: Model): Resourc
     .map((resource) => ({ resource, matchedBy: "name" }));
 }
 
-/**
- * Matches the way `shp analyze` compares targets: SQL segment by segment,
- * unquoted segments ignoring case; library-call names ignoring case and
- * underscores. When one side names a schema and the other does not, only the
- * table names are compared, so `public.revisions` matches a `storage` value of
- * `revisions`, and `revisions` matches one of `public.revisions`.
- */
-function targetMatchesStorage(identity: AnalyzerTargetIdentity, storage: string): boolean {
-  const storageSegments = storage.split(".");
-  const targetSegments =
-    identity.kind === "sql"
-      ? identity.segments
-      : identity.value.split(".").map((value) => ({ value, quoted: false }));
-  const length = Math.min(storageSegments.length, targetSegments.length);
-  const declared = storageSegments.slice(-length);
-  return targetSegments.slice(-length).every((segment, index) => {
-    const name = declared[index] ?? "";
-    if (segment.quoted) {
-      return segment.value === name;
-    }
-    return identity.kind === "sql"
-      ? segment.value.toLowerCase() === name.toLowerCase()
-      : libraryNameKey(segment.value) === libraryNameKey(name);
-  });
-}
-
 function lastSegment(identity: AnalyzerTargetIdentity): string {
   return identity.kind === "sql"
     ? (identity.segments.at(-1)?.value ?? "")
     : (identity.value.split(".").at(-1) ?? identity.value);
-}
-
-function libraryNameKey(name: string): string {
-  return name.toLowerCase().replaceAll("_", "");
 }
 
 /**

@@ -39,26 +39,28 @@ export function checkCoverage(
   model: Model,
   changedFiles: string[],
   repoRoot: string,
-  base?: BaseModel
+  base?: BaseModel,
+  deletedFiles: readonly string[] = []
 ): SemanticDiagnostic[] {
   if (changedFiles.length === 0) {
     return [];
   }
 
   const changed = changedFileContext(changedFiles, repoRoot);
+  const deleted = new Set(deletedFiles.map((file) => normalizeRepoPath(file, repoRoot)));
   const noShapeChangeAttestations = new Set(["no_shape_change"]);
   const diagnostics: SemanticDiagnostic[] = [];
 
   // A model that governs no path checks no changed source file, so say so
   // rather than pass silently.
-  const sourceFileCount = changed.files.filter((file) => !file.endsWith(".shape")).length;
+  const changedFileCount = changed.files.filter((file) => !file.endsWith(".shape")).length;
   if (
-    sourceFileCount > 0 &&
+    changedFileCount > 0 &&
     !model.implementations.some(
       (implementation) => implementation.onChangeRequirement === "shape_update"
     )
   ) {
-    return [{ kind: "ungoverned_changed_files", sourceFileCount, causedBy: [] }];
+    return [{ kind: "ungoverned_changed_files", changedFileCount, causedBy: [] }];
   }
 
   for (const implementation of model.implementations) {
@@ -82,7 +84,11 @@ export function checkCoverage(
         continue;
       }
 
-      if (base !== undefined && sourceMovedAway(model, changedFile, changed.set, repoRoot, base)) {
+      if (
+        base !== undefined &&
+        deleted.has(changedFile) &&
+        sourceMovedAway(model, changedFile, changed.set, repoRoot, base)
+      ) {
         continue;
       }
 
@@ -140,11 +146,11 @@ export function currentShapeUpdateExists(
 }
 
 /**
- * A changed path that no function cites any more, because a function whose
+ * A deleted path that no function cites any more, because a function whose
  * `source` named it at the base now names another changed path in a current
  * Shape file. That is the record of a move: with `git diff --no-renames` the
  * old path of a moved file is listed, and the function that moved with it is
- * its Shape update.
+ * its Shape update. The caller checks that the path was deleted.
  */
 function sourceMovedAway(
   model: Model,

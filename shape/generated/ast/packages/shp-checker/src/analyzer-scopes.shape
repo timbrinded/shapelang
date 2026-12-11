@@ -16,6 +16,16 @@ resource AnalyzerScopesModuleAddFunctionScopeAfterParametersAstAnchor : Generate
   fingerprint ast.semantic_subtree_v1("sha256:da48af5f65c9bfaa4a4d2ad8ba9ed79b531b57512ed51a7c71fa7dafa66bd4d6")
 }
 
+resource AnalyzerScopesModuleAssignedFunctionSpanAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-scopes.ts#assignedFunctionSpan")
+  fingerprint ast.semantic_subtree_v1("sha256:95a33dd3fb17e35011595a827ada1306847ec30c54de06be8dd5e30b33ef3e19")
+}
+
+resource AnalyzerScopesModuleBalancedSpanAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-scopes.ts#balancedSpan")
+  fingerprint ast.semantic_subtree_v1("sha256:11bc7cbb33ee15ccae3410857d5738cf15ac44f4d51f3d25155c7ad8b8eb8e48")
+}
+
 resource AnalyzerScopesModuleCollectAssignedArrowScopesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/analyzer-scopes.ts#collectAssignedArrowScopes")
   fingerprint ast.semantic_subtree_v1("sha256:64dacc859b5e12c03fddee9c5438b08c92d7daa5c7f514f5314e432e8b967a88")
@@ -31,9 +41,19 @@ resource AnalyzerScopesModuleCollectMethodScopesAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:632a7dd736f6fe1658d24a6f16f221d895c8092205d8e709dfc070ce239939ec")
 }
 
+resource AnalyzerScopesModuleCollectRollbackSpansAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-scopes.ts#collectRollbackSpans")
+  fingerprint ast.semantic_subtree_v1("sha256:45a991055d4a35e9d4ce8571cd4bc9293ea307d9f14dd6c6192dd1093e4f97a7")
+}
+
 resource AnalyzerScopesModuleCollectTypeScriptFunctionScopesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/analyzer-scopes.ts#collectTypeScriptFunctionScopes")
   fingerprint ast.semantic_subtree_v1("sha256:393d06ad00fcd1a5b63b9fd7f218a99c3bfb8c48b00feddc6ff2c83790df3303")
+}
+
+resource AnalyzerScopesModuleExpressionEndAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-scopes.ts#expressionEnd")
+  fingerprint ast.semantic_subtree_v1("sha256:5a81e779bcc600fc4038cf9f9bc11584087d6d5d02fa313c39fd2da71ee3dbf2")
 }
 
 resource AnalyzerScopesModuleFindBodyAfterReturnTypeAstAnchor : GeneratedAstAnchor {
@@ -98,6 +118,12 @@ component AnalyzerScopesModule : GeneratedCandidate {
   fn addFunctionScopeAfterParameters
     source ts("packages/shp-checker/src/analyzer-scopes.ts#addFunctionScopeAfterParameters")
     effects unknown
+  fn assignedFunctionSpan
+    source ts("packages/shp-checker/src/analyzer-scopes.ts#assignedFunctionSpan")
+    effects unknown
+  fn balancedSpan
+    source ts("packages/shp-checker/src/analyzer-scopes.ts#balancedSpan")
+    effects unknown
   fn collectAssignedArrowScopes
     source ts("packages/shp-checker/src/analyzer-scopes.ts#collectAssignedArrowScopes")
     effects unknown
@@ -107,8 +133,14 @@ component AnalyzerScopesModule : GeneratedCandidate {
   fn collectMethodScopes
     source ts("packages/shp-checker/src/analyzer-scopes.ts#collectMethodScopes")
     effects unknown
+  fn collectRollbackSpans
+    source ts("packages/shp-checker/src/analyzer-scopes.ts#collectRollbackSpans")
+    effects unknown
   fn collectTypeScriptFunctionScopes
     source ts("packages/shp-checker/src/analyzer-scopes.ts#collectTypeScriptFunctionScopes")
+    effects unknown
+  fn expressionEnd
+    source ts("packages/shp-checker/src/analyzer-scopes.ts#expressionEnd")
     effects unknown
   fn findBodyAfterReturnType
     source ts("packages/shp-checker/src/analyzer-scopes.ts#findBodyAfterReturnType")
@@ -161,6 +193,22 @@ relation AnalyzerScopesModuleAddFunctionScopeAfterParametersGeneratedFromAnalyze
   summary "fn AnalyzerScopesModule.addFunctionScopeAfterParameters generated from typescript function_declaration at packages/shp-checker/src/analyzer-scopes.ts#addFunctionScopeAfterParameters."
 }
 
+relation AnalyzerScopesModuleAssignedFunctionSpanGeneratedFromAnalyzerScopesModuleAssignedFunctionSpanAstAnchor {
+  kind generated_from
+  connects AnalyzerScopesModule -> AnalyzerScopesModuleAssignedFunctionSpanAstAnchor
+  roles { AnalyzerScopesModule as generated, AnalyzerScopesModuleAssignedFunctionSpanAstAnchor as syntax }
+  expects AnalyzerScopesModuleAssignedFunctionSpanAstAnchor fingerprint ast.semantic_subtree_v1("sha256:95a33dd3fb17e35011595a827ada1306847ec30c54de06be8dd5e30b33ef3e19")
+  summary "fn AnalyzerScopesModule.assignedFunctionSpan generated from typescript function_declaration at packages/shp-checker/src/analyzer-scopes.ts#assignedFunctionSpan."
+}
+
+relation AnalyzerScopesModuleBalancedSpanGeneratedFromAnalyzerScopesModuleBalancedSpanAstAnchor {
+  kind generated_from
+  connects AnalyzerScopesModule -> AnalyzerScopesModuleBalancedSpanAstAnchor
+  roles { AnalyzerScopesModule as generated, AnalyzerScopesModuleBalancedSpanAstAnchor as syntax }
+  expects AnalyzerScopesModuleBalancedSpanAstAnchor fingerprint ast.semantic_subtree_v1("sha256:11bc7cbb33ee15ccae3410857d5738cf15ac44f4d51f3d25155c7ad8b8eb8e48")
+  summary "fn AnalyzerScopesModule.balancedSpan generated from typescript function_declaration at packages/shp-checker/src/analyzer-scopes.ts#balancedSpan."
+}
+
 relation AnalyzerScopesModuleCollectAssignedArrowScopesGeneratedFromAnalyzerScopesModuleCollectAssignedArrowScopesAstAnchor {
   kind generated_from
   connects AnalyzerScopesModule -> AnalyzerScopesModuleCollectAssignedArrowScopesAstAnchor
@@ -185,12 +233,28 @@ relation AnalyzerScopesModuleCollectMethodScopesGeneratedFromAnalyzerScopesModul
   summary "fn AnalyzerScopesModule.collectMethodScopes generated from typescript function_declaration at packages/shp-checker/src/analyzer-scopes.ts#collectMethodScopes."
 }
 
+relation AnalyzerScopesModuleCollectRollbackSpansGeneratedFromAnalyzerScopesModuleCollectRollbackSpansAstAnchor {
+  kind generated_from
+  connects AnalyzerScopesModule -> AnalyzerScopesModuleCollectRollbackSpansAstAnchor
+  roles { AnalyzerScopesModule as generated, AnalyzerScopesModuleCollectRollbackSpansAstAnchor as syntax }
+  expects AnalyzerScopesModuleCollectRollbackSpansAstAnchor fingerprint ast.semantic_subtree_v1("sha256:45a991055d4a35e9d4ce8571cd4bc9293ea307d9f14dd6c6192dd1093e4f97a7")
+  summary "fn AnalyzerScopesModule.collectRollbackSpans generated from typescript function_declaration at packages/shp-checker/src/analyzer-scopes.ts#collectRollbackSpans."
+}
+
 relation AnalyzerScopesModuleCollectTypeScriptFunctionScopesGeneratedFromAnalyzerScopesModuleCollectTypeScriptFunctionScopesAstAnchor {
   kind generated_from
   connects AnalyzerScopesModule -> AnalyzerScopesModuleCollectTypeScriptFunctionScopesAstAnchor
   roles { AnalyzerScopesModule as generated, AnalyzerScopesModuleCollectTypeScriptFunctionScopesAstAnchor as syntax }
   expects AnalyzerScopesModuleCollectTypeScriptFunctionScopesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:393d06ad00fcd1a5b63b9fd7f218a99c3bfb8c48b00feddc6ff2c83790df3303")
   summary "fn AnalyzerScopesModule.collectTypeScriptFunctionScopes generated from typescript function_declaration at packages/shp-checker/src/analyzer-scopes.ts#collectTypeScriptFunctionScopes."
+}
+
+relation AnalyzerScopesModuleExpressionEndGeneratedFromAnalyzerScopesModuleExpressionEndAstAnchor {
+  kind generated_from
+  connects AnalyzerScopesModule -> AnalyzerScopesModuleExpressionEndAstAnchor
+  roles { AnalyzerScopesModule as generated, AnalyzerScopesModuleExpressionEndAstAnchor as syntax }
+  expects AnalyzerScopesModuleExpressionEndAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5a81e779bcc600fc4038cf9f9bc11584087d6d5d02fa313c39fd2da71ee3dbf2")
+  summary "fn AnalyzerScopesModule.expressionEnd generated from typescript function_declaration at packages/shp-checker/src/analyzer-scopes.ts#expressionEnd."
 }
 
 relation AnalyzerScopesModuleFindBodyAfterReturnTypeGeneratedFromAnalyzerScopesModuleFindBodyAfterReturnTypeAstAnchor {

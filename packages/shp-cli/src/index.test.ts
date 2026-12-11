@@ -451,10 +451,16 @@ relation ReaderProvidesRecord {
       expect(moved.exitCode).toBe(0);
 
       // Without the repository file list, the function that moved with the
-      // file still covers its old path.
+      // deleted file still covers its old path.
       const withoutList = await runCli(args, cliPath, repo);
       expect(withoutList.stderr).toBe("");
       expect(withoutList.exitCode).toBe(0);
+
+      // A copy left at the old path was not moved, so it needs its own update.
+      await writeFile(join(repo, "src/share/public.ts"), "export function sharePublished() {}\n");
+      const kept = await runCli(args, cliPath, repo);
+      expect(kept.exitCode).toBe(1);
+      expect(kept.stderr).toContain("Changed file: src/share/public.ts");
     } finally {
       await rm(repo, { recursive: true, force: true });
     }
@@ -617,6 +623,39 @@ relation ReaderProvidesRecord {
       const withoutList = await runCli(["check", "--check-source-effects"], cliPath, repo);
       expect(withoutList.exitCode).toBe(2);
       expect(withoutList.stderr).toBe("error: --check-source-effects needs --changed-files\n\n");
+    } finally {
+      await rm(repo, { recursive: true, force: true });
+    }
+  });
+
+  test("reads a changed-file list in which git quoted a path", async () => {
+    const repo = await mkdtemp(join(tmpdir(), "shp-quoted-path-test-"));
+    try {
+      await mkdir(join(repo, "shape"));
+      await mkdir(join(repo, "src/history"), { recursive: true });
+      await writeFile(
+        join(repo, "shape/history.shape"),
+        [
+          "module history",
+          "",
+          "resource Revision : AppendOnly {",
+          `  storage postgres.table("revisions")`,
+          "}",
+          ""
+        ].join("\n")
+      );
+      await writeFile(join(repo, "src/history/purgé.ts"), `db.deleteFrom("revisions");\n`);
+      // git writes a path with a non-ASCII byte quoted, with the byte in octal.
+      await writeFile(join(repo, "changed.txt"), `"src/history/purg\\303\\251.ts"\n`);
+      const result = await runCli(
+        ["check", "--changed-files", "changed.txt", "--check-source-effects"],
+        cliPath,
+        repo
+      );
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr).toContain(
+        "This change touches src/history/purgé.ts, which performs HardDelete on resource Revision."
+      );
     } finally {
       await rm(repo, { recursive: true, force: true });
     }

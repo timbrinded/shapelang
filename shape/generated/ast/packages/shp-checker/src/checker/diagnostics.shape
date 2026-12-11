@@ -13,7 +13,7 @@ resource DiagnosticsModuleCollisionAwareDisplayAstAnchor : GeneratedAstAnchor {
 
 resource DiagnosticsModuleCompareShapeDiagnosticsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#compareShapeDiagnostics")
-  fingerprint ast.semantic_subtree_v1("sha256:e4de37c313f44d057619be0d7846037700579aa039950477f5a07a4c165199d1")
+  fingerprint ast.semantic_subtree_v1("sha256:a02ce1afaa4ad5730c48759340838abec4432f22c1ef0a26e14b0796efbd6bd2")
 }
 
 resource DiagnosticsModuleFormatAmbiguousNameDiagnosticAstAnchor : GeneratedAstAnchor {
@@ -228,7 +228,7 @@ resource DiagnosticsModuleFormatStaleMemoryDiagnosticAstAnchor : GeneratedAstAnc
 
 resource DiagnosticsModuleFormatUngovernedChangedFilesDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatUngovernedChangedFilesDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:80ec796132043b2e6a64f540bff4047bc55951bd6e6cdb7d21b934540716e886")
+  fingerprint ast.semantic_subtree_v1("sha256:b08f67a1a4988c17cd4364e55238ba77330af5bb37fa7b2677002fe65f7d0281")
 }
 
 resource DiagnosticsModuleFormatUnknownEffectsDiagnosticAstAnchor : GeneratedAstAnchor {
@@ -429,7 +429,7 @@ relation DiagnosticsModuleCompareShapeDiagnosticsGeneratedFromDiagnosticsModuleC
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleCompareShapeDiagnosticsAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleCompareShapeDiagnosticsAstAnchor as syntax }
-  expects DiagnosticsModuleCompareShapeDiagnosticsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e4de37c313f44d057619be0d7846037700579aa039950477f5a07a4c165199d1")
+  expects DiagnosticsModuleCompareShapeDiagnosticsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a02ce1afaa4ad5730c48759340838abec4432f22c1ef0a26e14b0796efbd6bd2")
   summary "fn DiagnosticsModule.compareShapeDiagnostics generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#compareShapeDiagnostics."
 }
 
@@ -773,7 +773,7 @@ relation DiagnosticsModuleFormatUngovernedChangedFilesDiagnosticGeneratedFromDia
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatUngovernedChangedFilesDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatUngovernedChangedFilesDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatUngovernedChangedFilesDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:80ec796132043b2e6a64f540bff4047bc55951bd6e6cdb7d21b934540716e886")
+  expects DiagnosticsModuleFormatUngovernedChangedFilesDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b08f67a1a4988c17cd4364e55238ba77330af5bb37fa7b2677002fe65f7d0281")
   summary "fn DiagnosticsModule.formatUngovernedChangedFilesDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatUngovernedChangedFilesDiagnostic."
 }
 

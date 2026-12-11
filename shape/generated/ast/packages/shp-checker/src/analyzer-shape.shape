@@ -6,9 +6,14 @@ trait GeneratedAstAnchor {
 trait GeneratedCandidate {
 }
 
+resource AnalyzerShapeModuleAnalyzerTargetMatchesNameAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-shape.ts#analyzerTargetMatchesName")
+  fingerprint ast.semantic_subtree_v1("sha256:21c78a59205c12c6e7a0cf5761e3335cd85ab5f6ffeebf11fc88a6ca818f27fd")
+}
+
 resource AnalyzerShapeModuleAnalyzerTargetMatchesResourceAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/analyzer-shape.ts#analyzerTargetMatchesResource")
-  fingerprint ast.semantic_subtree_v1("sha256:b7750666017a44b7aa5d816169525539cbb67d0c096b9f6c6f93e37bc064bfc3")
+  fingerprint ast.semantic_subtree_v1("sha256:73cc92c557becaef33831a52e1c397e545cc467347ba52d4633421f2ab494b04")
 }
 
 resource AnalyzerShapeModuleCollectDeclaredEffectsBySourcePathAstAnchor : GeneratedAstAnchor {
@@ -61,9 +66,9 @@ resource AnalyzerShapeModuleFormatAnalyzerWarningsAstAnchor : GeneratedAstAnchor
   fingerprint ast.semantic_subtree_v1("sha256:4ffa0aa99ffbfcb738b378d624f6bd6079f53bc6be7d966e02538d7d8a7457a5")
 }
 
-resource AnalyzerShapeModuleOrmTargetKeyAstAnchor : GeneratedAstAnchor {
-  storage ast.anchor("packages/shp-checker/src/analyzer-shape.ts#ormTargetKey")
-  fingerprint ast.semantic_subtree_v1("sha256:322cbc1ae6c324458a2b346fada4243a53ed5f7aeb1ea09e3febdd28fa58e452")
+resource AnalyzerShapeModuleLibraryNameKeyAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-shape.ts#libraryNameKey")
+  fingerprint ast.semantic_subtree_v1("sha256:51230fad3c3423633a7637e44ca1bf65ee9ba52658bcd5f6199840e6ec96794b")
 }
 
 resource AnalyzerShapeModuleParseSourceReferenceAstAnchor : GeneratedAstAnchor {
@@ -91,12 +96,10 @@ resource AnalyzerShapeModuleSourceReferenceKeyAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:c358caa5e6340fd4e4bd2982d767c06cbe3b4d33015dee1e4471ec867591a84d")
 }
 
-resource AnalyzerShapeModuleSqlTargetMatchesNameAstAnchor : GeneratedAstAnchor {
-  storage ast.anchor("packages/shp-checker/src/analyzer-shape.ts#sqlTargetMatchesName")
-  fingerprint ast.semantic_subtree_v1("sha256:ab8a4303542c4650741e480ea0e9434fe2998fa800bcfbfbad170788067da136")
-}
-
 component AnalyzerShapeModule : GeneratedCandidate {
+  fn analyzerTargetMatchesName
+    source ts("packages/shp-checker/src/analyzer-shape.ts#analyzerTargetMatchesName")
+    effects unknown
   fn analyzerTargetMatchesResource
     source ts("packages/shp-checker/src/analyzer-shape.ts#analyzerTargetMatchesResource")
     effects unknown
@@ -130,8 +133,8 @@ component AnalyzerShapeModule : GeneratedCandidate {
   fn formatAnalyzerWarnings
     source ts("packages/shp-checker/src/analyzer-shape.ts#formatAnalyzerWarnings")
     effects unknown
-  fn ormTargetKey
-    source ts("packages/shp-checker/src/analyzer-shape.ts#ormTargetKey")
+  fn libraryNameKey
+    source ts("packages/shp-checker/src/analyzer-shape.ts#libraryNameKey")
     effects unknown
   fn parseSourceReference
     source ts("packages/shp-checker/src/analyzer-shape.ts#parseSourceReference")
@@ -148,16 +151,21 @@ component AnalyzerShapeModule : GeneratedCandidate {
   fn sourceReferenceKey
     source ts("packages/shp-checker/src/analyzer-shape.ts#sourceReferenceKey")
     effects unknown
-  fn sqlTargetMatchesName
-    source ts("packages/shp-checker/src/analyzer-shape.ts#sqlTargetMatchesName")
-    effects unknown
+}
+
+relation AnalyzerShapeModuleAnalyzerTargetMatchesNameGeneratedFromAnalyzerShapeModuleAnalyzerTargetMatchesNameAstAnchor {
+  kind generated_from
+  connects AnalyzerShapeModule -> AnalyzerShapeModuleAnalyzerTargetMatchesNameAstAnchor
+  roles { AnalyzerShapeModule as generated, AnalyzerShapeModuleAnalyzerTargetMatchesNameAstAnchor as syntax }
+  expects AnalyzerShapeModuleAnalyzerTargetMatchesNameAstAnchor fingerprint ast.semantic_subtree_v1("sha256:21c78a59205c12c6e7a0cf5761e3335cd85ab5f6ffeebf11fc88a6ca818f27fd")
+  summary "fn AnalyzerShapeModule.analyzerTargetMatchesName generated from typescript function_declaration at packages/shp-checker/src/analyzer-shape.ts#analyzerTargetMatchesName."
 }
 
 relation AnalyzerShapeModuleAnalyzerTargetMatchesResourceGeneratedFromAnalyzerShapeModuleAnalyzerTargetMatchesResourceAstAnchor {
   kind generated_from
   connects AnalyzerShapeModule -> AnalyzerShapeModuleAnalyzerTargetMatchesResourceAstAnchor
   roles { AnalyzerShapeModule as generated, AnalyzerShapeModuleAnalyzerTargetMatchesResourceAstAnchor as syntax }
-  expects AnalyzerShapeModuleAnalyzerTargetMatchesResourceAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b7750666017a44b7aa5d816169525539cbb67d0c096b9f6c6f93e37bc064bfc3")
+  expects AnalyzerShapeModuleAnalyzerTargetMatchesResourceAstAnchor fingerprint ast.semantic_subtree_v1("sha256:73cc92c557becaef33831a52e1c397e545cc467347ba52d4633421f2ab494b04")
   summary "fn AnalyzerShapeModule.analyzerTargetMatchesResource generated from typescript function_declaration at packages/shp-checker/src/analyzer-shape.ts#analyzerTargetMatchesResource."
 }
 
@@ -241,12 +249,12 @@ relation AnalyzerShapeModuleFormatAnalyzerWarningsGeneratedFromAnalyzerShapeModu
   summary "fn AnalyzerShapeModule.formatAnalyzerWarnings generated from typescript function_declaration at packages/shp-checker/src/analyzer-shape.ts#formatAnalyzerWarnings."
 }
 
-relation AnalyzerShapeModuleOrmTargetKeyGeneratedFromAnalyzerShapeModuleOrmTargetKeyAstAnchor {
+relation AnalyzerShapeModuleLibraryNameKeyGeneratedFromAnalyzerShapeModuleLibraryNameKeyAstAnchor {
   kind generated_from
-  connects AnalyzerShapeModule -> AnalyzerShapeModuleOrmTargetKeyAstAnchor
-  roles { AnalyzerShapeModule as generated, AnalyzerShapeModuleOrmTargetKeyAstAnchor as syntax }
-  expects AnalyzerShapeModuleOrmTargetKeyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:322cbc1ae6c324458a2b346fada4243a53ed5f7aeb1ea09e3febdd28fa58e452")
-  summary "fn AnalyzerShapeModule.ormTargetKey generated from typescript function_declaration at packages/shp-checker/src/analyzer-shape.ts#ormTargetKey."
+  connects AnalyzerShapeModule -> AnalyzerShapeModuleLibraryNameKeyAstAnchor
+  roles { AnalyzerShapeModule as generated, AnalyzerShapeModuleLibraryNameKeyAstAnchor as syntax }
+  expects AnalyzerShapeModuleLibraryNameKeyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:51230fad3c3423633a7637e44ca1bf65ee9ba52658bcd5f6199840e6ec96794b")
+  summary "fn AnalyzerShapeModule.libraryNameKey generated from typescript function_declaration at packages/shp-checker/src/analyzer-shape.ts#libraryNameKey."
 }
 
 relation AnalyzerShapeModuleParseSourceReferenceGeneratedFromAnalyzerShapeModuleParseSourceReferenceAstAnchor {
@@ -287,14 +295,6 @@ relation AnalyzerShapeModuleSourceReferenceKeyGeneratedFromAnalyzerShapeModuleSo
   roles { AnalyzerShapeModule as generated, AnalyzerShapeModuleSourceReferenceKeyAstAnchor as syntax }
   expects AnalyzerShapeModuleSourceReferenceKeyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c358caa5e6340fd4e4bd2982d767c06cbe3b4d33015dee1e4471ec867591a84d")
   summary "fn AnalyzerShapeModule.sourceReferenceKey generated from typescript function_declaration at packages/shp-checker/src/analyzer-shape.ts#sourceReferenceKey."
-}
-
-relation AnalyzerShapeModuleSqlTargetMatchesNameGeneratedFromAnalyzerShapeModuleSqlTargetMatchesNameAstAnchor {
-  kind generated_from
-  connects AnalyzerShapeModule -> AnalyzerShapeModuleSqlTargetMatchesNameAstAnchor
-  roles { AnalyzerShapeModule as generated, AnalyzerShapeModuleSqlTargetMatchesNameAstAnchor as syntax }
-  expects AnalyzerShapeModuleSqlTargetMatchesNameAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ab8a4303542c4650741e480ea0e9434fe2998fa800bcfbfbad170788067da136")
-  summary "fn AnalyzerShapeModule.sqlTargetMatchesName generated from typescript function_declaration at packages/shp-checker/src/analyzer-shape.ts#sqlTargetMatchesName."
 }
 
 implementation AnalyzerShapeModuleImpl {
