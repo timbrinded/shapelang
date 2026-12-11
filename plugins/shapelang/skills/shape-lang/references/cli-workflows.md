@@ -79,7 +79,8 @@ base rule-layer declarations and reports, as `error: rule loosening`, each edit
 whose restoration makes the check fail. It also compares the base and head
 models and reports, as `error: decision edit`, a removed or narrowed rule or
 trait, a final forbid a resource lost, a removed or rewritten memory or
-rationale, and a removed `on_change` implementation or binding, whether or not
+rationale, a removed `on_change` implementation or binding, and a new resource
+on the storage of a protected one, whether or not
 the edit hides an error. A relation whose kind changed from a prelude kind to
 a custom kind is read with its base kind, and a new custom-kind relation as
 `calls` or `provides`; either is reported as a rule loosening when that reading

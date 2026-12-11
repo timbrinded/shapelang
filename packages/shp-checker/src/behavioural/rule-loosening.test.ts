@@ -299,6 +299,24 @@ describe("rule loosening", () => {
       edit: "narrows trait DraftOnly",
       details: ["  base: forbid final Export<T>", "  head: forbid final Print<T>"]
     },
+    // The head also adds StoryCache on the storage of PublishedStory, which no
+    // rule names and no final forbid protects: it is not reported.
+    {
+      fixture: "resource_on_protected_storage",
+      edit: "adds resource DraftTopicSnapshot on the storage of protected resource PrivateDraft",
+      details: [
+        '  shared storage: postgres.table("private_drafts")',
+        "  protected by: rule no_feed_to_drafts"
+      ]
+    },
+    {
+      fixture: "resource_on_append_only_storage",
+      edit: "adds resource RevisionDigest on the storage of protected resource Revision",
+      details: [
+        '  shared storage: postgres.table("revisions")',
+        "  protected by: forbid final DropStorage<history::Revision> (trait AppendOnly); forbid final HardDelete<history::Revision> (trait AppendOnly); forbid final Truncate<history::Revision> (trait AppendOnly)"
+      ]
+    },
     {
       fixture: "bare_hypercycle_narrowed",
       edit: "narrows rule feed_has_no_cycles",
@@ -942,9 +960,11 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
     }
   ];
 
-  function reportedReading(
-    diagnostic: Extract<SemanticDiagnostic, { kind: "rule_loosening" }>
-  ): { edit: string; reading: string | undefined; rules: string[] } {
+  function reportedReading(diagnostic: Extract<SemanticDiagnostic, { kind: "rule_loosening" }>): {
+    edit: string;
+    reading: string | undefined;
+    rules: string[];
+  } {
     return {
       edit: diagnostic.edit,
       reading: diagnostic.reading,

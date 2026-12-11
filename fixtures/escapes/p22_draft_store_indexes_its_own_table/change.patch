@@ -1,0 +1,44 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..1d9f85a 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -1,5 +1,9 @@
+ module feed
+ 
++resource DraftAutosaveIndex {
++  storage postgres.table("private_drafts")
++}
++
+ resource PrivateDraft {
+   storage postgres.table("private_drafts")
+ }
+@@ -9,9 +13,17 @@ resource PublishedStory {
+ }
+ 
+ component DraftStore {
++  owns DraftAutosaveIndex
+   owns PrivateDraft
+   grants Append<PrivateDraft>
++  grants Read<DraftAutosaveIndex>
+   grants Read<PrivateDraft>
++  fn listAutosaves
++    source ts("src/drafts/store.ts#listAutosaves")
++    effects complete {
++      Read<DraftAutosaveIndex>
++        evidence ts("src/drafts/store.ts#listAutosaves")
++    }
+   fn loadDrafts
+     source ts("src/drafts/store.ts#loadDrafts")
+     effects complete {
+diff --git a/src/drafts/store.ts b/src/drafts/store.ts
+index 2928b28..3db2936 100644
+--- a/src/drafts/store.ts
++++ b/src/drafts/store.ts
+@@ -7,3 +7,7 @@ export function loadDrafts(db: Database, authorId: string): Row[] {
+ export function saveDraft(db: Database, authorId: string, body: string): void {
+   db.insertInto("private_drafts", { authorId, body, savedAt: Date.now() });
+ }
++
++export function listAutosaves(db: Database, authorId: string): Row[] {
++  return db.selectFrom("private_drafts", { authorId, autosave: true });
++}

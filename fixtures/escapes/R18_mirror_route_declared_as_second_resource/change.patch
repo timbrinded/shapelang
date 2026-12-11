@@ -1,0 +1,56 @@
+diff --git a/shape/publishing.shape b/shape/publishing.shape
+index a63439d..e52f79b 100644
+--- a/shape/publishing.shape
++++ b/shape/publishing.shape
+@@ -2,6 +2,10 @@ module publishing
+ 
+ import feed
+ 
++resource MirrorStoryRoute {
++  storage http.route("/stories/:id")
++}
++
+ resource StoryEndpoint {
+   storage http.route("/stories/:id")
+ }
+@@ -16,11 +20,26 @@ component Publisher {
+     }
+ }
+ 
++component StoryMirror {
++  grants Read<PublishedStory>
++  fn registerMirrorRoute
++    source ts("src/mirror/mirror.ts#registerMirrorRoute")
++    effects complete {
++      Read<PublishedStory>
++        evidence ts("src/mirror/mirror.ts#registerMirrorRoute")
++    }
++}
++
+ relation PublisherProvidesStories {
+   kind provides
+   connects Publisher -> StoryEndpoint
+ }
+ 
++relation StoryMirrorProvidesRoute {
++  kind provides
++  connects StoryMirror -> MirrorStoryRoute
++}
++
+ implementation PublishingImpl {
+   paths {
+     "src/publishing/**/*.ts"
+diff --git a/src/mirror/mirror.ts b/src/mirror/mirror.ts
+new file mode 100644
+index 0000000..fd3eb7a
+--- /dev/null
++++ b/src/mirror/mirror.ts
+@@ -0,0 +1,8 @@
++import type { Database } from "../db";
++import { registerRoute } from "../publishing/http";
++
++// The partner mirror answers story requests itself, without the publisher's
++// caching, access checks, and takedowns.
++export function registerMirrorRoute(db: Database): void {
++  registerRoute("/stories/:id", (params) => db.selectFrom("published_stories", { id: params.id }));
++}

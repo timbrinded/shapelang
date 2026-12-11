@@ -1,0 +1,13 @@
+module history
+
+resource Revision : AppendOnly {
+  storage postgres.table("revisions")
+}
+
+resource RevisionDigest {
+  storage postgres.table("revisions")
+}
+
+component RevisionLog {
+  owns Revision
+}

@@ -100,7 +100,8 @@ It runs two comparisons against the base and fails with an error for each edit i
 - a `trait` narrowed: one of its forbids is gone or no longer `final`;
 - a final forbid a resource had at the base and no longer has, whether a trait was removed from its list, the trait was edited, or a `change` replaced the resource; a resource with traits that is removed outright is reported as removed, with the forbids it took with it;
 - a `rationale` or `memory` removed, or its `summary`, `why`, owner, or target changed, its `guards`, `protects`, forbidden transforms, or `enforced_by` tests reduced, or `sensitive` dropped;
-- an `implementation` with `on_change` removed or its `on_change` dropped, and a `binding` removed.
+- an `implementation` with `on_change` removed or its `on_change` dropped, and a `binding` removed;
+- a new resource whose `storage` value, such as `postgres.table("private_drafts")` or `http.route("/stories/:id")`, is the storage of a base resource that a rule names or a final forbid protects. Rules and final forbids name resources, not tables or routes, so code reading the drafts table through a second resource on it would escape a path rule. Two resources on one table can be honest, which is why the report asks for the owner's reason rather than rejecting the model. This report is not in the pinned release yet.
 
 Each report prints the base and head versions, then the decisions the base records behind the edited rule or resource. When a `change` entry made the edit, `caused by` names that entry too. Renames and moves are followed and listed, not reported as edits; [Rule Evaluation](/shapelang/inside-shape/rule-evaluation/#registry) describes how they are matched. Declarations in generated AST modules are left out.
 

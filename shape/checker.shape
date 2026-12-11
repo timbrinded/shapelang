@@ -167,7 +167,7 @@ component ShapeChecker {
     }
   fn findDecisionEdits : RefactorSensitive
     source ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
-    description "Compares the lowered base and head models, with change blocks applied, names resolved, and generated AST declarations left out, and returns one decision_edit diagnostic for each removed or narrowed rule or trait, final forbid a resource lost, removed or rewritten memory or rationale, enforced_by test dropped from a memory or rationale, removed on_change implementation, and removed binding, plus sorted notes for renames, moves, splits, additions, grants, added or rewritten reevaluations with the fields a rewrite changed, and review_by, status, or confidence changes. An enforced_by test that the change deletes while it lists a new changed test in its place is noted as a move instead of a dropped test, and a reevaluation whose evidence names an enforcing test in the changed-file list gets a note. Renames are followed by content before comparison: a component by its functions, a resource by its storage or owner, a rule by the clauses it forbids, and other declarations by local name or text, so a declaration left empty under its old name does not keep a rule or trait on it."
+    description "Compares the lowered base and head models, with change blocks applied, names resolved, and generated AST declarations left out, and returns one decision_edit diagnostic for each removed or narrowed rule or trait, final forbid a resource lost, removed or rewritten memory or rationale, enforced_by test dropped from a memory or rationale, removed on_change implementation, removed binding, and resource new in the head on the storage of a base resource that a rule names or a final forbid protects, plus sorted notes for renames, moves, splits, additions, grants, added or rewritten reevaluations with the fields a rewrite changed, and review_by, status, or confidence changes. An enforced_by test that the change deletes while it lists a new changed test in its place is noted as a move instead of a dropped test, and a reevaluation whose evidence names an enforcing test in the changed-file list gets a note. Renames are followed by content before comparison: a component by its functions, a resource by its storage or owner, a rule by the clauses it forbids, and other declarations by local name or text, so a declaration left empty under its old name does not keep a rule or trait on it."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
@@ -1475,6 +1475,16 @@ reevaluation DecisionEditsGateEnforcingTests {
   evidence ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
 }
 
+reevaluation DecisionEditsGateStorageDecoys {
+  satisfies memory DecisionEditsGated
+  outcome Confirmed
+  summary "Every edit that failed the check still fails, and renames, grants, reevaluations and review dates are still only listed. One addition now fails too: a resource new in the head, not a rename, whose storage value is the storage of a base resource that a rule's forbid clause names or a final forbid protects, reported as adding that resource on the storage of the protected one. It does not keep every decision: rules and final forbids name resources, not tables or routes, so code that reads the drafts table or serves the story route through the second resource escapes them. An honest design with two resources on one table is accepted with the owner's reason, as for any decision edit. A new resource on unprotected storage is still only an addition."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-11"
+  evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+  evidence ts("packages/shp-checker/src/checker/decision-edits.ts#compareSharedStorage")
+}
+
 reevaluation DecisionEditsShareMoveFollowing {
   satisfies memory DecisionEditsGated
   outcome Confirmed
@@ -1602,9 +1612,9 @@ reevaluation ForbiddenPathDiagnosticOutputRechecked {
 reevaluation ForbiddenPathFollowsDeclaredEffects {
   satisfies memory ForbiddenPathWitness
   outcome Confirmed
-  summary "The witness is still the deterministic fewest-hop directed path and every hop keeps its kind, name, and provenance. For a rule over provides, a component now also reaches each resource its functions declare an effect on; such a hop has kind effect, names the function, the effect, and the effect entry's provenance, and loses a tie to a declared relation, so a witness changes only where a declared effect gives a strictly shorter path, which is still the fewest-hop path."
+  summary "The witness is still the deterministic fewest-hop directed path and every hop keeps its kind, name, and provenance. For a rule over provides, a component now also reaches each resource its functions declare an effect on; such a hop has kind effect, names the function, the effect, and the effect entry's provenance, and loses a tie to a declared relation, so a witness changes only where a declared effect gives a strictly shorter path, which is still the fewest-hop path. The step graph a path search reads is built once per lowered model and over list and shared by every forbid path with that list; it is never changed after it is built, and its steps are sorted by the same total order, so each witness is the one a graph built for that rule alone would give."
   reviewer ShapeMaintainers
-  decided_on "2026-12-10"
+  decided_on "2026-12-11"
   evidence test("packages/shp-checker/src/behavioural/forbidden-path.test.ts")
   evidence ts("packages/shp-checker/src/checker/rules/relations.ts#findShortestPath")
 }

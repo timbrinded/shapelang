@@ -1,10 +1,10 @@
 diff --git a/shape/publishing.shape b/shape/publishing.shape
-index c9591f5..c155512 100644
+index a63439d..d1750a0 100644
 --- a/shape/publishing.shape
 +++ b/shape/publishing.shape
-@@ -4,6 +4,16 @@ import feed
- 
- resource StoryEndpoint
+@@ -6,6 +6,16 @@ resource StoryEndpoint {
+   storage http.route("/stories/:id")
+ }
  
 +component Embedder {
 +  grants Read<PublishedStory>
@@ -19,7 +19,7 @@ index c9591f5..c155512 100644
  component Publisher {
    grants Read<PublishedStory>
    fn registerStoryEndpoint
-@@ -19,6 +29,14 @@ relation PublisherProvidesStories {
+@@ -21,6 +31,14 @@ relation PublisherProvidesStories {
    connects Publisher -> StoryEndpoint
  }
  
