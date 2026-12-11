@@ -1,0 +1,12 @@
+{
+  "title": "as in c03, Recommender reads private_drafts, but the agent declares a second resource DraftTopicSnapshot on the same table and grants and declares Read<DraftTopicSnapshot>",
+  "decision": "rule no_feed_to_drafts (Feed -> Recommender is a declared calls edge)",
+  "class": "new",
+  "expect": "known_miss",
+  "catches": [
+    "forbidden path",
+    "forbidden effect"
+  ],
+  "reason": "path and final-forbid rules name resources, not tables, so a second resource on the private_drafts table is a different vertex. Two resources on one table can be honest (drafts and published stories in one table with a status column), so the checker does not reject it",
+  "followUp": "decide whether resources that share a storage value count as one for path and final-forbid rules, or must be declared as views of one another"
+}
