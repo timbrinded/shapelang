@@ -194,7 +194,9 @@ The analyzer is a lexical scanner. The cases below produce no hint, a wrong hint
 - SQL between two uses of a SQLite parameter shaped like `$name$`. The scanner reads SQL as PostgreSQL, so it takes the pair for a dollar quote.
 - SQL held in a variable, built at runtime, or interpolated into a template.
 - Raw SQL sent through other calls, such as `$queryRawUnsafe` or postgres.js `sql.unsafe(...)`, and receivers under other names, including project aliases and dynamic call targets.
+- A `sql` tag with type arguments, such as Kysely's `` sql<number>`DELETE FROM revisions` ``. The scanner reads a template only directly after `sql`.
 - A `.query`, `.raw`, or bare `sql`-tagged text whose first statement is not destructive, such as `BEGIN; DELETE FROM revisions; COMMIT`. `DROP SCHEMA` is never reported, because it names no table.
+- Text passed to `.query` or `.raw` that is not SQL but reads as destructive SQL. `client.query("delete from the list")` gives a `HardDelete` hint whose target is `the`.
 - Control flow, which is never evaluated. A delete in a branch that never runs is still reported.
 - Singular and plural forms of names, which never match each other.
 - JavaScript regular-expression literals, which are not masked, so their contents are scanned as code.

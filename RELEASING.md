@@ -90,7 +90,7 @@ Choose the semver version `X.Y.Z`, then, on a release-prep branch:
    Docs, skills, and prompts mark a feature that is newer than the pinned
    release with wording such as "not in the pinned release yet" or "once
    `shp --help` lists it". Find them with
-   `git grep -n -e "pinned release" -e '--help\` lists'`, then delete each note
+   `` git grep -n -e "pinned release" -e '--help` lists' ``, then delete each note
    and teach the feature plainly, adding its flag to the CI recipe where the
    note held it back.
 

@@ -2,7 +2,7 @@
 
 Shape is a small language for writing architecture claims in `.shape` files, and `shp` is the checker that accepts or rejects them in review and CI. A claim states something the team has decided, such as "a document's revisions are append-only", "saving a draft only appends a revision", or "the public feed never reads private drafts".
 
-`shp check` judges only those declared claims. It reads `.shape` files and, when given, a list of changed files. It never runs application source, and reads it only under `--check-source-effects`, which scans changed files lexically for deletes that a recorded final forbid rules out. So it does not prove that the implementation matches them, and it does not replace tests, typechecks, or code review.
+`shp check` judges only those declared claims. It reads `.shape` files and, when given, a list of changed files. It never runs application source, and reads it only under `--check-source-effects` (not in the pinned release yet), which scans changed files lexically for deletes that a recorded final forbid rules out. So it does not prove that the implementation matches them, and it does not replace tests, typechecks, or code review.
 
 ![shp check reads the authored .shape files and changed.txt, and reads changed source lexically only under --check-source-effects, then accepts or rejects the claims; it never runs the application source that evidence refs point at, which tests, typechecks, and code review still judge.](docs-site/src/assets/diagrams/product-boundary.svg)
 
