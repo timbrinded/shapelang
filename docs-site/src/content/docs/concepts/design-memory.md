@@ -9,7 +9,7 @@ video:
 Design memory records why a fragile part of the Shape model looks the way it does, as typed `rationale` and `memory` declarations. It covers constraints that an effect summary cannot express: a merge step that must stay inline, an error ordering that callers depend on, compatibility code, or a test-only helper that looks like production code. The checker enforces design memory through two separate mechanisms:
 
 - **Required context.** A shape trait such as `RefactorSensitive` requires a `rationale` or `memory` of a matching type for the same target. `shp check` evaluates this on every run and reports `missing required context` until one exists.
-- **Guards.** A `rationale` or `memory` can guard its target. When a `change` declaration modifies or removes that target, `shp check` reports `guarded shape changed` until a valid `reevaluation` satisfies the guarding declaration.
+- **Guards.** A `rationale` or `memory` can guard its target. The guard fires on three triggers: a `change` entry that modifies or removes the target (`guarded shape changed`); with a changed-file list, an edit to a guarded function's `source` file, at the head or the base; and an edit to a test the context lists in `enforced_by` (both `guarded source changed`). `shp check` reports the error until a valid `reevaluation` satisfies the guarding declaration. Editing the guarded declaration itself in place in the Shape model fires nothing.
 
 One declaration can take part in both: the same `memory` can satisfy a trait's requirement and carry a guard. Neither mechanism can make an effect rejected by a final forbid pass; see [Effect Model](/shapelang/concepts/effect-model/).
 
@@ -459,7 +459,7 @@ A valid reevaluation clears it only when it was written for this change. With a 
 
 ### Tests that enforce a decision
 
-A decision is often held in place by a test as much as by the code: the sort in `mergeAutosaves` stays because a test feeds it out-of-order autosaves. Weakening that test and then changing the code would pass every check that looks only at the function. `enforced_by` links the decision to the test, so editing the test fires the same guard as editing the code:
+A decision is often held in place by a test as much as by the code: the sort in `mergeAutosaves` stays because a test feeds it out-of-order autosaves. Weakening that test and then changing the code would pass every check that looks only at the function. `enforced_by` links the decision to the test, so editing the test fires the same guard as editing the code. `enforced_by` is not in the pinned release yet; use it once `shp check --help` mentions `enforced_by`:
 
 ```shape
 module editor

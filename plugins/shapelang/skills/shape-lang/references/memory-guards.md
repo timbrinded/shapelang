@@ -99,7 +99,7 @@ memory DecisionRefactorConstraint : RefactorConstraint<fn RequestHandler.buildDe
 
 Use `status Unexplained` when the team knows a refactor constraint exists but cannot fully explain why yet.
 
-Link the test that keeps the decision with `enforced_by`. With an `on_change require ReEvaluation` guard, editing that test fires `guarded source changed` like editing the guarded code, until a reevaluation written for the change exists. Link a small, focused test file; every edit to a linked file fires the guard.
+Link the test that keeps the decision with `enforced_by` (not in the pinned release yet; use it once `shp check --help` mentions `enforced_by`). With an `on_change require ReEvaluation` guard, editing that test fires `guarded source changed` like editing the guarded code, until a reevaluation written for the change exists. Link a small, focused test file; every edit to a linked file fires the guard.
 
 ```shape
 memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
@@ -113,7 +113,7 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
 }
 ```
 
-A function guarded by `on_change require ReEvaluation` must name its `source`; without one the check reports `guarded function has no source`, because editing its code could never fire the guard.
+A function guarded by `on_change require ReEvaluation` must name its `source`; without one the check reports `guarded function has no source` (not in the pinned release yet), because editing its code could never fire the guard.
 
 Counterexample: vague memory that behaves like a waiver.
 

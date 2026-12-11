@@ -712,7 +712,7 @@ caused by:
   - shape/editor.shape: implementation EditorSource path src/editr/**/*.ts
 ```
 
-**Cause.** An implementation `paths` glob or a binding `when_changed` or `require_changed` glob matches no file in the repository, usually because of a typo or because the files were moved. Such a pattern never puts a changed file under coverage or a binding, so the rule it was meant to enforce never runs. A `require_changed` typo hides too: a binding is satisfied when any one of its `require_changed` paths changes. A glob written ahead of the files it will match fails the same way, so add it with its first file.
+**Cause.** An implementation `paths` glob or a binding `when_changed` or `require_changed` glob matches no file in the repository, usually because of a typo or because the files were moved. Such a pattern never puts a changed file under coverage or a binding, so the rule it was meant to enforce never runs. A `require_changed` typo hides too: a binding is satisfied when any one of its `require_changed` paths changes. A glob written ahead of the files it will match fails the same way, so add it with its first file. This error is not in the pinned release yet.
 
 **Fix.** Correct the glob so it names the files it should govern, or remove it if those files were deleted.
 
@@ -1003,7 +1003,7 @@ caused by:
   - shape/editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
 ```
 
-**Cause.** A `rationale` or `memory` guards a function with `on_change require ReEvaluation`, but the function has no `source`. [`guarded source changed`](#error-guarded-source-changed) fires on edits to the file a function's `source` names, so without one the guard could only fire on a `change` declaration, and editing the code would pass unnoticed. Deleting the `source` line of a guarded function also raises this error, and so does a `modify fn` entry that leaves out `source`, because the entry replaces the whole function. In that case the `Required:` line names the entry (excerpt):
+**Cause.** A `rationale` or `memory` guards a function with `on_change require ReEvaluation`, but the function has no `source`. [`guarded source changed`](#error-guarded-source-changed) fires on edits to the file a function's `source` names, so without one the guard could only fire on a `change` declaration, and editing the code would pass unnoticed. Deleting the `source` line of a guarded function also raises this error, and so does a `modify fn` entry that leaves out `source`, because the entry replaces the whole function. In that case the `Required:` line names the entry (excerpt): This error is not in the pinned release yet.
 
 ```text
 Required:
