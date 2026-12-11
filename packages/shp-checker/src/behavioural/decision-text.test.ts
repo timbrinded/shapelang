@@ -589,6 +589,76 @@ describe("decision text in queries", () => {
       expect(listing.split("forbid path Feed -> PrivateDraft").length - 1).toBe(1);
       expect(listing.split("rule no_feed_to_drafts\n").length - 1).toBe(1);
 
+      // Two modules may each declare a rule with the same local name. Each rule
+      // keeps one heading, qualified by its module, with its own clauses and
+      // reasons, even when the reasons' names would sort them between each other.
+      const privateReads = (
+        module: string,
+        component: string,
+        resource: string,
+        reasons: string[]
+      ) => `module ${module}
+
+resource ${resource}
+
+component ${component} {
+  fn read
+    effects complete {
+    }
+}
+
+rule no_private_reads {
+  forbid path ${component} -> ${resource} over calls
+}
+${reasons
+  .map(
+    (reason) => `
+rationale ${reason} : PrivacyDecision<rule no_private_reads> {
+  applies_to rule no_private_reads
+  why Privacy
+  summary "${reason} keeps private writing private."
+  who {
+    owner ${component}Team
+  }
+}
+`
+  )
+  .join("")}`;
+      const twoModules = listMemoryGuardsShapeModules([
+        {
+          module: parseModuleOrThrow(
+            privateReads("feed", "Feed", "PrivateDraft", [
+              "AuthorsKeepDraftsPrivate",
+              "ReadersSeePublishedWork"
+            ]),
+            "shape/feed.shape"
+          ),
+          filePath: "shape/feed.shape"
+        },
+        {
+          module: parseModuleOrThrow(
+            privateReads("search", "Search", "PrivateNote", ["IndexSkipsPrivateNotes"]),
+            "shape/search.shape"
+          ),
+          filePath: "shape/search.shape"
+        }
+      ]);
+      expect(twoModules.split("rule feed::no_private_reads\n").length - 1).toBe(1);
+      expect(twoModules.split("rule search::no_private_reads\n").length - 1).toBe(1);
+      expect(twoModules.split("forbid path Feed -> PrivateDraft").length - 1).toBe(1);
+      expect(twoModules.split("forbid path Search -> PrivateNote").length - 1).toBe(1);
+      expectOrderedFragments(twoModules, [
+        "rule feed::no_private_reads",
+        "  clauses:",
+        "    forbid path Feed -> PrivateDraft",
+        "  rationale AuthorsKeepDraftsPrivate",
+        "  rationale ReadersSeePublishedWork",
+        "rule search::no_private_reads",
+        "  clauses:",
+        "    forbid path Search -> PrivateNote",
+        "  rationale IndexSkipsPrivateNotes"
+      ]);
+
       // Control: a model with no rules and no recorded reasons has nothing to list.
       expect(listMemoryGuardsShapeModules(input(history("")))).toBe(
         "Memory Guards\n\nNo active memory guards.\n"

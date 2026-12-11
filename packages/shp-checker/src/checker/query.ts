@@ -79,14 +79,27 @@ export function listMemoryGuardsShapeModules(modules: ShapeModule[] | CheckModul
         lines: ["no memory or rationale"]
       }))
   );
-  entries.sort((left, right) =>
-    `${formatTarget(left.target)}:${left.lines[0]}`.localeCompare(
-      `${formatTarget(right.target)}:${right.lines[0]}`
-    )
+  // Sort by the heading users read, then by the qualified target, so the
+  // entries of two modules' same-named declarations stay in separate runs.
+  entries.sort(
+    (left, right) =>
+      formatTarget(left.target).localeCompare(formatTarget(right.target)) ||
+      compareCodepointStrings(left.target.name, right.target.name) ||
+      left.lines.join("\n").localeCompare(right.lines.join("\n"))
   );
 
   if (entries.length === 0) {
     return "Memory Guards\n\nNo active memory guards.\n";
+  }
+
+  // Targets whose short heading another target shares print their qualified name.
+  const targetsByHeading = new Map<string, Set<string>>();
+  for (const { target } of entries) {
+    const heading = formatTarget(target);
+    targetsByHeading.set(
+      heading,
+      (targetsByHeading.get(heading) ?? new Set<string>()).add(target.name)
+    );
   }
 
   const rules = new Map(model.rules.map((rule) => [rule.name, rule]));
@@ -96,7 +109,12 @@ export function listMemoryGuardsShapeModules(modules: ShapeModule[] | CheckModul
     const key = `${entry.target.kind}:${entry.target.name}`;
     if (key !== heading) {
       heading = key;
-      lines.push(formatTarget(entry.target));
+      const shortHeading = formatTarget(entry.target);
+      lines.push(
+        (targetsByHeading.get(shortHeading)?.size ?? 0) > 1
+          ? `${entry.target.kind} ${entry.target.name}`
+          : shortHeading
+      );
       const rule = entry.target.kind === "rule" ? rules.get(entry.target.name) : undefined;
       if (rule !== undefined) {
         lines.push("  clauses:", ...ruleMemberLines(rule).map((member) => `    ${member}`));

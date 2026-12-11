@@ -168,7 +168,7 @@ resource QueryModuleIsObligationDiagnosticAstAnchor : GeneratedAstAnchor {
 
 resource QueryModuleListMemoryGuardsShapeModulesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/query.ts#listMemoryGuardsShapeModules")
-  fingerprint ast.semantic_subtree_v1("sha256:82c5acdb28f9ea1d69554323e9a6e8e5262968e0d7a83e6dfde9d61bb4b61dc6")
+  fingerprint ast.semantic_subtree_v1("sha256:ee78fe73f259b1fee2f474776dd2d8a3245d9898d84cb66c97e7c33952b85d6b")
 }
 
 resource QueryModuleListShapeObligationsAstAnchor : GeneratedAstAnchor {
@@ -621,7 +621,7 @@ relation QueryModuleListMemoryGuardsShapeModulesGeneratedFromQueryModuleListMemo
   kind generated_from
   connects QueryModule -> QueryModuleListMemoryGuardsShapeModulesAstAnchor
   roles { QueryModule as generated, QueryModuleListMemoryGuardsShapeModulesAstAnchor as syntax }
-  expects QueryModuleListMemoryGuardsShapeModulesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:82c5acdb28f9ea1d69554323e9a6e8e5262968e0d7a83e6dfde9d61bb4b61dc6")
+  expects QueryModuleListMemoryGuardsShapeModulesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ee78fe73f259b1fee2f474776dd2d8a3245d9898d84cb66c97e7c33952b85d6b")
   summary "fn QueryModule.listMemoryGuardsShapeModules generated from typescript function_declaration at packages/shp-checker/src/checker/query.ts#listMemoryGuardsShapeModules."
 }
 

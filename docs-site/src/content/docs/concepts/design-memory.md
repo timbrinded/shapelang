@@ -881,7 +881,6 @@ fn Editor.mergeAutosaves
   owner: EditorTeam
   summary: "The sync library sends autosaves out of order, so keep the sort."
 
-fn Editor.mergeAutosaves
   rationale MergeInline
   type: InlineRationale
   owner: EditorTeam
