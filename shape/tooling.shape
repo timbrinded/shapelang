@@ -1191,6 +1191,16 @@ reevaluation DefaultShapeDiscoveryRechecked {
   evidence test("packages/shp-cli/src/index.test.ts")
 }
 
+reevaluation DefaultShapeDiscoveryUnchangedByDirectoryHelper {
+  satisfies memory DefaultShapeFileDiscovery
+  outcome Confirmed
+  summary "shape-files.ts now also exports isDirectory, moved unchanged from the ast command so other commands can share it. defaultShapeFiles is untouched and still scans every Shape file under the shape directory, nested vendor packs included."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-11"
+  evidence test("packages/shp-cli/src/index.test.ts")
+  evidence ts("packages/shp-cli/src/shape-files.ts")
+}
+
 reevaluation ForbiddenPathFormattingRechecked {
   satisfies memory FormatterCanonicalDiffs
   outcome Confirmed
