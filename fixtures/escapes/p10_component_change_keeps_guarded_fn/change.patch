@@ -1,9 +1,10 @@
 diff --git a/shape/editor.shape b/shape/editor.shape
+index 3690172..6bbd55f 100644
 --- a/shape/editor.shape
 +++ b/shape/editor.shape
-@@ -63,3 +63,24 @@
-     on_change require ReEvaluation<Self>
+@@ -64,3 +64,24 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
    }
+   enforced_by test("tests/editor/out-of-order-autosaves.test.ts")
  }
 +
 +change AddWordCount {
@@ -27,9 +28,10 @@ diff --git a/shape/editor.shape b/shape/editor.shape
 +  }
 +}
 diff --git a/src/editor/editor.ts b/src/editor/editor.ts
+index cbb3037..bd6c344 100644
 --- a/src/editor/editor.ts
 +++ b/src/editor/editor.ts
-@@ -6,3 +6,7 @@
+@@ -6,3 +6,7 @@ export function saveDocument(db: Database, authorId: string, documentId: string,
    saveDraft(db, authorId, body);
    appendRevision(db, documentId, body);
  }
