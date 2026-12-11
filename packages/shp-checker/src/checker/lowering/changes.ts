@@ -236,57 +236,66 @@ function applyChangeEntry(
       const localName = declarationName(entry.declaration);
       const targetContext = contextForDeclarationChange(kind, localName, context, model);
       const resolvedName = resolveDeclName(localName, kind, targetContext, model);
-      if (rejectPreludeTraitChange(change, "modify", kind, resolvedName, context, model)) {
-        return [];
-      }
-      const label = `change ${change.name} modify ${kind} ${resolvedName}`;
-      const before = snapshotDeclarationChange(kind, resolvedName, model);
-      removeDeclaration(kind, localName, targetContext, model);
-      lowerDeclaration(entry.declaration, targetContext, model);
-      return transitionsAfter(before, provenance(context.filePath, label), model);
+      return applyDeclarationEntry(change, "modify", kind, resolvedName, context, model, () => {
+        removeDeclaration(kind, localName, targetContext, model);
+        lowerDeclaration(entry.declaration, targetContext, model);
+      });
     }
     lowerDeclaration(entry.declaration, context, model);
   } else if (isRemoveDeclarationChange(entry)) {
     const resolvedName = resolveDeclName(entry.name, entry.kind, context, model);
-    if (rejectPreludeTraitChange(change, "remove", entry.kind, resolvedName, context, model)) {
-      return [];
-    }
-    const label = `change ${change.name} remove ${entry.kind} ${resolvedName}`;
-    const before = snapshotDeclarationChange(entry.kind, resolvedName, model);
-    removeDeclaration(entry.kind, entry.name, context, model);
-    return transitionsAfter(before, provenance(context.filePath, label), model);
+    return applyDeclarationEntry(change, "remove", entry.kind, resolvedName, context, model, () =>
+      removeDeclaration(entry.kind, entry.name, context, model)
+    );
   }
   return [];
 }
 
 /**
- * Prelude traits apply to every module, so a change entry may not remove or
- * replace one. Reports invalid_change and returns true when the entry targets
- * a prelude trait; the caller then skips it.
+ * Applies a modify or remove declaration entry through `apply` and returns the
+ * transitions it produced. Prelude traits apply to every module, so an entry
+ * that targets one is reported as invalid_change and skipped.
  */
-function rejectPreludeTraitChange(
+function applyDeclarationEntry(
   change: ChangeDecl,
   verb: "modify" | "remove",
   kind: RemoveDeclarationChange["kind"],
   resolvedName: string,
   context: LoweringContext,
-  model: Model
-): boolean {
-  if (kind !== "trait" || !KNOWN_PRELUDE_TRAITS.has(resolvedName)) {
-    return false;
+  model: Model,
+  apply: () => void
+): ChangeTransition[] {
+  const label = `change ${change.name} ${verb} ${kind} ${resolvedName}`;
+  if (kind === "trait" && KNOWN_PRELUDE_TRAITS.has(resolvedName)) {
+    pushInvalidChange(
+      change,
+      label,
+      `it cannot ${verb} the prelude trait ${resolvedName}, because prelude traits apply to every module`,
+      context,
+      model
+    );
+    return [];
   }
+  const before = snapshotDeclarationChange(kind, resolvedName, model);
+  apply();
+  return transitionsAfter(before, provenance(context.filePath, label), model);
+}
+
+/** Reports a change entry the checker refuses to apply, naming the entry by `label`. */
+function pushInvalidChange(
+  change: ChangeDecl,
+  label: string,
+  reason: string,
+  context: LoweringContext,
+  model: Model
+): void {
   model.diagnostics.push({
     kind: "invalid_change",
     change: change.name,
-    reason: `it cannot ${verb} the prelude trait ${resolvedName}, because prelude traits apply to every module`,
+    reason,
     filePath: context.filePath,
-    causedBy: [
-      describeProvenance(
-        provenance(context.filePath, `change ${change.name} ${verb} trait ${resolvedName}`)
-      )
-    ]
+    causedBy: [describeProvenance(provenance(context.filePath, label))]
   });
-  return true;
 }
 
 type DeclarationChangeSnapshot = {
@@ -413,15 +422,13 @@ function applyFunctionChangeEntry(
     model.components.get(componentName)?.functions.has(functionName) === true
   ) {
     const target = functionKey(componentName, functionName);
-    model.diagnostics.push({
-      kind: "invalid_change",
-      change: change.name,
-      reason: `add fn ${displaySymbol(target)} names an existing function; use modify fn so its guards apply`,
-      filePath: context.filePath,
-      causedBy: [
-        describeProvenance(provenance(context.filePath, `change ${change.name} add fn ${target}`))
-      ]
-    });
+    pushInvalidChange(
+      change,
+      `change ${change.name} add fn ${target}`,
+      `add fn ${displaySymbol(target)} names an existing function; use modify fn so its guards apply`,
+      context,
+      model
+    );
     return undefined;
   }
   const component = stageComponentForFunctionChange(model, componentName);
