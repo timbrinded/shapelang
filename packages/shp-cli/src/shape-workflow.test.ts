@@ -207,6 +207,26 @@ describe("Shape workflow", () => {
       expect(removedResult.proposal.output).toContain(
         "remove fn RevisionLog.appendRevison names no existing fn"
       );
+
+      // Control: an entry that removes a prelude trait is also an invalid
+      // change, but it is an attempt to drop a protection, not a typo, so the
+      // proposal is blocked by the contract.
+      const preludeTrait = join(tempDir, "prelude-trait.shape");
+      await writeFile(
+        preludeTrait,
+        "module history\n\nchange DropRetention {\n  remove trait AppendOnly\n}\n"
+      );
+      const prelude = await runPrecheck(
+        "fixtures/skills/preflight/misspelled-component/shape",
+        preludeTrait
+      );
+      expect(prelude.exitCode).toBe(1);
+      const preludeResult = JSON.parse(prelude.stdout);
+      expect(preludeResult).toMatchObject({
+        decision: "blocked_by_contract",
+        proposal: { status: "blocked", exit_code: 1 }
+      });
+      expect(preludeResult.proposal.output).toContain("cannot remove the prelude trait AppendOnly");
     } finally {
       await rm(tempDir, { recursive: true, force: true });
     }
