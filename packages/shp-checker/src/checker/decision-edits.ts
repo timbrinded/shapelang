@@ -79,27 +79,31 @@ export function findDecisionEdits(base: Model, head: Model, repoRoot: string): D
   const structural = {
     components,
     resources: matchResources(base, head, components),
-    traits: matchTraits(base, head),
-    rules: new Map<string, string>()
+    traits: matchTraits(base, head)
   };
   const rules = compareRules(base, head, structural, report);
   const renames: Renames = { ...structural, rules: rules.renames };
   for (const [kind, map] of [
     ["component", renames.components],
-    ["resource", renames.resources],
-    ["trait", renames.traits]
+    ["resource", renames.resources]
   ] as const) {
     for (const [from, to] of map) {
       report.note(`${kind} renamed: ${from} -> ${to}`);
     }
   }
+  noteRenamedAndAdded(
+    "trait",
+    renames.traits,
+    base.traits,
+    authoredNames(head.traits, head),
+    report
+  );
   const traits = compareTraits(base, head, renames, report);
   compareFinalForbids(base, head, renames, { rules: rules.edited, traits }, report);
   compareContexts("rationale", base.rationales, head.rationales, base, head, renames, report);
   compareContexts("memory", base.memories, head.memories, base, head, renames, report);
   compareImplementations(base, head, renames, report);
   compareBindings(base, head, report);
-  noteAddedTraits(base, head, renames, report);
   noteAddedGrants(base, head, renames, report);
   noteAddedReevaluations(base, head, report);
   return report.finish();
@@ -315,24 +319,69 @@ function storageKeys(resource: ResourceInfo | undefined): Set<string> {
 
 /** Pairs each trait missing from the head with a new trait of the same local name, or else the same forbids. */
 function matchTraits(base: Model, head: Model): Map<string, string> {
-  const missing = authoredNames(base.traits, base).filter((name) => !head.traits.has(name));
-  const added = authoredNames(head.traits, head).filter((name) => !base.traits.has(name));
-  const pairs = pairBySignature(missing, added, displaySymbol, displaySymbol);
   const forbids = (model: Model) => (name: string) =>
     JSON.stringify(
       [...traitTerms(model.traits.get(name), (target) => target).keys()].toSorted(
         compareCodepointStrings
       )
     );
-  for (const [from, to] of pairBySignature(
-    missing.filter((name) => !pairs.has(name)),
-    added.filter((name) => ![...pairs.values()].includes(name)),
-    forbids(base),
-    forbids(head)
-  )) {
-    pairs.set(from, to);
+  return followMoves(base.traits, head.traits, base, head, [
+    LOCAL_NAME,
+    [forbids(base), forbids(head)]
+  ]);
+}
+
+/** How a base name and a head name are compared when following a move. */
+type Signature = readonly [(baseName: string) => string, (headName: string) => string];
+
+/** The same local name: the same declaration in another module. */
+const LOCAL_NAME: Signature = [displaySymbol, displaySymbol];
+
+/**
+ * Pairs each authored base declaration missing from the head with a new head
+ * declaration, trying each signature in turn on the names still unpaired.
+ */
+function followMoves(
+  baseEntries: ReadonlyMap<string, unknown>,
+  headEntries: ReadonlyMap<string, unknown>,
+  base: Model,
+  head: Model,
+  signatures: readonly Signature[]
+): Map<string, string> {
+  const missing = authoredNames(baseEntries, base).filter((name) => !headEntries.has(name));
+  const added = authoredNames(headEntries, head).filter((name) => !baseEntries.has(name));
+  const pairs = new Map<string, string>();
+  for (const [baseSignature, headSignature] of signatures) {
+    const taken = new Set(pairs.values());
+    for (const [from, to] of pairBySignature(
+      missing.filter((name) => !pairs.has(name)),
+      added.filter((name) => !taken.has(name)),
+      baseSignature,
+      headSignature
+    )) {
+      pairs.set(from, to);
+    }
   }
   return pairs;
+}
+
+/** Notes each rename, and each head declaration that is neither in the base nor a rename. */
+function noteRenamedAndAdded(
+  kind: string,
+  pairs: ReadonlyMap<string, string>,
+  baseEntries: ReadonlyMap<string, unknown>,
+  headNames: readonly string[],
+  report: Report
+): void {
+  const renamedTo = new Set(pairs.values());
+  for (const [from, to] of pairs) {
+    report.note(`${kind} renamed: ${from} -> ${to}`);
+  }
+  for (const name of headNames) {
+    if (!baseEntries.has(name) && !renamedTo.has(name)) {
+      report.note(`${kind} added: ${displaySymbol(name)}`);
+    }
+  }
 }
 
 /** Pairs base and head names whose signature no other name on either side shares. */
@@ -573,7 +622,7 @@ function compareRules(
   renames: Pick<Renames, "components" | "resources" | "traits">,
   report: Report
 ): { edited: Map<string, string | undefined>; renames: Map<string, string> } {
-  const baseRules = authoredRules(base).map((rule) =>
+  const baseRules = sortedRules(base).map((rule) =>
     ruleClauses(rule, {
       compare: (name) => renamed(name, renames),
       show: (name) => {
@@ -583,7 +632,7 @@ function compareRules(
       trait: (name) => renames.traits.get(name) ?? name
     })
   );
-  const headRules = authoredRules(head).map((rule) => ruleClauses(rule, AS_WRITTEN));
+  const headRules = sortedRules(head).map((rule) => ruleClauses(rule, AS_WRITTEN));
   const headByName = new Map(headRules.map((rule) => [rule.name, rule]));
   const baseNames = new Set(baseRules.map((rule) => rule.name));
   const newRules = headRules.filter((rule) => !baseNames.has(rule.name));
@@ -600,6 +649,7 @@ function compareRules(
     const lost = rule.forbids.filter((clause) => keepers(clause).length === 0);
     const successor =
       (headByName.has(rule.name) ? rule.name : undefined) ??
+      // The same local name in another module, which a rule with no forbids needs.
       uniqueBest(
         newRules
           .filter((candidate) => displaySymbol(candidate.name) === displaySymbol(rule.name))
@@ -669,7 +719,6 @@ function compareRules(
   return { edited, renames: ruleRenames };
 }
 
-/** The clauses shown by their compared form, so two rules can be compared as text. */
 /** ` (renamed Name)` after a declaration that continues under another name, or nothing. */
 function renamedSuffix(name: string, headName: string): string {
   if (headName === name) {
@@ -679,15 +728,15 @@ function renamedSuffix(name: string, headName: string): string {
   return ` (renamed ${displaySymbol(headName) === displaySymbol(name) ? headName : displaySymbol(headName)})`;
 }
 
+/** The clauses shown by their compared form, so two rules can be compared as text. */
 function asKeys(rule: RuleClauses): RuleClauses {
   const asKey = (clause: Clause) => ({ ...clause, text: clause.key });
   return { ...rule, whens: rule.whens.map(asKey), forbids: rule.forbids.map(asKey) };
 }
 
-function authoredRules(model: Model): RuleInfo[] {
-  return model.rules
-    .filter((rule) => isAuthored(rule.name, model))
-    .toSorted((left, right) => compareCodepointStrings(left.name, right.name));
+/** Rules sorted by name. Lowering drops any rule a generated AST module declares. */
+function sortedRules(model: Model): RuleInfo[] {
+  return model.rules.toSorted((left, right) => compareCodepointStrings(left.name, right.name));
 }
 
 function formatNames(names: readonly string[]): string {
@@ -707,13 +756,9 @@ function compareTraits(
   report: Report
 ): Map<string, string> {
   const edited = new Map<string, string>();
-  for (const name of authoredNames(base.traits, base)) {
-    const baseTrait = base.traits.get(name);
+  for (const [name, baseTrait] of authoredEntries(base.traits, base)) {
     const headName = renames.traits.get(name) ?? name;
     const headTrait = head.traits.get(headName);
-    if (baseTrait === undefined) {
-      continue;
-    }
     if (headTrait === undefined) {
       report.note(`trait removed: ${displaySymbol(name)}`);
       continue;
@@ -788,11 +833,7 @@ function compareFinalForbids(
   report: Report
 ): void {
   const restored = restoreEdited(base, head, renames, edited);
-  for (const name of authoredNames(base.resources, base)) {
-    const baseResource = base.resources.get(name);
-    if (baseResource === undefined) {
-      continue;
-    }
+  for (const [name, baseResource] of authoredEntries(base.resources, base)) {
     const headName = renames.resources.get(name) ?? name;
     const headResource = head.resources.get(headName);
     const baseForbids = forbidTerms(baseResource, base, (target) => renamed(target, renames));
@@ -935,7 +976,6 @@ function compareContexts<Info extends RationaleInfo | MemoryInfo>(
   renames: Renames,
   report: Report
 ): void {
-  const moved = movedToModule(baseContexts, headContexts, base, head);
   const content =
     (map: ReadonlyMap<string, Info>, follow: Renames | undefined) => (name: string) => {
       const info = map.get(name);
@@ -950,21 +990,11 @@ function compareContexts<Info extends RationaleInfo | MemoryInfo>(
           : formatQualifiedTarget(follow === undefined ? target : renamedTarget(target, follow))
       ]);
     };
-  for (const [from, to] of pairBySignature(
-    authoredNames(baseContexts, base).filter((name) => !headContexts.has(name) && !moved.has(name)),
-    authoredNames(headContexts, head).filter(
-      (name) => !baseContexts.has(name) && ![...moved.values()].includes(name)
-    ),
-    content(baseContexts, renames),
-    content(headContexts, undefined)
-  )) {
-    moved.set(from, to);
-  }
-  for (const name of authoredNames(baseContexts, base)) {
-    const baseInfo = baseContexts.get(name);
-    if (baseInfo === undefined) {
-      continue;
-    }
+  const moved = followMoves(baseContexts, headContexts, base, head, [
+    LOCAL_NAME,
+    [content(baseContexts, renames), content(headContexts, undefined)]
+  ]);
+  for (const [name, baseInfo] of authoredEntries(baseContexts, base)) {
     const headName = headContexts.has(name) ? name : moved.get(name);
     const headInfo = headName === undefined ? undefined : headContexts.get(headName);
     const where = {
@@ -1008,7 +1038,7 @@ function compareContexts<Info extends RationaleInfo | MemoryInfo>(
         ...where,
         verb: "retargets",
         details: [
-          `  base: ${formatContextTarget(baseInfo)}${baseTargets[1] === formatQualifiedTarget(baseInfo.appliesTo ?? baseInfo.target) ? "" : ` (now ${baseTargets[1]})`}`,
+          `  base: ${formatContextTarget(baseInfo)}`,
           `  head: ${formatContextTarget(headInfo)}`
         ]
       });
@@ -1055,34 +1085,7 @@ function compareContexts<Info extends RationaleInfo | MemoryInfo>(
     }
     noteField(report, kind, name, "review_by", baseInfo.reviewBy, headInfo.reviewBy);
   }
-  const movedTo = new Set(moved.values());
-  for (const [from, to] of moved) {
-    report.note(`${kind} renamed: ${from} -> ${to}`);
-  }
-  for (const name of authoredNames(headContexts, head)) {
-    if (!baseContexts.has(name) && !movedTo.has(name)) {
-      report.note(`${kind} added: ${displaySymbol(name)}`);
-    }
-  }
-}
-
-/**
- * Pairs each base declaration missing from the head with the only new head
- * declaration of the same local name, which is the same declaration in another
- * module.
- */
-function movedToModule(
-  baseEntries: ReadonlyMap<string, unknown>,
-  headEntries: ReadonlyMap<string, unknown>,
-  base: Model,
-  head: Model
-): Map<string, string> {
-  return pairBySignature(
-    authoredNames(baseEntries, base).filter((name) => !headEntries.has(name)),
-    authoredNames(headEntries, head).filter((name) => !baseEntries.has(name)),
-    displaySymbol,
-    displaySymbol
-  );
+  noteRenamedAndAdded(kind, moved, baseContexts, authoredNames(headContexts, head), report);
 }
 
 function isMemory(info: RationaleInfo | MemoryInfo): info is MemoryInfo {
@@ -1165,33 +1168,22 @@ function compareImplementations(base: Model, head: Model, renames: Renames, repo
         implementation?.onChangeRequirement ?? ""
       ]);
     };
-  const pairs = new Map<string, string>();
-  for (const [baseSignature, headSignature] of [
+  const pairs = followMoves(baseImplementations, headImplementations, base, head, [
     [signature(baseImplementations, true), signature(headImplementations, true)],
-    [displaySymbol, displaySymbol],
+    LOCAL_NAME,
     [signature(baseImplementations, false), signature(headImplementations, false)]
-  ] as const) {
-    const taken = new Set(pairs.values());
-    for (const [from, to] of pairBySignature(
-      [...baseImplementations.keys()].filter(
-        (name) => !headImplementations.has(name) && !pairs.has(name)
-      ),
-      [...headImplementations.keys()].filter(
-        (name) => !baseImplementations.has(name) && !taken.has(name)
-      ),
-      baseSignature,
-      headSignature
-    )) {
-      pairs.set(from, to);
-    }
-  }
+  ]);
+  noteRenamedAndAdded(
+    "implementation",
+    pairs,
+    baseImplementations,
+    [...headImplementations.keys()],
+    report
+  );
   for (const [name, baseImplementation] of baseImplementations) {
     const headName = headImplementations.has(name) ? name : pairs.get(name);
     const headImplementation =
       headName === undefined ? undefined : headImplementations.get(headName);
-    if (headName !== undefined && headName !== name) {
-      report.note(`implementation renamed: ${name} -> ${headName}`);
-    }
     const requirement = baseImplementation.onChangeRequirement;
     if (requirement === undefined) {
       continue;
@@ -1222,19 +1214,12 @@ function compareImplementations(base: Model, head: Model, renames: Renames, repo
       });
     }
   }
-  const renamedTo = new Set(pairs.values());
-  for (const name of headImplementations.keys()) {
-    if (!baseImplementations.has(name) && !renamedTo.has(name)) {
-      report.note(`implementation added: ${displaySymbol(name)}`);
-    }
-  }
 }
 
 function compareBindings(base: Model, head: Model, report: Report): void {
-  const moved = movedToModule(base.bindings, head.bindings, base, head);
-  for (const name of authoredNames(base.bindings, base)) {
-    const binding = base.bindings.get(name);
-    if (binding === undefined || head.bindings.has(name) || moved.has(name)) {
+  const moved = followMoves(base.bindings, head.bindings, base, head, [LOCAL_NAME]);
+  for (const [name, binding] of authoredEntries(base.bindings, base)) {
+    if (head.bindings.has(name) || moved.has(name)) {
       continue;
     }
     report.edit({
@@ -1247,33 +1232,12 @@ function compareBindings(base: Model, head: Model, report: Report): void {
       base: binding.provenance
     });
   }
-  const movedTo = new Set(moved.values());
-  for (const [from, to] of moved) {
-    report.note(`binding renamed: ${from} -> ${to}`);
-  }
-  for (const name of authoredNames(head.bindings, head)) {
-    if (!base.bindings.has(name) && !movedTo.has(name)) {
-      report.note(`binding added: ${displaySymbol(name)}`);
-    }
-  }
-}
-
-function noteAddedTraits(base: Model, head: Model, renames: Renames, report: Report): void {
-  const renamedTo = new Set(renames.traits.values());
-  for (const name of authoredNames(head.traits, head)) {
-    if (!base.traits.has(name) && !renamedTo.has(name)) {
-      report.note(`trait added: ${displaySymbol(name)}`);
-    }
-  }
+  noteRenamedAndAdded("binding", moved, base.bindings, authoredNames(head.bindings, head), report);
 }
 
 function noteAddedGrants(base: Model, head: Model, renames: Renames, report: Report): void {
   const headToBase = new Map([...renames.components].map(([from, to]) => [to, from]));
-  for (const name of authoredNames(head.components, head)) {
-    const component = head.components.get(name);
-    if (component === undefined) {
-      continue;
-    }
+  for (const [name, component] of authoredEntries(head.components, head)) {
     const baseComponent = base.components.get(headToBase.get(name) ?? name);
     const baseGrants = new Set(
       [...(baseComponent?.grants.keys() ?? [])].map((grant) => {
@@ -1300,9 +1264,8 @@ function parseGrant(grant: string): { effect: string; target: string } | undefin
 
 function noteAddedReevaluations(base: Model, head: Model, report: Report): void {
   const baseKeys = new Set([...base.reevaluations.values()].map(reevaluationKey));
-  for (const name of authoredNames(head.reevaluations, head)) {
-    const reevaluation = head.reevaluations.get(name);
-    if (reevaluation !== undefined && !baseKeys.has(reevaluationKey(reevaluation))) {
+  for (const [, reevaluation] of authoredEntries(head.reevaluations, head)) {
+    if (!baseKeys.has(reevaluationKey(reevaluation))) {
       report.note(formatReevaluation(reevaluation));
     }
   }
@@ -1317,11 +1280,15 @@ function formatReevaluation(reevaluation: ReevaluationInfo): string {
   return `reevaluation added: ${displaySymbol(reevaluation.name)}${satisfies}${outcome}: ${quote(reevaluation.summary)}`;
 }
 
-/** The names in `entries` that an authored module declares, sorted. */
+/** The entries an authored module declares, sorted by name. */
+function authoredEntries<T>(entries: ReadonlyMap<string, T>, model: Model): [string, T][] {
+  return [...entries]
+    .filter(([name]) => isAuthored(name, model))
+    .toSorted(([left], [right]) => compareCodepointStrings(left, right));
+}
+
 function authoredNames(entries: ReadonlyMap<string, unknown>, model: Model): string[] {
-  return [...entries.keys()]
-    .filter((name) => isAuthored(name, model))
-    .toSorted(compareCodepointStrings);
+  return authoredEntries(entries, model).map(([name]) => name);
 }
 
 function isAuthored(name: string, model: Model): boolean {
