@@ -3,13 +3,13 @@
 // design memory, rationale, implementations, bindings, roles, policies, the
 // trait lists on resources, components, and functions, and the storage that
 // ties a resource to the code (--check-source-effects matches deletes by it).
-// Everything else
-// (components, grants, functions, effects, relations, changes, reevaluations,
-// attestations) describes the code, and stays as the change wrote it. Each rule
-// edit is reverted to its base version on its own and the model is checked
-// again; an error that appears only after the revert is one the edit silenced.
-// Relations of a custom kind, which no path, provider, or cycle rule follows,
-// are also read as the prelude kind they stand for (checkCustomKindRelations).
+// Everything else (components, grants, functions, effects, relations, changes,
+// reevaluations, attestations) describes the code, and stays as the change
+// wrote it. Each rule edit is reverted to its base version on its own and the
+// model is checked again; an error that appears only after the revert is one
+// the edit silenced. Relations of a custom kind, which no path, provider, or
+// cycle rule follows, are also read as the prelude kind they stand for
+// (checkCustomKindRelations).
 import {
   isBindingDecl,
   isComponentDecl,

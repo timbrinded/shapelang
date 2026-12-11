@@ -1,10 +1,11 @@
-// Cited-path existence: every source, evidence, observed, and enforced_by path
-// the model cites must name a file in the repository, and every implementation
-// `paths` glob and binding `when_changed` or `require_changed` glob must match
-// at least one. The
-// checker never reads the filesystem; callers pass the repository's file list,
-// just as they pass the changed files. Attestation sources are not checked,
-// since attesting a deletion names a removed file.
+// Repository paths the model names. Every source, evidence, observed, and
+// enforced_by path the model cites must name a file in the repository, and
+// every implementation `paths` glob and binding `when_changed` or
+// `require_changed` glob must match at least one. Attestation sources are not
+// checked, since attesting a deletion names a removed file. A function's
+// `source` must also lie within the paths of its own component's
+// implementations. The checker never reads the filesystem; callers pass the
+// repository's file list, just as they pass the changed files.
 import type { Model, Provenance, SemanticDiagnostic } from "../model.ts";
 import { splitQualifiedName } from "../display.ts";
 import { globMatcher, normalizeRepoPath } from "../globs.ts";

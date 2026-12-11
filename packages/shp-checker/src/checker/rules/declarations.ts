@@ -108,44 +108,35 @@ export function checkTraits(model: Model): SemanticDiagnostic[] {
  * protection and constrain nothing.
  */
 export function checkTraitApplications(model: Model): SemanticDiagnostic[] {
-  const diagnostics: SemanticDiagnostic[] = [];
-  for (const component of model.components.values()) {
-    for (const [traitName, traitProvenance] of component.classifiers) {
-      const reason = resourceOnlyReason(traitName, model);
-      if (reason !== undefined) {
-        diagnostics.push({
-          kind: "invalid_trait_application",
-          trait: traitName,
-          targetKind: "component",
-          target: component.name,
-          reason,
-          suggestedResource: ownedResource(component),
-          setsObligations: setsObligations(traitName, "component", model),
-          filePath: traitProvenance.filePath,
-          causedBy: [describeProvenance(traitProvenance)]
-        });
-      }
-    }
-    for (const fn of component.functions.values()) {
-      for (const [traitName, traitProvenance] of fn.shapeTraits) {
+  return [...model.components.values()].flatMap((component) =>
+    [
+      { targetKind: "component" as const, target: component.name, traits: component.classifiers },
+      ...[...component.functions.values()].map((fn) => ({
+        targetKind: "fn" as const,
+        target: `${component.name}.${fn.name}`,
+        traits: fn.shapeTraits
+      }))
+    ].flatMap(({ targetKind, target, traits }) =>
+      [...traits].flatMap(([traitName, traitProvenance]): SemanticDiagnostic[] => {
         const reason = resourceOnlyReason(traitName, model);
-        if (reason !== undefined) {
-          diagnostics.push({
-            kind: "invalid_trait_application",
-            trait: traitName,
-            targetKind: "fn",
-            target: `${component.name}.${fn.name}`,
-            reason,
-            suggestedResource: ownedResource(component),
-            setsObligations: setsObligations(traitName, "fn", model),
-            filePath: traitProvenance.filePath,
-            causedBy: [describeProvenance(traitProvenance)]
-          });
-        }
-      }
-    }
-  }
-  return diagnostics;
+        return reason === undefined
+          ? []
+          : [
+              {
+                kind: "invalid_trait_application",
+                trait: traitName,
+                targetKind,
+                target,
+                reason,
+                suggestedResource: ownedResource(component),
+                setsObligations: setsObligations(traitName, targetKind, model),
+                filePath: traitProvenance.filePath,
+                causedBy: [describeProvenance(traitProvenance)]
+              }
+            ];
+      })
+    )
+  );
 }
 
 function resourceOnlyReason(traitName: string, model: Model): string | undefined {
