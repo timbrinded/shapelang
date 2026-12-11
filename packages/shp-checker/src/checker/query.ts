@@ -317,9 +317,9 @@ export function explainShapeModules(
 }
 
 /**
- * Rules, reevaluations, and traits are looked up only after every other kind,
- * so a name they share with a resource, component, relation, or context still
- * explains that declaration as it did before these kinds were explainable.
+ * Rules, reevaluations, and traits are looked up after every other kind: a name
+ * one of them shares with a resource, component, relation, or context explains
+ * that declaration first.
  */
 function explainDecisionSymbol(model: Model, symbol: string): string | undefined {
   const rules = new Map(model.rules.map((rule) => [rule.name, rule]));
