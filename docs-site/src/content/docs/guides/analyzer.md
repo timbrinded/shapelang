@@ -223,22 +223,22 @@ caused by:
 
 warning: no implementation governs source paths
 
-The changed-file list names 1 source file, but no implementation declares on_change require shape_update, so coverage checks none of them against this model.
+The changed-file list names 1 file other than a .shape file, but no implementation declares on_change require shape_update, so coverage does not check it against this model.
 
 Errors from recorded decisions: forbidden effect in source. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-The warning appears because this example model has no `implementation`, so coverage checks nothing; the source check runs either way. A hint names a resource when its static target matches one of the resource's `storage` values, or, when no `storage` value matches, the resource's own name, ignoring case. Storage matching follows [Target](#how-comparison-works) above with one difference: when one side names a schema and the other does not, only the table names are compared, so `DELETE FROM public.revisions` matches a `storage` value of `revisions`. A hint is not reported when a function that cites the file, by `source` or by the effect's `evidence`, declares the same effect on the same resource, because the declared `forbidden effect` already reports it.
+The warning appears because this example model has no `implementation`, so coverage checks nothing; the source check runs either way. A hint names a resource when its static target matches one of the resource's `storage` values, or, when no `storage` value matches, the resource's own name, ignoring case. Storage matching follows [Target](#how-comparison-works) above with one difference: when one side names a schema and the other does not, only the table names are compared, so `DELETE FROM public.revisions` matches a `storage` value of `revisions`. A hint is not reported when a function that cites the file, by `source` or by the effect's `evidence`, declares the same effect on the same resource, because the declared `forbidden effect` already reports it. Because the match goes through `storage`, an edit that removes or changes a resource's `storage` value could hide a delete; `--check-loosening` restores the base value and reports the edit as rule loosening when the delete comes back.
 
 The check is lexical. It catches the obvious cases, such as a purge job left out of the model, attested with a false reason, or moved to a file no implementation governs. It does not stop a determined workaround. These pass it:
 
 - a hint without a static target, such as a table name held in a variable or SQL built at runtime;
 - every case under [Limits](#limits);
-- files whose path matches `*.test.*`, `*.spec.*`, or `__tests__/`, which are skipped because test teardown routinely empties tables;
-- code inside a function named `down`, which is skipped as a migration's rollback;
+- test code, which is skipped because test setup and teardown routinely empty tables: files named `*.test.*` or `*.spec.*`, and files under a `test/`, `tests/`, or `__tests__/` directory;
+- the rollback of a migration file, a file under a `migration/` or `migrations/` directory, which is skipped because it undoes the migration that created the table. Rollback code is the body of a function or method named `down`, including callbacks nested in it; a function assigned to `down`, as in `exports.down = function (knex) {...}` or `down: async (queryInterface) => {...}`; a `.down.sql` file; and the SQL after a `-- migrate:down`, `-- +migrate Down`, or `-- +goose Down` comment, up to the next up marker;
 - files outside the changed-file list, and files the change deleted.
 
-Treat the skipped paths as known bypasses and review them as such.
+Treat the skipped paths as known bypasses and review them as such. A function named `down` outside a migration directory is checked like any other code. Seed scripts are checked too, so a seed that empties a protected table needs a reason in the pull request, as [Run Shape in CI](/shapelang/guides/ci/#approve-a-rule-loosening) describes.
 
 ## Responding to a warning
 

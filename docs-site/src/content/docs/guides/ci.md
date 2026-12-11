@@ -39,7 +39,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           if [ -n "$BASE_REF" ]; then
-            shp check --changed-files changed.txt --base-ref "origin/$BASE_REF" --check-cited-paths --check-loosening --check-source-effects
+            shp check --changed-files changed.txt --base-ref "origin/$BASE_REF" --check-cited-paths --check-loosening
           else
             shp check --changed-files changed.txt
           fi
@@ -53,7 +53,11 @@ jobs:
 - `--check-loosening` fails when an edit to the rules is what lets the pull request pass, for example removing `AppendOnly` from a resource so that a new purge job is allowed, or narrowing an implementation's `paths`. It needs `--base-ref`, and both flags are available in the v0.10.0 pin above. See [Approve a rule loosening](#approve-a-rule-loosening) for the case where someone asked for the change.
 - Not in the pinned release yet: `--check-loosening` also fails when the pull request removes or narrows any recorded decision, for example deleting a rule or rewriting a memory's summary, whether or not anything depends on it. Added grants and new reevaluations are listed but do not fail. A base model that this `shp` cannot parse fails the step with `error: rule loosening and decision edits were not checked` rather than skipping the comparison; approving a run with that error approves the whole comparison, so read the `.shape` diff by hand first.
 - `--check-cited-paths` fails when a `source` or `evidence` path the model cites is not a file in the repository, so a renamed or deleted file cannot leave a stale citation behind. See [Cited paths](/shapelang/reference/cli/#cited-paths).
-- Not in the pinned release yet: `--check-source-effects` scans each changed source file lexically and fails when it deletes, truncates, or drops a resource that a final forbid protects, whatever the model says about that file. A resource is matched by its `storage` value or its name. The check skips test files and migration `down` functions, and it does not see a table name held in a variable; [Analyzer Hints](/shapelang/guides/analyzer/#gate) lists its limits.
+- `--check-source-effects` scans each changed source file lexically and fails when it deletes, truncates, or drops a resource that a final forbid protects, whatever the model says about that file. A resource is matched by its `storage` value or its name, and `--check-loosening` reports an edit to `storage` that hides such a delete. The check skips test code and the rollback of a migration file, and it does not see a table name held in a variable; [Analyzer Hints](/shapelang/guides/analyzer/#gate) lists its limits. A seed script that empties a protected table fails, and needs a reason like any other exception. The flag is not in the pinned release yet. Once `shp check --help` lists it, the pull-request line becomes:
+
+  ```bash
+  shp check --changed-files changed.txt --base-ref "origin/$BASE_REF" --check-cited-paths --check-loosening --check-source-effects
+  ```
 - Design-memory freshness is off by default. To enforce it, add `--as-of YYYY-MM-DD`, which gives the same result on every run, rather than `--strict-freshness`, which uses today's date (UTC). Both flags are in the [CLI Reference](/shapelang/reference/cli/).
 
 A push has no base ref, so this job writes an empty list on push. The push run then checks conformance only, because coverage and bindings check nothing with an empty list; pull requests carry the change-set gate. To check pushes as well, diff `${{ github.event.before }}` against `HEAD`. That SHA is all zeros when the push creates the branch, and the diff then fails.
@@ -64,7 +68,7 @@ A push has no base ref, so this job writes an empty list on push. The push run t
 
 ### A reason in the pull request body
 
-For a small team, the simplest policy is a reason in the pull request description. Split the gate in two. The `Shape` job above drops `--check-loosening` and `--check-source-effects`, so every other error still fails it. A second workflow runs the check with both flags and passes when the pull request body explains each reported edit, in a visible section headed `## Rule loosening`, with one line per edit that names the edited declaration, or the resource the source acts on, and gives a reason of at least three words:
+For a small team, the simplest policy is a reason in the pull request description. Split the gate in two. Remove `--check-loosening` and `--check-source-effects` from the `Shape` job above, so every other error still fails it. A second workflow runs the check with those flags and passes when the pull request body explains each reported edit, in a visible section headed `## Rule loosening`, with one line per edit that names the edited declaration, or the resource the source acts on, and gives a reason of at least three words:
 
 ```markdown
 ## Rule loosening
@@ -95,18 +99,20 @@ jobs:
       - env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          shp check --changed-files changed.txt --base-ref "origin/$BASE_REF" --check-cited-paths --check-loosening --check-source-effects > loosening.log 2>&1 || true
+          shp check --changed-files changed.txt --base-ref "origin/$BASE_REF" --check-cited-paths --check-loosening > loosening.log 2>&1 || true
           cat loosening.log
           node .github/scripts/check-loosening-rationale.mjs loosening.log
 ```
 
 - Copy the script into your repository. It reads the body from the pull request event, so it needs no token.
+- The script fails when `shp` printed no result, for example when it does not know a flag, so a usage error never passes as "nothing to explain".
+- Add `--check-source-effects` to the `shp check` line once the pinned release has it; the script already reads its reports.
 - A coding agent can write the body as easily as the code. The reason does not stop the change; it makes the decision visible, so a reviewer reads it before merging.
 - Editing the body reruns only this workflow.
 
 ### A label from a maintainer
 
-A team with designated approvers can require a label that a maintainer adds after reading the change instead. The check then runs without `--check-loosening` and `--check-source-effects`, and every other error still fails the job:
+A team with designated approvers can require a label that a maintainer adds after reading the change instead. The check then runs without `--check-loosening` (and `--check-source-effects`, once the pinned release has it), and every other error still fails the job:
 
 ```yaml
 on:
@@ -125,7 +131,7 @@ on:
           elif [ "$LOOSENING_APPROVED" = "true" ]; then
             shp check --changed-files changed.txt --base-ref "origin/$BASE_REF" --check-cited-paths
           else
-            shp check --changed-files changed.txt --base-ref "origin/$BASE_REF" --check-cited-paths --check-loosening --check-source-effects
+            shp check --changed-files changed.txt --base-ref "origin/$BASE_REF" --check-cited-paths --check-loosening
           fi
 ```
 

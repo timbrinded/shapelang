@@ -13,7 +13,7 @@ Use this when choosing, sequencing, or interpreting `shp` commands. The released
 
 | Command | Use it for | Do not use it for |
 | --- | --- | --- |
-| `shp check [--allow-unknown-effects] [--changed-files changed.txt] [--base-ref REF \| --base-model DIR] [--check-loosening] [--check-cited-paths] [--as-of YYYY-MM-DD \| --strict-freshness] [files...]` | Full model validation and diagnostics. Draft mode makes only explicit unknown effects non-fatal; a base counts only current attestations; `--check-loosening` reports rule edits that let a change pass and every edit to a recorded decision; `--check-cited-paths` rejects missing cited files; freshness flags make stale design memory fail. | Formatting or source analysis. |
+| `shp check [--allow-unknown-effects] [--changed-files changed.txt] [--base-ref REF \| --base-model DIR] [--check-loosening] [--check-source-effects] [--check-cited-paths] [--as-of YYYY-MM-DD \| --strict-freshness] [files...]` | Full model validation and diagnostics. Draft mode makes only explicit unknown effects non-fatal; a base counts only current attestations; `--check-loosening` reports rule edits that let a change pass and every edit to a recorded decision; `--check-source-effects` fails when changed source deletes, truncates, or drops a table that a final forbid protects, whatever the model says about it; `--check-cited-paths` rejects missing cited files; freshness flags make stale design memory fail. | Formatting, or source analysis beyond the lexical `--check-source-effects` scan. |
 | `shp coverage --changed-files changed.txt [--base-ref REF \| --base-model DIR] [files...]` | Enforcing global model updates or attestations for governed changed files. | Normal validation without a changed-files list. |
 | `shp attest prune (--base-ref REF \| --base-model DIR) [files...]` | Deleting attestations that are unchanged from the base, the ones `check` reports as stale. | Removing an attestation written for the current change. |
 | `shp fmt [--check] [files...]` | Canonical formatting or review-safe format checks. | Semantic validation. |
@@ -65,7 +65,7 @@ When a base is available, use the same base as the changed-file list:
 ```bash
 shp check --changed-files changed.txt --base-ref <base> --check-cited-paths
 shp attest prune --base-ref <base>
-shp check --changed-files changed.txt --base-ref <base> --check-loosening
+shp check --changed-files changed.txt --base-ref <base> --check-loosening --check-source-effects
 ```
 
 Pruning removes attestations already present at the base; it does not supply
@@ -87,6 +87,15 @@ release yet; there, only rule loosening is reported. Passing it does not prove
 that every semantic weakening is safe; use contract review for that question.
 Restore a weakened rule or decision unless the maintainer explicitly requested
 that change.
+
+`--check-source-effects` needs `--changed-files`. It scans each changed source
+file that still exists with the lexical analyzer and reports, as
+`error: forbidden effect in source`, a delete, truncate, or drop whose static
+table name matches a resource's `storage` (or its name) when a final forbid on
+that resource rules the effect out. It skips test code and the rollback of a
+migration file, and it does not see a table name held in a variable. Change the
+code; do not edit the resource's `storage` or traits to clear it, which
+`--check-loosening` reports.
 
 Guarded refactor review:
 

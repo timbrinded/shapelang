@@ -4,7 +4,7 @@ Shape is a small language for writing architecture claims in `.shape` files, and
 
 `shp` judges only those declared claims. It reads `.shape` files and, when given, a list of changed files. It never runs application source, and reads it only under `--check-source-effects`, which scans changed files lexically for deletes that a recorded final forbid rules out. So it does not prove that the implementation matches them, and it does not replace tests, typechecks, or code review.
 
-![shp check reads only the authored .shape files and changed.txt and accepts or rejects them; the application source that evidence refs point at stays outside the checker, judged by tests, typechecks, and code review.](docs-site/src/assets/diagrams/product-boundary.svg)
+![shp check reads the authored .shape files and changed.txt, and reads changed source lexically only under --check-source-effects, then accepts or rejects the claims; it never runs the application source that evidence refs point at, which tests, typechecks, and code review still judge.](docs-site/src/assets/diagrams/product-boundary.svg)
 
 ## Example
 
@@ -79,15 +79,16 @@ steps:
       fetch-depth: 0
   - uses: timbrinded/shapelang@v0.10.0
   - run: shp fmt --check
-  - env:
+  - if: github.event_name == 'pull_request'
+    env:
       BASE: ${{ github.base_ref }}
     run: |
       git diff --name-only --no-renames "origin/$BASE...HEAD" > changed.txt
       shp check --changed-files changed.txt --base-ref "origin/$BASE" \
-        --check-cited-paths --check-loosening --check-source-effects
+        --check-cited-paths --check-loosening
 ```
 
-With this gate, a pull request that adds `db.deleteFrom("revisions")` to the writing app fails, whether the model declares the purge, attests the file, or leaves it out, as long as `Revision` names its table with `storage postgres.table("revisions")`. `--check-source-effects` is newer than v0.10.0, so leave it out while you pin that release. [Run Shape in CI](https://timbrinded.github.io/shapelang/guides/ci/) explains each flag and how to accept a reviewed exception.
+The next release adds `--check-source-effects`; it is not in the pinned release yet. Once `shp check --help` lists it, add it to the `shp check` line. With it, a pull request that adds `db.deleteFrom("revisions")` to the writing app fails, whether the model declares the purge, attests the file, or leaves it out, as long as `Revision` names its table with `storage postgres.table("revisions")`. [Run Shape in CI](https://timbrinded.github.io/shapelang/guides/ci/) explains each flag and how to accept a reviewed exception.
 
 The setup action installs the release named by `version` when given; otherwise, the release named by a version-tag ref such as `@v0.10.0`; otherwise, the latest release:
 

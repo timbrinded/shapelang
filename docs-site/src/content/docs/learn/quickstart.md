@@ -48,15 +48,6 @@ resource Revision : AppendOnly {
   storage postgres.table("revisions")
 }
 
-rationale RevisionsAreRecoverable : DesignRationale<resource Revision> {
-  applies_to resource Revision
-  why Recoverability
-  summary "Writers must always be able to recover an earlier revision, so revisions are never deleted."
-  who {
-    owner HistoryTeam
-  }
-}
-
 component RevisionLog {
   owns Revision
   grants Append<Revision>
@@ -82,6 +73,15 @@ implementation RevisionLogImpl {
   conforms_to RevisionLog
   on_change require shape_update
 }
+
+rationale RevisionsAreRecoverable : DesignRationale<resource Revision> {
+  applies_to resource Revision
+  why Recoverability
+  summary "Writers must always be able to recover an earlier revision, so revisions are never deleted."
+  who {
+    owner HistoryTeam
+  }
+}
 ```
 
 Each declaration is a claim:
@@ -89,12 +89,12 @@ Each declaration is a claim:
 - `module history` names the namespace the declarations belong to.
 - `resource Revision : AppendOnly` declares a resource, the data the claims protect, and attaches the `AppendOnly` trait to it. The resource need not exist as a runtime type. `AppendOnly` comes from Shape's built-in prelude, which defines it with three final forbids on the resource: `HardDelete`, `Truncate`, and `DropStorage`. Do not redeclare it: a `trait AppendOnly` in the same module replaces the prelude trait, and, once the pinned release has the check, fails with `weakened prelude trait` unless it restates all three forbids.
 - `storage postgres.table("revisions")` names the table that holds the resource. The gate below uses it to recognise code that deletes from `revisions`.
-- `rationale RevisionsAreRecoverable` records why the decision exists and who owns it. Errors that come from the decision quote it, so the person who meets the error knows what it protects and whom to ask.
 - `component RevisionLog` is the part of the system that owns the resource. `owns Revision` records that ownership for reviewers; the checker only checks that the resource exists, and ownership does not affect grants.
 - `grants Append<Revision>` permits the component's functions to emit that effect. An effect is an operation name, optionally targeted at a resource in angle brackets; names are free identifiers that the checker matches literally against grants and final forbids. A function that emits a targeted effect its component does not grant fails with `missing grant`, so grant only what the component needs.
 - `fn appendRevision` summarises a source function; it is not an implementation. `effects complete { ... }` claims that the listed effects are all the function has.
 - `source` and `evidence` are refs written `tag("path#symbol")`. `source` points at the function, and `evidence` at the code behind one effect. Reviewers follow the refs to check the claim, and coverage uses their paths to match changed files to the model. Prefer `#symbol` anchors to line numbers, which go stale.
 - `implementation RevisionLogImpl` governs the files under `src/history/`. With `on_change require shape_update`, a change to any of them must come with a Shape update or an attestation; without it, nothing ties the code to the model and the gate below cannot fail.
+- `rationale RevisionsAreRecoverable` records why the decision exists and who owns it. Errors that come from the decision quote it, so the person who meets the error knows what it protects and whom to ask.
 
 Structural links between components, such as the editor calling the revision log, are top-level `relation` declarations, never members of a component. See [Relations and Graph Rules](/shapelang/concepts/relations/).
 
@@ -169,7 +169,7 @@ attest no_shape_change {
 }
 ```
 
-With that attestation in `shape/history.shape`, the same command passes. `--check-source-effects` closes this gap for obvious deletes: it reads each changed source file lexically, and fails when the code deletes, truncates, or drops a resource that a final forbid protects, whatever the model says about that file:
+With that attestation in `shape/history.shape`, the same command passes. `--check-source-effects` closes this gap for obvious deletes: it reads each changed source file lexically, and fails when the code deletes, truncates, or drops a resource that a final forbid protects, whatever the model says about that file. The flag is not in the release this page pins yet; once `shp check --help` lists it, this is what it prints:
 
 ```bash
 shp check --changed-files changed.txt --base-ref origin/main --check-source-effects
@@ -198,7 +198,7 @@ The check is lexical, so it catches the obvious delete, not a determined workaro
 
 - a table name held in a variable, such as `db.deleteFrom(table)`, or SQL built at runtime;
 - a false reason in an attestation, for anything other than a delete, truncate, or drop that the scanner recognises;
-- deletes in test files and in migration `down` functions, which the check skips.
+- deletes in test code and in the rollback of a migration file, which the check skips.
 
 [Analyzer Hints](/shapelang/guides/analyzer/#gate) lists the forms it recognises. Review still has to read the code behind every attestation.
 
@@ -211,15 +211,6 @@ module history
 
 resource Revision : AppendOnly {
   storage postgres.table("revisions")
-}
-
-rationale RevisionsAreRecoverable : DesignRationale<resource Revision> {
-  applies_to resource Revision
-  why Recoverability
-  summary "Writers must always be able to recover an earlier revision, so revisions are never deleted."
-  who {
-    owner HistoryTeam
-  }
 }
 
 component RevisionLog {
@@ -253,6 +244,15 @@ implementation RevisionLogImpl {
   }
   conforms_to RevisionLog
   on_change require shape_update
+}
+
+rationale RevisionsAreRecoverable : DesignRationale<resource Revision> {
+  applies_to resource Revision
+  why Recoverability
+  summary "Writers must always be able to recover an earlier revision, so revisions are never deleted."
+  who {
+    owner HistoryTeam
+  }
 }
 ```
 
@@ -371,18 +371,19 @@ steps:
       fetch-depth: 0
   - uses: timbrinded/shapelang@v0.10.0
   - run: shp fmt --check
-  - env:
+  - if: github.event_name == 'pull_request'
+    env:
       BASE: ${{ github.base_ref }}
     run: |
       git diff --name-only --no-renames "origin/$BASE...HEAD" > changed.txt
       shp check --changed-files changed.txt --base-ref "origin/$BASE" \
-        --check-cited-paths --check-loosening --check-source-effects
+        --check-cited-paths --check-loosening
 ```
 
 - `fetch-depth: 0` fetches the base branch, which the diff and `--base-ref` read.
 - `--no-renames` lists a moved file's old path as well as its new one, so moving governed code out of `src/history/` cannot hide it from coverage.
 - `--check-cited-paths` fails when the model cites a file that no longer exists.
 - `--check-loosening` fails when the change removes or narrows a recorded decision, such as `AppendOnly` on `Revision`.
-- `--check-source-effects` fails on the purge above, whatever the model says about it. It is newer than v0.10.0: leave it out while the job pins v0.10.0.
+- `--check-source-effects` fails on the purge above, whatever the model says about it. It is not in the pinned release yet; once that release's `shp check --help` lists it, add it to the `shp check` line.
 
 [Keep the Model Current](/shapelang/guides/keep-model-current/) explains how source changes and model updates travel together. [Run Shape in CI](/shapelang/guides/ci/) explains each flag and how to accept a change that the decision's owner asked for.

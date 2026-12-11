@@ -86,12 +86,13 @@ Coverage cannot see a path that no such implementation governs: that path can ch
 
 ## What counts as covered and current
 
-A `.shape` file is *current* when it is in the changed-file list. A changed governed file is *covered* when either of these exists:
+A `.shape` file is *current* when it is in the changed-file list. A changed governed file is *covered* when one of these exists:
 
 - **A Shape update.** In a current `.shape` file, a function's `source`, or the `evidence` on an entry in its `effects complete` summary, names the changed file.
 - **A current attestation.** An `attest no_shape_change` has a `source` that names the changed file and a `reason` that is not empty or whitespace. With a base model (`--base-ref` or `--base-model`), it is current only when its kind, path, and reason are new relative to that base. Without one, it is current when its `.shape` file is current.
+- **A recorded move.** The changed file was deleted, and, with a base model, a function whose `source` named it at the base now names another changed path in a current `.shape` file. See [Moved files](#moved-files).
 
-![Coverage decision for one changed file: an ungoverned or .shape file needs nothing, and a governed file passes only with a current source or evidence reference or a current no_shape_change attestation, otherwise coverage fails.](../../../assets/diagrams/coverage-decision.svg)
+![Coverage decision for one changed file: an ungoverned or .shape file needs nothing, and a governed file passes only with a current source or evidence reference, a recorded move of a deleted file, or a current no_shape_change attestation, otherwise coverage fails.](../../../assets/diagrams/coverage-decision.svg)
 
 Matching compares exact paths after dropping any `#anchor` and any `:line` or `:line-line` suffix. So `ts("src/history/export.ts#exportRevisions")` matches `src/history/export.ts`, but `ts("src/history")` matches nothing below that directory. The tag (`ts`, `md`, and so on) is any identifier and plays no part in the match. Other details:
 
@@ -158,7 +159,7 @@ Deleting a governed file needs one more step. The deleted path still appears in 
 
 ### Moved files
 
-With `--no-renames`, a moved file appears in the list twice: its old path as a deletion and its new path as an addition. Update the `source` of each function that moved with it to the new path, in a `.shape` file in the list, and both paths are covered. The new path is cited by the updated function. The old path is covered because, with a base model (`--base-ref` or `--base-model`), a function whose `source` named it at the base now names another changed path, which is the record of the move. If `src/history/log.ts` becomes `src/history/revisions.ts`:
+With `--no-renames`, a moved file appears in the list twice: its old path as a deletion and its new path as an addition. Update the `source` of each function that moved with it to the new path, in a `.shape` file in the list, and both paths are covered. The new path is cited by the updated function. The old path is covered because it no longer exists and, with a base model (`--base-ref` or `--base-model`), a function whose `source` named it at the base now names another changed path, which is the record of the move. A file that still exists at its old path was not moved: if it changed, it needs its own Shape update or attestation, even when its function now cites another file. If `src/history/log.ts` becomes `src/history/revisions.ts`:
 
 ```text
 shape/history.shape

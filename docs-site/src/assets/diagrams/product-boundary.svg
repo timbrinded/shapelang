@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 496" role="img" aria-labelledby="t d">
   <title id="t">What the Shape checker reads</title>
-  <desc id="d">Application source sits outside the checker boundary, where tests, typechecks, and code review still apply. Claims in .shape files point reviewers at source through evidence references. shp check reads only the .shape files and a changed-file list, then accepts the claims or rejects them with a diagnostic that names the failing claim.</desc>
+  <desc id="d">Application source sits outside the checker boundary, where tests, typechecks, and code review still apply. Claims in .shape files point reviewers at source through evidence references. shp check reads the .shape files and a changed-file list, and reads changed source lexically only under --check-source-effects; it never runs source. It then accepts the claims or rejects them with a diagnostic that names the failing claim.</desc>
   <style>
     .paper{fill:#f6f4ee}.grid{stroke:#e6e1d4}.gridM{stroke:#dbd4c4}
     .ink{fill:#1d2b34}.inkS{stroke:#1d2b34}.mute{fill:#5d6c74}.muteS{stroke:#8a959a}
@@ -83,7 +83,8 @@
   <path d="M392 302H252" fill="none" class="muteS" stroke-width="1.1" stroke-dasharray="2 3" marker-end="url(#dot)"/>
   <g class="mono mute" font-size="11.5">
     <text x="320" y="384">evidence points reviewers at source;</text>
-    <text x="320" y="400">shp never opens or runs it</text>
+    <text x="320" y="400">shp never runs it, and reads changed</text>
+    <text x="320" y="416">source only under --check-source-effects</text>
   </g>
 
   <!-- changed-file input -->

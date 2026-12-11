@@ -108,7 +108,7 @@ The `source` and `evidence` refs point at the purge code, but the checker never 
 
 ## Where Shape sits in review
 
-![shp check reads only the authored .shape files and changed.txt and accepts or rejects them; the application source that evidence refs point at stays outside the checker, judged by tests, typechecks, and code review.](../../assets/diagrams/product-boundary.svg)
+![shp check reads the authored .shape files and changed.txt, and reads changed source lexically only under --check-source-effects, then accepts or rejects the claims; it never runs the application source that evidence refs point at, which tests, typechecks, and code review still judge.](../../assets/diagrams/product-boundary.svg)
 
 In a pull request that touches the architecture, three parties act on the same change:
 
@@ -124,7 +124,7 @@ Tests, typechecks, and code review keep running beside Shape.
 - **Unknown effects must be explicit.** Write `effects unknown` while a function's effects are not known, because an empty `effects complete {}` claims the function has none. Strict `shp check` rejects `effects unknown` in authored modules, so unresolved analysis fails the check.
 - **Coverage checks that the model changed, not that it is right.** A function `source` or effect `evidence` ref for the changed path satisfies coverage whenever its `.shape` file is part of the change, and so does a `no_shape_change` attestation that is new relative to the base model, whether or not the claim is accurate. See [Keep the Model Current](/shapelang/guides/keep-model-current/).
 - **Guards fire only from `change` declarations.** A guard requires a `reevaluation` when a `change` declaration modifies or removes its target; editing the target's declaration in place in the Shape model triggers nothing. See [Design Memory](/shapelang/concepts/design-memory/).
-- **Hints and drafts are advisory.** `shp analyze`, `shp ast`, and `shp author` inform the author; only `shp check` decides whether the model passes. `shp analyze --shape-files` exits 1 when it reports a warning, but it never changes the result of `shp check`. See [Analyzer Hints](/shapelang/guides/analyzer/).
+- **Hints and drafts are advisory.** `shp analyze`, `shp ast`, and `shp author` inform the author; only `shp check` decides whether the model passes. `shp analyze --shape-files` exits 1 when it reports a warning, but it never changes the result of `shp check`. The one route from analyzer hints to a result is `shp check --check-source-effects`, which fails a change whose source deletes, truncates, or drops a resource that a final forbid protects. See [Analyzer Hints](/shapelang/guides/analyzer/).
 
 ## Reading paths
 

@@ -14,9 +14,10 @@ Every picture must be as accurate as the prose beside it.
   - `effects unknown` is a safe final state.
   - A grant, rationale, memory, reevaluation, or attestation overrides a final forbid.
   - Structural links live inside a component.
-  - Advisory output (drafts, analyzer hints, critic advisories) decides whether a model passes.
+  - Advisory output (drafts, critic advisories, `shp analyze` warnings) decides whether a model passes. Analyzer hints decide only through `shp check --check-source-effects`.
   - An attestation satisfies a guard or replaces a `reevaluation`.
-  - `shp check` runs application source, or reads it beyond what `--check-source-effects` allows. `shp check` reads changed source only under `--check-source-effects`, lexically, to test recorded final forbids; it never runs it.
+  - `shp check` runs application source.
+  - `shp check` reads application source other than the changed files, or reads those without `--check-source-effects`.
   - `owns` is runtime allocation.
 - The Markdown alt text states the diagram's assertion in one sentence. The SVG's `<title>` names the figure, and its `<desc>` restates the assertion.
 
