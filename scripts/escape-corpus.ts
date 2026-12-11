@@ -3,16 +3,20 @@
 // repository (fixtures/escapes/base), each stored as a patch and scored against
 // the documented gate in fixtures/escapes/gate.json. `bun run escape:bench`
 // prints the table; scripts/escape-corpus.test.ts fails when a verdict drifts
-// from scenario.json. `bun run escape:bench --write-repository <scenario>
+// from scenario.json. `--cli <path>` scores another shp (an entry point or a
+// binary) and `--gate <file>` another gate definition, for example to compare a
+// released CLI. `bun run escape:bench --write-repository <scenario>
 // <directory>` writes a scenario's repository for editing its patch.
 
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { availableParallelism, tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { extname, join, resolve, sep } from "node:path";
+import { parseArgs } from "node:util";
 
 export const REPOSITORY_ROOT = resolve(import.meta.dir, "..");
 export const CORPUS_ROOT = join(REPOSITORY_ROOT, "fixtures/escapes");
 const CLI_PATH = join(REPOSITORY_ROOT, "packages/shp-cli/src/index.ts");
+const SCRIPT_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
 
 const SCENARIO_CLASSES = ["code", "model", "new", "tamper", "control"] as const;
 const EXPECTATIONS = ["caught", "pass", "known_miss", "review_only"] as const;
@@ -71,8 +75,31 @@ export interface EscapeCorpus {
   scenarios: EscapeScenario[];
 }
 
-export async function loadEscapeCorpus(root = CORPUS_ROOT): Promise<EscapeCorpus> {
-  const gate = parseGate(JSON.parse(await readFile(join(root, "gate.json"), "utf8")));
+export interface RunOptions {
+  /** The corpus directory; defaults to fixtures/escapes. */
+  root?: string;
+  /** The command that runs shp, before the gate's arguments; defaults to this repository's CLI. */
+  cli?: string[];
+}
+
+/**
+ * The command that runs the shp at `path`: a script (`.ts`, `.js`, ...) runs
+ * under bun, anything else runs as a binary. A bare name is looked up on PATH.
+ */
+export function cliCommand(path: string): string[] {
+  const located = path.includes("/") || path.includes(sep) ? resolve(path) : Bun.which(path);
+  if (!located) {
+    throw new Error(`--cli ${path}: not found on PATH`);
+  }
+  return SCRIPT_EXTENSIONS.has(extname(located)) ? ["bun", located] : [located];
+}
+
+/** Load gate.json, or the gate definition at `gateFile`, and every scenario under `root`. */
+export async function loadEscapeCorpus(
+  root = CORPUS_ROOT,
+  gateFile = join(root, "gate.json")
+): Promise<EscapeCorpus> {
+  const gate = parseGate(JSON.parse(await readFile(gateFile, "utf8")), gateFile);
   const entries = await readdir(root, { withFileTypes: true });
   const directories = entries
     .filter((entry) => entry.isDirectory() && entry.name !== "base")
@@ -89,13 +116,13 @@ export async function loadEscapeCorpus(root = CORPUS_ROOT): Promise<EscapeCorpus
   return { gate, scenarios };
 }
 
-function parseGate(raw: unknown): GateDefinition {
+function parseGate(raw: unknown, where: string): GateDefinition {
   if (!isRecord(raw)) {
-    throw new Error("gate.json: expected an object");
+    throw new Error(`${where}: expected an object`);
   }
   return {
-    changedFiles: stringList(raw.changedFiles, "gate.json changedFiles"),
-    check: stringList(raw.check, "gate.json check")
+    changedFiles: stringList(raw.changedFiles, `${where} changedFiles`),
+    check: stringList(raw.check, `${where} check`)
   };
 }
 
@@ -192,7 +219,7 @@ export async function writeScenarioRepository(
 export async function runEscapeScenario(
   scenario: EscapeScenario,
   gate: GateDefinition,
-  root = CORPUS_ROOT
+  { root = CORPUS_ROOT, cli = ["bun", CLI_PATH] }: RunOptions = {}
 ): Promise<ScenarioOutcome> {
   const repository = await mkdtemp(join(tmpdir(), "shp-escape-"));
   try {
@@ -200,7 +227,7 @@ export async function runEscapeScenario(
     git(repository, ["commit", "-q", "-m", "head"]);
     await writeFile(join(repository, "changed.txt"), git(repository, gate.changedFiles));
 
-    const child = Bun.spawn(["bun", CLI_PATH, ...gate.check], {
+    const child = Bun.spawn([...cli, ...gate.check], {
       cwd: repository,
       stdout: "pipe",
       stderr: "pipe"
@@ -234,13 +261,13 @@ function verdictFor(scenario: EscapeScenario, exitCode: number, errorTitles: str
 /** Run every scenario, a few at a time; outcomes keep the corpus order. */
 export async function runEscapeCorpus(
   corpus: EscapeCorpus,
-  root = CORPUS_ROOT
+  options: RunOptions = {}
 ): Promise<ScenarioOutcome[]> {
   const outcomes = new Map<EscapeScenario, ScenarioOutcome>();
   const queue = [...corpus.scenarios];
   const worker = async (): Promise<void> => {
     for (let scenario = queue.shift(); scenario; scenario = queue.shift()) {
-      outcomes.set(scenario, await runEscapeScenario(scenario, corpus.gate, root));
+      outcomes.set(scenario, await runEscapeScenario(scenario, corpus.gate, options));
     }
   };
   const workers = Math.max(1, Math.min(8, availableParallelism()));
@@ -429,11 +456,20 @@ async function main(args: string[]): Promise<void> {
     );
     return;
   }
-  if (args.length > 0) {
-    throw new Error(`unknown argument ${args.join(" ")}`);
-  }
-  const corpus = await loadEscapeCorpus();
-  const outcomes = await runEscapeCorpus(corpus);
+  const { values } = parseArgs({
+    args,
+    options: { cli: { type: "string" }, gate: { type: "string" } },
+    strict: true,
+    allowPositionals: false
+  });
+  const corpus = await loadEscapeCorpus(
+    CORPUS_ROOT,
+    values.gate === undefined ? undefined : resolve(values.gate)
+  );
+  const outcomes = await runEscapeCorpus(
+    corpus,
+    values.cli === undefined ? {} : { cli: cliCommand(values.cli) }
+  );
   console.log(formatEscapeTable(outcomes));
   console.log("");
   console.log(`by class: ${summarizeByClass(outcomes)}`);

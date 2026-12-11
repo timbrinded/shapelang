@@ -138,3 +138,11 @@ files there, and save the patch with the `git diff` command it prints. If the
 old patch does not apply, the hunks that failed are left in `*.rej` files to
 apply by hand. For a new scenario, create its directory with `scenario.json`
 first.
+
+`bun run escape:bench` scores this repository's CLI against `gate.json` by
+default. To score another shp, such as a released binary or a master checkout,
+pass `--cli <path>`: a `.ts` or `.js` entry point runs under bun, any other file
+runs as a binary, and a bare name such as `shp` is looked up on `PATH`. To try
+another gate, pass `--gate <file>` with the same `changedFiles` and `check`
+fields as `gate.json`. A CLI whose grammar predates syntax a scenario uses
+reports a parse error for that scenario rather than a verdict on its decision.
