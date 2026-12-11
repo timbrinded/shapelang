@@ -154,7 +154,7 @@ component ShapeChecker {
     }
   fn explainShapeModules
     source ts("packages/shp-checker/src/checker/query.ts#explainShapeModules")
-    description "Explains resources, functions, components, relations, rationales, memories, rules, reevaluations, and traits, looking up rules, reevaluations, and traits only when no other kind matches and treating a trait name a module shadows as ambiguous; a resource lists the authored functions that declare an effect on it, the steps a path rule over provides follows; decisions print their why, summary, enforcing tests, evidence, and reevaluations newest first with invalid ones marked, guard sections quote each guard's summary, and a protects shape label that names no trait is marked as label only."
+    description "Explains resources, functions, components, relations, rationales, memories, rules, reevaluations, and traits, looking up rules, reevaluations, and traits only when no other kind matches and treating a trait name a module shadows as ambiguous; a resource lists the authored functions that declare an effect on it, the steps a path rule over provides follows; a component lists the Decision line of each memory or rationale on its functions and the rule clauses that bind it, forbid path from or to it, forbid provides except it, and forbid hypercycle over a relation kind it takes part in; decisions print their why, summary, enforcing tests, evidence, and reevaluations newest first with invalid ones marked, guard sections quote each guard's summary, and a protects shape label that names no trait is marked as label only."
     effects complete {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/query.ts")
