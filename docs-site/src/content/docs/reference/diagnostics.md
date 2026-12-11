@@ -347,6 +347,8 @@ caused by:
 
 **Cause.** A trait declares a plain `forbid`. Only `forbid final` rejects an effect, so a plain `forbid` reads as a protection while rejecting nothing. A plain `forbid` in a `rule` is reported as [`invalid rule`](#error-invalid-rule) with the same reason.
 
+This error is not in the pinned release yet.
+
 **Fix.** Write `forbid final Export<T>` to enforce it. If the effect is allowed, remove the line, but only if the decision's owner agrees: the plain `forbid` recorded an intent, so `--check-loosening` reports its removal as a [`decision edit`](#error-decision-edit).
 
 ### `error: invalid trait application`
@@ -364,6 +366,8 @@ caused by:
 ```
 
 **Cause.** A component or a function names a resource trait as a shape trait. A trait's final forbids apply only to the resource that has it, so `AppendOnly` on the component that stores revisions protects nothing. A trait is a resource trait when it has final forbids, when it has a type parameter bound to `Resource`, or when it is the condition of a rule with a final forbid, such as `PII` in `rule personal_revisions_kept { when R has PII; forbid final HardDelete<R> }`. The second form reads `but X takes a Resource type parameter T`, and the third `but PII is the condition of rule personal_revisions_kept, which forbids HardDelete<R> on the resource that has it`. When the trait also has a `require_context` for that kind of target, the fix adds `It also sets obligations for a component, so split it into two traits.` When the component owns a resource, the suggestion names the first one in codepoint order.
+
+This error is not in the pinned release yet.
 
 **Fix.** Attach the trait to the resource, as in `resource Revision : AppendOnly`, and remove it from the component or function. A trait that also carries a `require_context` for components belongs in two traits.
 
@@ -386,6 +390,8 @@ caused by:
 **Cause.** A component has at least one `implementation` with `paths` that `conforms_to` it, and one of its functions names a `source` file that none of those paths match. Grants describe what a component's code may do, so filing a function from another component's file under a component that grants the effect would let that code borrow the grant. Components without such an implementation, functions without a `source`, and generated functions are not checked.
 
 The third line names the components whose implementations hold the file. When none does, it reads `Declare the function under the component whose code is in that file, or fix its source path. If the file is DraftStore's code, add it to the paths of an implementation that conforms to DraftStore.`
+
+This error is not in the pinned release yet.
 
 **Fix.** Declare the function under the component that owns the file and give that component the grant it needs, which surfaces the decision to review. If the file really is the component's code and no other component's implementation holds it, widen an implementation's `paths` to include it. Widening them over another component's file instead is reported by `--check-loosening` as a [`rule loosening`](#error-rule-loosening).
 
@@ -503,7 +509,7 @@ caused by:
 - `rule condition trait X type parameter T has incompatible bound B; expected Resource`
 - `forbidden path endpoints must be distinct; use forbid hypercycle for cycles`
 - `relation kind K has no directed traversal semantics`, or `relation kinds K, L have no directed traversal semantics`: a `forbid path` or `forbid hypercycle` lists a kind other than `calls`, `callbacks`, `provides`, or `coordinated_call`. Such a kind contributes no steps, so the clause could never match.
-- `plain forbid Export<D> is not enforced; write forbid final, or remove it if the decision's owner agrees`: the rule has a plain `forbid`, which rejects nothing.
+- `plain forbid Export<D> is not enforced; write forbid final, or remove it if the decision's owner agrees`: the rule has a plain `forbid`, which rejects nothing This reason, and the same check for `forbid hypercycle`, is not in the pinned release yet.
 - `path endpoint X resolves to both a component and a resource`
 
 Only the offending part of an invalid rule is inert: an invalid final-forbid rule derives no forbid, and an invalid `forbid path` or `forbid hypercycle` clause is not evaluated.
@@ -1148,6 +1154,8 @@ caused by:
 ```
 
 **Cause.** A `rationale` or `memory` has a `when { review_by "…" }` value that is not a real ISO calendar date: free text, an unpadded date such as `2026-8-18`, or an impossible one such as `2026-02-30`. Freshness compares only real dates, so such a value would never fall due. This is reported on every run, with or without the freshness flags.
+
+This error is not in the pinned release yet.
 
 **Fix.** Write the date as `YYYY-MM-DD`, or remove the `when` block if the entry has no review date.
 

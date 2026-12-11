@@ -816,7 +816,7 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
 }
 ```
 
-A `review_by` value must be a real ISO `YYYY-MM-DD` calendar date. Any other value, such as `"next quarter"`, `"2026-8-18"`, or the impossible `"2026-02-30"`, fails every run with `invalid review_by`, so a review date can never be written in a form that is silently skipped.
+A `review_by` value must be a real ISO `YYYY-MM-DD` calendar date. Any other value, such as `"next quarter"`, `"2026-8-18"`, or the impossible `"2026-02-30"`, fails every run with `invalid review_by`, so a review date can never be written in a form that is silently skipped. `invalid review_by` is not in the pinned release yet.
 
 Freshness checking is off by default, and a valid `review_by` is then informational. A reference date turns it on:
 
