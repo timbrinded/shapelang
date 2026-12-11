@@ -197,6 +197,7 @@ export function explainShapeModules(
           .map((fingerprint) => `    ${formatFingerprintInfo(fingerprint)}`)
       );
     }
+    appendEffectFunctions(resource.name, model, lines);
     appendShapeTraitContext(
       { kind: "resource", name: resource.name },
       resource.traits,
@@ -699,6 +700,35 @@ function formatRelationExplanation(relation: HyperedgeInfo, model: Model): strin
   }
   appendContextAndGuardSections({ kind: "relation", name: relation.name }, model, lines);
   return lines.join("\n");
+}
+
+/**
+ * The authored functions that declare an effect on a resource, one line each
+ * with those effects. A `forbid path` over `provides` follows these as steps
+ * from the function's component to the resource.
+ */
+function appendEffectFunctions(resource: string, model: Model, lines: string[]): void {
+  const entries = [...model.components.values()].flatMap((component) =>
+    [...component.functions.values()].flatMap((fn) => {
+      if (fn.generatedAstCandidate || fn.effects.kind !== "complete") {
+        return [];
+      }
+      const effects = [
+        ...new Set(
+          fn.effects.entries
+            .filter((entry) => entry.term.target === resource)
+            .map((entry) => formatTerm(entry.term.name, resource))
+        )
+      ].sort(compareCodepointStrings);
+      return effects.length === 0
+        ? []
+        : [`    ${displaySymbol(component.name)}.${fn.name}: ${effects.join(", ")}`];
+    })
+  );
+  if (entries.length === 0) {
+    return;
+  }
+  lines.push("", "  functions with effects:", ...entries.sort(compareCodepointStrings));
 }
 
 function appendIncidence(vertex: string, model: Model, lines: string[]): void {

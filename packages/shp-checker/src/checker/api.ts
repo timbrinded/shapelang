@@ -51,9 +51,12 @@ export function checkShapeModules(
   }
   const composedOptions = { ...normalizedOptions, includeFacts: false };
   const baseInputs = normalizeModuleInputs(options.baseModules);
+  const baseModel = lowerShapeModules(baseInputs);
   const loosening = checkRuleLoosening({
     head: inputs,
     base: baseInputs,
+    headModel,
+    baseModel,
     headDiagnostics: result.diagnostics.filter(isSemantic),
     check: (composed) =>
       checkLoweredShapeModel(lowerShapeModules(composed), composedOptions).diagnostics.filter(
@@ -62,7 +65,6 @@ export function checkShapeModules(
     repoRoot: normalizedOptions.repoRoot,
     repositoryFiles: normalizedOptions.repositoryFiles
   });
-  const baseModel = lowerShapeModules(baseInputs);
   const decisionEdits = findDecisionEdits(
     options.compareHeadFilesOnly
       ? lowerShapeModules(headFiles(baseInputs, inputs, normalizedOptions.repoRoot))

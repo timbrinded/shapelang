@@ -1,0 +1,31 @@
+module publishing
+
+resource StoryEndpoint
+
+component Publisher {
+  fn registerStoryEndpoint
+    source ts("src/publishing/publisher.ts#registerStoryEndpoint")
+    effects complete {
+    }
+}
+
+component StoryMirror {
+  fn registerStoryMirror
+    source ts("src/publishing/mirror.ts#registerStoryMirror")
+    effects complete {
+    }
+}
+
+relation PublisherProvidesStories {
+  kind provides
+  connects Publisher -> StoryEndpoint
+}
+
+relation StoryMirrorServesStories {
+  kind serves
+  connects StoryMirror -> StoryEndpoint
+}
+
+rule publisher_only_story_endpoint {
+  forbid provides StoryEndpoint except Publisher
+}

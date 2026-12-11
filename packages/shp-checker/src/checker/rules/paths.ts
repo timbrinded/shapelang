@@ -116,3 +116,61 @@ export function checkUnmatchedPathGlobs(
     )
   ];
 }
+
+/**
+ * Reports a function whose `source` no implementation of its own component
+ * governs, when that component has at least one implementation (one that
+ * `conforms_to` it). A component's grants describe the code in its
+ * implementation's paths, so a function filed under it from another file could
+ * borrow a grant the code's real component lacks. Components without an
+ * implementation, and generated functions, are not checked.
+ */
+export function checkFunctionImplementations(model: Model, repoRoot: string): SemanticDiagnostic[] {
+  const implementationsByComponent = new Map<string, Model["implementations"]>();
+  for (const implementation of model.implementations) {
+    if (implementation.conformsTo !== undefined && implementation.paths.length > 0) {
+      implementationsByComponent.set(implementation.conformsTo, [
+        ...(implementationsByComponent.get(implementation.conformsTo) ?? []),
+        implementation
+      ]);
+    }
+  }
+  const diagnostics: SemanticDiagnostic[] = [];
+  for (const component of model.components.values()) {
+    const implementations = implementationsByComponent.get(component.name);
+    if (implementations === undefined) {
+      continue;
+    }
+    const matchers = implementations.flatMap((implementation) =>
+      implementation.paths.map((entry) => globMatcher(normalizeRepoPath(entry.glob, repoRoot)))
+    );
+    for (const fn of component.functions.values()) {
+      if (fn.source === undefined || fn.generatedAstCandidate) {
+        continue;
+      }
+      const source = normalizeRepoPath(normalizeShapeSourcePath(fn.source.path), repoRoot);
+      if (matchers.some((matches) => matches(source))) {
+        continue;
+      }
+      const sorted = implementations.toSorted((left, right) =>
+        compareCodepointStrings(left.name, right.name)
+      );
+      diagnostics.push({
+        kind: "function_outside_implementation",
+        component: component.name,
+        functionName: fn.name,
+        source,
+        implementations: sorted.map((implementation) => ({
+          name: implementation.name,
+          globs: implementation.paths.map((entry) => normalizeRepoPath(entry.glob, repoRoot))
+        })),
+        filePath: fn.provenance.filePath,
+        causedBy: [
+          describeProvenance(fn.provenance),
+          ...sorted.map((implementation) => describeProvenance(implementation.provenance))
+        ]
+      });
+    }
+  }
+  return diagnostics;
+}

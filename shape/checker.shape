@@ -100,12 +100,14 @@ component ShapeChecker {
     }
   fn checkRuleLoosening : RefactorSensitive
     source ts("packages/shp-checker/src/checker/loosening.ts#checkRuleLoosening")
-    description "Restores each rule-layer declaration, trait list, or resource storage value that the head removed or edited to its base version, one at a time and then together, re-checks each copy with the head's options, and reports rule_loosening for each edit whose revert adds rule-violation diagnostics; a resource renamed under the same owning component keeps its base traits for the comparison, and head claims are never replaced."
+    description "Restores each rule-layer declaration, trait list, or resource storage value that the head removed or edited to its base version, one at a time and then together, re-checks each copy with the head's options, and reports rule_loosening for each edit whose revert adds rule-violation diagnostics; a resource renamed under the same owning component keeps its base traits for the comparison, and head claims are never replaced. Separately, it reads each authored relation the change gives a custom kind as the prelude kind it stands for, provides from a component to a resource and calls between components when the relation is new, or its base kind when the kind changed from a prelude kind, checks all such readings together once, and reports rule_loosening, with the reading, for each relation that a new forbidden provides, path, or hypercycle witness names."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/loosening.ts#checkRuleLoosening")
       Read<BaseShapeModel>
         evidence ts("packages/shp-checker/src/checker/loosening.ts#findRuleEdits")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/loosening.ts#customKindReadings")
       Read<ParsedModule>
         evidence ts("packages/shp-checker/src/checker/loosening.ts#compose")
       Read<RepositoryFileList>
@@ -122,7 +124,7 @@ component ShapeChecker {
     }
   fn checkShapeModules : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
-    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown, stale attestations, and the ungoverned_changed_files warning are non-fatal. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result, quotes on each error a loosening silenced the decisions as the lowered base model records them, and adds the decision edits findDecisionEdits reports between the lowered base and head models, comparing only the base files at the checked paths when compareHeadFilesOnly is set and leaving out an edit a rule loosening already names, with its notes as decision changes. The base summary also records each authored function's source path and the file that declares it, the trait names, the change entries, the reevaluation summaries, and the enforced_by tests of each memory or rationale, so coverage can recognise a moved file and the guards can tell what is new in this change. findDecisionEdits also receives the changed and deleted files."
+    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown, stale attestations, and the ungoverned_changed_files warning are non-fatal. With checkLoosening and a base model, it lowers the base once and runs checkRuleLoosening against the finished result with both lowered models, quotes on each error a loosening silenced the decisions as the lowered base model records them, and adds the decision edits findDecisionEdits reports between the lowered base and head models, comparing only the base files at the checked paths when compareHeadFilesOnly is set and leaving out an edit a rule loosening already names, with its notes as decision changes. The base summary also records each authored function's source path and the file that declares it, the trait names, the change entries, the reevaluation summaries, and the enforced_by tests of each memory or rationale, so coverage can recognise a moved file and the guards can tell what is new in this change. findDecisionEdits also receives the changed and deleted files."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/api.ts")
@@ -143,7 +145,7 @@ component ShapeChecker {
     }
   fn explainShapeModules
     source ts("packages/shp-checker/src/checker/query.ts#explainShapeModules")
-    description "Explains resources, functions, components, relations, rationales, memories, rules, reevaluations, and traits, looking up rules, reevaluations, and traits only when no other kind matches and treating a trait name a module shadows as ambiguous; decisions print their why, summary, enforcing tests, evidence, and reevaluations newest first with invalid ones marked, guard sections quote each guard's summary, and a protects shape label that names no trait is marked as label only."
+    description "Explains resources, functions, components, relations, rationales, memories, rules, reevaluations, and traits, looking up rules, reevaluations, and traits only when no other kind matches and treating a trait name a module shadows as ambiguous; a resource lists the authored functions that declare an effect on it, the steps a path rule over provides follows; decisions print their why, summary, enforcing tests, evidence, and reevaluations newest first with invalid ones marked, guard sections quote each guard's summary, and a protects shape label that names no trait is marked as label only."
     effects complete {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/query.ts")
@@ -205,7 +207,7 @@ component ShapeDiagnostics {
     }
   fn formatDiagnostics : RefactorSensitive
     source ts("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics")
-    description "Formats deterministic causal diagnostics, including collision-aware per-hop forbidden path witnesses, one Decision line quoting the summary and owner of each decision behind a rule, final forbid, or guard, a code-first fix for guarded changes, rule loosening reports that quote each silenced diagnostic, indented, between the edit and the fix, decision edit reports that show the base and head text of the edited declaration, a Decisions changed block listing the decision change notes before the pass or closing line, forbidden effect in source reports that name the changed file, the line and target, whether the target matched the resource's storage or name, the trait and its final forbid, and the scanned evidence, guarded source changed reports that say whether the changed file is the function's source or a test that enforces the decision, guarded function has no source and unmatched path glob reports that name the declaration and the fix, and one closing line, naming the decision errors present by title, whenever an error comes from a decision."
+    description "Formats deterministic causal diagnostics, including collision-aware per-hop forbidden path witnesses, in which a step that a function's declared effect adds names the function and the effect, one Decision line quoting the summary and owner of each decision behind a rule, final forbid, or guard, a code-first fix for guarded changes, rule loosening reports that quote each silenced diagnostic, indented, between the edit and the fix, and for a relation given a custom kind name the reading and the rules it breaks, decision edit reports that show the base and head text of the edited declaration, a Decisions changed block listing the decision change notes before the pass or closing line, forbidden effect in source reports that name the changed file, the line and target, whether the target matched the resource's storage or name, the trait and its final forbid, and the scanned evidence, guarded source changed reports that say whether the changed file is the function's source or a test that enforces the decision, guarded function has no source, unmatched path glob, invalid review_by, invalid trait, invalid trait application, and function outside its implementation reports that name the declaration and the fix, and one closing line, naming the decision errors present by title, whenever an error comes from a decision."
     effects complete {
       Append<DiagnosticText>
         evidence ts("packages/shp-checker/src/checker/diagnostics.ts")
@@ -242,7 +244,7 @@ component ShapeModelLowerer {
     }
   fn lowerChange : RefactorSensitive
     source ts("packages/shp-checker/src/checker/lowering/changes.ts#lowerChange")
-    description "Stages one change declaration and commits it only after every entry is staged. An entry that another entry also targets, counting a component entry as an entry for each of its functions, an add fn for a function that already exists, and a remove or modify of a prelude trait are reported and not applied, and a change to a component also emits a target event for each function it alters or drops, so function guards fire. Every event carries a key for the change entry that raised it, built from the context, the change, the target the entry resolved to, and the entry's tokens without comments or layout, so a guard can tell an entry new in this change from one carried over from the base."
+    description "Stages one change declaration and commits it only after every entry is staged. An entry that another entry also targets, counting a component entry as an entry for each of its functions, an add fn for a function that already exists, a modify or remove entry whose target does not exist when it is applied, and a remove or modify of a prelude trait are reported and not applied, and a change to a component also emits a target event for each function it alters or drops, so function guards fire. Every event carries a key for the change entry that raised it, built from the context, the change, the target the entry resolved to, and the entry's tokens without comments or layout, so a guard can tell an entry new in this change from one carried over from the base."
     effects complete {
       Append<ChangeEventSet>
         evidence ts("packages/shp-checker/src/checker/change-planning.ts")
@@ -302,7 +304,7 @@ component ShapeModelLowerer {
     }
   fn lowerShapeModules : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/lowerer.ts#lowerShapeModules")
-    description "Indexes every module, lowers ordinary declarations, then applies change declarations after rejecting entries that share a target. A module in a file under shape/generated/ast, whatever its module name, may only declare resources, components, relations, candidate effects, implementations without on_change, and member-less traits that do not take a prelude name; any other declaration is reported and dropped before indexing."
+    description "Indexes every module, lowers ordinary declarations, then applies change declarations after rejecting entries that share a target. A module in a file under shape/generated/ast, whatever its module name, may only declare resources, components, relations, candidate effects, implementations without on_change, and member-less traits that do not take a prelude name; any other declaration is reported and dropped before indexing. A rationale or memory review_by that is not a YYYY-MM-DD calendar date is reported as invalid_review_by on every run, since freshness checking could never fire on it."
     effects complete {
       Append<FactSet>
         evidence ts("packages/shp-checker/src/checker/lowerer.ts")
@@ -435,7 +437,7 @@ component ShapeRuleEngine {
     }
   fn checkForbiddenPaths
     source ts("packages/shp-checker/src/checker/rules/relations.ts#checkForbiddenPaths")
-    description "Validates constrained path rules and appends one deterministic per-hop witness diagnostic for each matching directed path."
+    description "Validates constrained path rules and appends one deterministic per-hop witness diagnostic for each matching directed path. For a rule whose over list includes provides, a step from a component to a resource that one of its authored functions declares an effect on also counts, and its witness line names the function and the effect."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/rules/relations.ts")
@@ -451,6 +453,17 @@ component ShapeRuleEngine {
         evidence ts("packages/shp-checker/src/checker/rules/guards.ts")
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/rules/guards.ts")
+    }
+  fn checkFunctionImplementations
+    source ts("packages/shp-checker/src/checker/rules/paths.ts#checkFunctionImplementations")
+    description "Reports function_outside_implementation for each authored function whose source matches none of the path globs of the implementations that conform to its component, when the component has at least one, so a function cannot borrow the grants of a component whose code lives elsewhere. Components without an implementation are not checked."
+    effects complete {
+      Append<SemanticDiagnostics>
+        evidence ts("packages/shp-checker/src/checker/rules/paths.ts#checkFunctionImplementations")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/rules/paths.ts#checkFunctionImplementations")
+      Read<NormalizedShapeReference>
+        evidence ts("packages/shp-checker/src/checker/globs.ts#globMatcher")
     }
   fn checkFunctions : RefactorSensitive
     source ts("packages/shp-checker/src/checker/rules/functions.ts#checkFunctions")
@@ -523,7 +536,7 @@ component ShapeRuleEngine {
     }
   fn checkRules
     source ts("packages/shp-checker/src/checker/rules/declarations.ts#checkRules")
-    description "Final-effect rule conditions accept marker traits or one explicitly Resource-bound parameter and reject ambiguous generic shapes deterministically."
+    description "Final-effect rule conditions accept marker traits or one explicitly Resource-bound parameter and reject ambiguous generic shapes deterministically. A plain forbid of an effect, which nothing enforces, makes the rule invalid."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/rules/declarations.ts")
@@ -556,6 +569,24 @@ component ShapeRuleEngine {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/rules/coverage.ts#checkStaleAttestations")
     }
+  fn checkTraitApplications
+    source ts("packages/shp-checker/src/checker/rules/declarations.ts#checkTraitApplications")
+    description "Reports invalid_trait_application for each trait on a component or a function that has a final forbid or a Resource-bound type parameter, prelude traits included, since such a trait constrains only the resource that bears it."
+    effects complete {
+      Append<SemanticDiagnostics>
+        evidence ts("packages/shp-checker/src/checker/rules/declarations.ts#checkTraitApplications")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/rules/declarations.ts#resourceOnlyReason")
+    }
+  fn checkTraits
+    source ts("packages/shp-checker/src/checker/rules/declarations.ts#checkTraits")
+    description "Reports invalid_trait for each plain forbid of an effect in a declared trait, since only forbid final is enforced."
+    effects complete {
+      Append<SemanticDiagnostics>
+        evidence ts("packages/shp-checker/src/checker/rules/declarations.ts#checkTraits")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/rules/declarations.ts#checkTraits")
+    }
   fn checkUnmatchedPathGlobs
     source ts("packages/shp-checker/src/checker/rules/paths.ts#checkUnmatchedPathGlobs")
     description "When given the repository file list, reports unmatched_path_glob for each implementation path glob and binding when_changed or require_changed glob that matches no file in it, since such a pattern governs nothing."
@@ -578,7 +609,7 @@ component ShapeRuleEngine {
     }
   fn findHypercycle : RefactorSensitive
     source ts("packages/shp-checker/src/checker/rules/relations.ts#findHypercycle")
-    description "Uses the shared relation-kind-filtered traversal graph, partitions it into strongly connected components, and selects a deterministic shortest cycle witness."
+    description "Uses the shared relation-kind-filtered traversal graph, partitions it into strongly connected components, and selects a deterministic shortest cycle witness. Its caller reports a hypercycle rule whose over list names a kind without traversal as an invalid rule instead of searching."
     effects complete {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/rules/relations.ts")
@@ -587,7 +618,7 @@ component ShapeRuleEngine {
     }
   fn findShortestPath : RefactorSensitive
     source ts("packages/shp-checker/src/checker/rules/relations.ts#findShortestPath")
-    description "Uses canonical breadth-first traversal to select the fewest-hop directed path, breaking ties by vertices, relation kinds, and relation names."
+    description "Uses canonical breadth-first traversal to select the fewest-hop directed path, breaking ties by vertices, then declared relations before declared-effect steps, then relation kinds and relation names. When the kind filter includes provides, it adds one step per component and resource from the first authored function, in name order, that declares an effect on the resource after change blocks."
     effects complete {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/rules/relations.ts")
@@ -1267,6 +1298,26 @@ reevaluation ChangeGuardsRequireCurrentReevaluation {
   evidence ts("packages/shp-checker/src/checker/rules/guards.ts#checkGuardedChanges")
 }
 
+reevaluation ChangePlanningRejectsMissingTargets {
+  satisfies memory AtomicChangePlanning
+  outcome Confirmed
+  summary "Each change declaration is still staged on an isolated snapshot and committed only after every entry is staged. A modify or remove entry whose target does not exist is now reported as invalid_change and staged as no entry at all, the same way a prelude-trait entry is, so it neither adds a declaration nor emits a guard event."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/declared-protections.test.ts")
+  evidence ts("packages/shp-checker/src/checker/lowering/changes.ts#lowerChange")
+}
+
+reevaluation CheckPipelineLowersBaseBeforeLoosening {
+  satisfies memory CheckPipelineOrder
+  outcome Confirmed
+  summary "checkShapeModules still lowers the effective model before any semantic, coverage, or binding check runs. With checkLoosening it now also lowers the base model before checkRuleLoosening instead of after it, so the loosening check can read each relation's base kind; no check runs on an unlowered model."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/declared-protections.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
+}
+
 reevaluation CheckPipelinePassesChangedFilesToDecisionEdits {
   satisfies memory CheckPipelineOrder
   outcome Confirmed
@@ -1305,6 +1356,16 @@ reevaluation CheckPipelineRunsSourceEffectsAfterLowering {
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/source-effects.test.ts")
   evidence ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
+}
+
+reevaluation CheckRegistryAddsDeclaredProtectionChecks {
+  satisfies memory CheckRegistryOrder
+  outcome Confirmed
+  summary "Every check still runs on every check in its listed order before decisions are attached. The registry gains checkTraits and checkTraitApplications after checkRules, and checkFunctionImplementations after checkFunctions; none is skipped because of another check's result, and none removes a diagnostic another check reports."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/declared-protections.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules.ts#SEMANTIC_CHECKS")
 }
 
 reevaluation CheckShapeModulesUnchangedByGuardedSources {
@@ -1466,6 +1527,16 @@ reevaluation FinalForbidDerivationUnchangedByFunctionLookup {
   evidence ts("packages/shp-checker/src/checker/derivations.ts#findFunction")
 }
 
+reevaluation DiagnosticsNameInertProtections {
+  satisfies memory DiagnosticContract
+  outcome Confirmed
+  summary "The new reports keep the causal path readable: a path step added by a declared effect names the function and the effect it declares, a custom-kind loosening says how the relation was read and which rules it breaks before quoting them, and invalid review_by, invalid trait, invalid trait application, and function outside its implementation each name the declaration, why it does nothing, and the fix, with caused-by lines. Output stays deterministic."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/declared-protections.test.ts")
+  evidence ts("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics")
+}
+
 reevaluation FinalForbidPrecedenceRechecked {
   satisfies memory FinalForbidPrecedence
   outcome Confirmed
@@ -1516,6 +1587,16 @@ reevaluation ForbiddenPathDiagnosticOutputRechecked {
   decided_on "2026-07-26"
   evidence md("docs-site/src/content/docs/reference/diagnostics.md")
   evidence test("packages/shp-checker/src/behavioural/forbidden-path.test.ts")
+}
+
+reevaluation ForbiddenPathFollowsDeclaredEffects {
+  satisfies memory ForbiddenPathWitness
+  outcome Confirmed
+  summary "The witness is still the deterministic fewest-hop directed path and every hop keeps its kind, name, and provenance. For a rule over provides, a component now also reaches each resource its functions declare an effect on; such a hop has kind effect, names the function, the effect, and the effect entry's provenance, and loses a tie to a declared relation, so existing witnesses do not change."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/forbidden-path.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules/relations.ts#findShortestPath")
 }
 
 reevaluation ForbiddenPathTraversalRechecked {
@@ -1608,6 +1689,16 @@ reevaluation GuardedSourceReadsBaseSourceAndTests {
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/guarded-sources.test.ts")
   evidence ts("packages/shp-checker/src/checker/rules/guards.ts#checkGuardedSources")
+}
+
+reevaluation HypercycleOverKindsValidated {
+  satisfies memory HypercycleWitness
+  outcome Confirmed
+  summary "findHypercycle and its shortest-witness selection are unchanged. checkHypercycles now reports a rule whose over list names a kind with no traversal as an invalid rule before searching, as forbid path already did, and the effect steps added for path rules are not added to the cycle search."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/declared-protections.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules/relations.ts#findHypercycle")
 }
 
 reevaluation HypercycleSccTraversalRechecked {
@@ -1719,6 +1810,16 @@ reevaluation LooseningQuotesBaseDecisionsChecked {
   evidence ts("packages/shp-checker/src/checker/api.ts")
 }
 
+reevaluation LooseningReadsCustomKindsWithoutRestoringClaims {
+  satisfies memory RuleLayerSplit
+  outcome Confirmed
+  summary "The restore loop is unchanged: it restores only rule-layer declarations, trait lists, and storage, and takes every claim from the head. The new custom-kind reading is a separate pass that never restores a claim from the base: it relabels only relations that the change gives a custom kind, reads them as the prelude kind they stand for, and can only add rule_loosening reports for those relations. Relations remain claims, so no edit that the check treated as a claim now silences a violation."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+  evidence ts("packages/shp-checker/src/checker/loosening.ts#checkRuleLoosening")
+}
+
 reevaluation LoweringFunctionRegistryRechecked {
   satisfies memory LoweringBeforeRules
   outcome Confirmed
@@ -1805,6 +1906,16 @@ reevaluation SharedPipelineUnchangedByDecisionEdits {
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts#checkLoweredShapeModel")
+}
+
+reevaluation SharedPipelineUnchangedByDeclaredProtections {
+  satisfies memory SharedCheckPipelineOrder
+  outcome Confirmed
+  summary "checkLoweredShapeModel is unchanged: model diagnostics, then the semantic checks, then binding enforcement, then canonical sorting and optional facts. The edit to api.ts only lowers the base model before checkRuleLoosening, which now receives the lowered head and base models, and the new checks run inside runSemanticChecks."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/declared-protections.test.ts")
   evidence ts("packages/shp-checker/src/checker/api.ts#checkLoweredShapeModel")
 }
 

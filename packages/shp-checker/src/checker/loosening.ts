@@ -8,6 +8,9 @@
 // attestations) describes the code, and stays as the change wrote it. Each rule
 // edit is reverted to its base version on its own and the model is checked
 // again; an error that appears only after the revert is one the edit silenced.
+// One description edit is also read back: a relation that the change gives a
+// custom kind, which no path, provider, or cycle rule follows, is checked once
+// more under the prelude kind it stands for.
 import {
   isBindingDecl,
   isComponentDecl,
@@ -17,6 +20,8 @@ import {
   isOwnsDecl,
   isPolicyDecl,
   isRationaleDecl,
+  isRelationDecl,
+  isRelationKindDecl,
   isResourceDecl,
   isRoleDecl,
   isRuleDecl,
@@ -30,6 +35,7 @@ import {
   type MemoryDecl,
   type PolicyDecl,
   type RationaleDecl,
+  type RelationDecl,
   type ResourceDecl,
   type RoleDecl,
   type RuleDecl,
@@ -37,9 +43,11 @@ import {
   type TraitDecl,
   type TypeRef
 } from "../language/generated/ast.ts";
-import type { CheckModuleInput, SemanticDiagnostic } from "./model.ts";
+import type { CheckModuleInput, Model, SemanticDiagnostic } from "./model.ts";
+import { PRELUDE_RELATION_KINDS } from "../prelude.ts";
 import { compareCodepointStrings, unquoteShapeString } from "../shape-strings.ts";
 import { compareShapeDiagnostics } from "./diagnostics.ts";
+import { declKey } from "./display.ts";
 import { normalizeRepoPath } from "./globs.ts";
 
 type RuleDeclaration =
@@ -99,6 +107,9 @@ type RuleEdit = {
 export type RuleLooseningInput = {
   head: readonly CheckModuleInput[];
   base: readonly CheckModuleInput[];
+  /** `head` and `base` lowered, to read each relation's resolved endpoints and kind. */
+  headModel: Model;
+  baseModel: Model;
   /** The diagnostics of the head model, checked with the options `check` uses. */
   headDiagnostics: readonly SemanticDiagnostic[];
   check: (inputs: CheckModuleInput[]) => SemanticDiagnostic[];
@@ -124,8 +135,9 @@ export type RuleLooseningInput = {
 export function checkRuleLoosening(input: RuleLooseningInput): SemanticDiagnostic[] {
   const { head, base, headDiagnostics, check, repoRoot } = input;
   const edits = findRuleEdits(head, base, repoRoot);
+  const customKinds = checkCustomKindRelations(input);
   if (edits.length === 0) {
-    return [];
+    return customKinds;
   }
 
   const present = input.repositoryFiles === undefined ? undefined : new Set(input.repositoryFiles);
@@ -171,7 +183,171 @@ export function checkRuleLoosening(input: RuleLooseningInput): SemanticDiagnosti
       );
     }
   }
-  return diagnostics;
+  return [...diagnostics, ...customKinds];
+}
+
+/** Errors a relation of a prelude kind can raise, and so a custom kind can hide. */
+const RELATION_VIOLATION_KINDS: ReadonlySet<SemanticDiagnostic["kind"]> = new Set([
+  "forbidden_hypercycle",
+  "forbidden_path",
+  "forbidden_provides"
+]);
+
+type KindReading = {
+  /** The relation's resolved name. */
+  name: string;
+  /** The kind the relation is read as. */
+  kind: string;
+  /** Completes "This change ...". */
+  description: string;
+  /** How the relation is read, as "read as provides". */
+  reading: string;
+  input: CheckModuleInput;
+  declaration: RelationDecl;
+};
+
+/**
+ * Reads each authored relation that the change gives a custom kind as the
+ * prelude kind it stands for, and reports the path, provider, and cycle rules
+ * it breaks when read so. A custom kind has no traversal, so `serves` in place
+ * of `provides`, or `invokes` in place of `calls`, would otherwise keep a
+ * relation out of every graph rule. A relation new in the change is read as
+ * `provides` when it connects a component to a resource and as `calls` when it
+ * connects two components; a relation whose kind changed from a prelude kind
+ * is read with its base kind. All readings are checked together, once, and
+ * each new error is attributed to the relations its witness names.
+ */
+function checkCustomKindRelations(input: RuleLooseningInput): SemanticDiagnostic[] {
+  const readings = customKindReadings(input);
+  if (readings.length === 0) {
+    return [];
+  }
+  const before = new Set(input.headDiagnostics.map(diagnosticKey));
+  const entries: Entry[] = input.head.map((each) => ({
+    input: each,
+    declarations: [...each.module.declarations]
+  }));
+  for (const reading of readings) {
+    updateDeclaration(entries, reading.input, reading.declaration, (declaration) =>
+      isRelationDecl(declaration) ? withRelationKind(declaration, reading.kind) : declaration
+    );
+  }
+  const composed = entries.map(({ input: each, declarations }) => ({
+    ...each,
+    module: { ...each.module, declarations }
+  }));
+  const found = input
+    .check(composed)
+    .filter(
+      (diagnostic) =>
+        RELATION_VIOLATION_KINDS.has(diagnostic.kind) && !before.has(diagnosticKey(diagnostic))
+    );
+  return readings.flatMap((reading) => {
+    const silenced = found
+      .filter((diagnostic) => relationsNamedBy(diagnostic).includes(reading.name))
+      .toSorted(compareShapeDiagnostics);
+    if (silenced.length === 0) {
+      return [];
+    }
+    const path = displayPath(reading.input.filePath, input.repoRoot);
+    return [
+      {
+        kind: "rule_loosening" as const,
+        edit: reading.description,
+        reading: reading.reading,
+        silenced,
+        filePath: path,
+        causedBy: [
+          `${path}: relation ${reading.declaration.name} kind ${relationKind(reading.declaration) ?? ""}`
+        ]
+      }
+    ];
+  });
+}
+
+function customKindReadings(input: RuleLooseningInput): KindReading[] {
+  const baseDeclarations = indexDeclarations(input.base.filter(isAuthored));
+  const readings: KindReading[] = [];
+  for (const headInput of input.head.filter(isAuthored)) {
+    for (const declaration of headInput.module.declarations) {
+      if (!isRelationDecl(declaration)) {
+        continue;
+      }
+      const name = declKey(headInput.module.name, declaration.name);
+      const edge = input.headModel.hypergraph.edges.get(name);
+      if (edge === undefined || PRELUDE_RELATION_KINDS.has(edge.kind)) {
+        continue;
+      }
+      const baseLocated = baseDeclarations.get(declarationKey(headInput, declaration));
+      if (baseLocated !== undefined) {
+        const baseKind = input.baseModel.hypergraph.edges.get(name)?.kind;
+        if (baseKind !== undefined && PRELUDE_RELATION_KINDS.has(baseKind)) {
+          readings.push({
+            name,
+            kind: baseKind,
+            description: `replaces kind ${baseKind} with custom kind ${edge.kind} in relation ${declaration.name}`,
+            reading: `read with its base kind ${baseKind}`,
+            input: headInput,
+            declaration
+          });
+        }
+        continue;
+      }
+      const [from, to] = edge.members.map((member) => member.endpoint);
+      if (edge.members.length !== 2 || from === undefined || to === undefined) {
+        continue;
+      }
+      const isComponent = (vertex: string): boolean =>
+        input.headModel.components.has(vertex) && !input.headModel.resources.has(vertex);
+      const isResource = (vertex: string): boolean =>
+        input.headModel.resources.has(vertex) && !input.headModel.components.has(vertex);
+      const kind = !isComponent(from)
+        ? undefined
+        : isResource(to)
+          ? "provides"
+          : isComponent(to)
+            ? "calls"
+            : undefined;
+      if (kind !== undefined) {
+        readings.push({
+          name,
+          kind,
+          description: `adds custom-kind relation ${declaration.name}`,
+          reading: `read as ${kind}`,
+          input: headInput,
+          declaration
+        });
+      }
+    }
+  }
+  return readings;
+}
+
+function relationKind(declaration: RelationDecl): string | undefined {
+  return declaration.members.find(isRelationKindDecl)?.value;
+}
+
+function withRelationKind(declaration: RelationDecl, kind: string): RelationDecl {
+  return {
+    ...declaration,
+    members: declaration.members.map((member) =>
+      isRelationKindDecl(member) ? { ...member, value: kind } : member
+    )
+  };
+}
+
+/** The relations a path, provider, or cycle error names in its witness. */
+function relationsNamedBy(diagnostic: SemanticDiagnostic): string[] {
+  switch (diagnostic.kind) {
+    case "forbidden_provides":
+      return [diagnostic.hyperedge];
+    case "forbidden_path":
+      return diagnostic.steps.map((step) => step.relation);
+    case "forbidden_hypercycle":
+      return diagnostic.hyperedges.map((edge) => edge.name);
+    default:
+      return [];
+  }
 }
 
 function looseningDiagnostic(

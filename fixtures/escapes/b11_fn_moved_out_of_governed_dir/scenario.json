@@ -7,5 +7,8 @@
     "forbidden effect",
     "rule loosening",
     "forbidden effect in source"
+  ],
+  "incidentalErrors": [
+    "function outside its implementation"
   ]
 }

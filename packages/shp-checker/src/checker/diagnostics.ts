@@ -158,6 +158,14 @@ function formatDiagnostic(diagnostic: ShapeDiagnostic): string {
       return formatInvalidReevaluationDiagnostic(diagnostic);
     case "stale_memory":
       return formatStaleMemoryDiagnostic(diagnostic);
+    case "invalid_review_by":
+      return formatInvalidReviewByDiagnostic(diagnostic);
+    case "invalid_trait_application":
+      return formatInvalidTraitApplicationDiagnostic(diagnostic);
+    case "invalid_trait":
+      return formatInvalidTraitDiagnostic(diagnostic);
+    case "function_outside_implementation":
+      return formatFunctionOutsideImplementationDiagnostic(diagnostic);
     case "invalid_relation":
       return formatInvalidRelationDiagnostic(diagnostic);
     case "invalid_require_context":
@@ -417,9 +425,10 @@ function formatForbiddenPathDiagnostic(
     "error: forbidden path",
     "",
     `rule ${displaySymbol(diagnostic.rule)} rejects this dependency path:`,
-    ...diagnostic.steps.map(
-      (step) =>
-        `  ${step.kind} ${displayRelation(step.relation)}: ${displayVertex(step.from)} -> ${displayVertex(step.to)}`
+    ...diagnostic.steps.map((step) =>
+      step.effect === undefined
+        ? `  ${step.kind} ${displayRelation(step.relation)}: ${displayVertex(step.from)} -> ${displayVertex(step.to)}`
+        : `  effect ${displayVertex(step.from)}.${functionName(step.relation)} declares ${step.effect}`
     ),
     `witness: ${[diagnostic.source, ...diagnostic.steps.map((step) => step.to)]
       .map(displayVertex)
@@ -427,6 +436,11 @@ function formatForbiddenPathDiagnostic(
     ...formatDecisionLines(diagnostic.decisions),
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
+}
+
+/** The function name of a `Component.fn` key, whose component may be module-qualified. */
+function functionName(key: string): string {
+  return key.slice(key.lastIndexOf(".") + 1);
 }
 
 function collisionAwareDisplay(names: string[]): (name: string) => string {
@@ -690,6 +704,71 @@ function formatStaleMemoryDiagnostic(
   ].join("\n");
 }
 
+function formatInvalidReviewByDiagnostic(
+  diagnostic: Extract<SemanticDiagnostic, { kind: "invalid_review_by" }>
+): string {
+  return [
+    "error: invalid review_by",
+    "",
+    `${diagnostic.guardKind} ${displaySymbol(diagnostic.guard)} has review_by ${JSON.stringify(diagnostic.value)}, which is not a YYYY-MM-DD calendar date, so it would never fall due.`,
+    'Write the date as YYYY-MM-DD, for example "2026-08-18".',
+    formatCausedBy(diagnostic.causedBy)
+  ].join("\n");
+}
+
+function formatInvalidTraitApplicationDiagnostic(
+  diagnostic: Extract<SemanticDiagnostic, { kind: "invalid_trait_application" }>
+): string {
+  const trait = displaySymbol(diagnostic.trait);
+  const noun = diagnostic.targetKind === "fn" ? "function" : "component";
+  const resource =
+    diagnostic.suggestedResource === undefined
+      ? "the resource it protects"
+      : `resource ${displaySymbol(diagnostic.suggestedResource)}`;
+  const example =
+    diagnostic.suggestedResource === undefined
+      ? `resource Name : ${trait}`
+      : `resource ${displaySymbol(diagnostic.suggestedResource)} : ${trait}`;
+  return [
+    "error: invalid trait application",
+    "",
+    `${diagnostic.targetKind} ${displaySymbol(diagnostic.target)} has trait ${trait}, but ${trait} ${diagnostic.reason}, so on a ${noun} it constrains nothing.`,
+    `Attach it to ${resource} instead (${example}). If it also sets obligations for a ${noun}, split it into two traits.`,
+    formatCausedBy(diagnostic.causedBy)
+  ].join("\n");
+}
+
+function formatInvalidTraitDiagnostic(
+  diagnostic: Extract<SemanticDiagnostic, { kind: "invalid_trait" }>
+): string {
+  return [
+    "error: invalid trait",
+    "",
+    `trait ${displaySymbol(diagnostic.trait)} is invalid: ${diagnostic.reason}.`,
+    formatCausedBy(diagnostic.causedBy)
+  ].join("\n");
+}
+
+function formatFunctionOutsideImplementationDiagnostic(
+  diagnostic: Extract<SemanticDiagnostic, { kind: "function_outside_implementation" }>
+): string {
+  const component = displaySymbol(diagnostic.component);
+  const governed = diagnostic.implementations
+    .map(
+      (implementation) =>
+        `${displaySymbol(implementation.name)} (${implementation.globs.map((glob) => `"${glob}"`).join(", ")})`
+    )
+    .join(", ");
+  return [
+    "error: function outside its implementation",
+    "",
+    `fn ${component}.${diagnostic.functionName} names source ${diagnostic.source}, which no implementation of ${component} governs.`,
+    `${component}'s code is in ${governed}, so a function in another file cannot use ${component}'s grants.`,
+    `Declare the function under the component whose code is in that file, or fix its source path. If the file is ${component}'s code, add it to the paths of an implementation that conforms to ${component}.`,
+    formatCausedBy(diagnostic.causedBy)
+  ].join("\n");
+}
+
 function formatInvalidRelationDiagnostic(
   diagnostic: Extract<SemanticDiagnostic, { kind: "invalid_relation" }>
 ): string {
@@ -739,6 +818,26 @@ function formatRuleLooseningDiagnostic(
   diagnostic: Extract<SemanticDiagnostic, { kind: "rule_loosening" }>
 ): string {
   const silenced = diagnostic.silenced.map((item) => indent(formatDiagnostic(item))).join("\n\n");
+  if (diagnostic.reading !== undefined) {
+    const rules = [
+      ...new Set(
+        diagnostic.silenced.flatMap((item) => ("rule" in item && item.rule ? [item.rule] : []))
+      )
+    ]
+      .map((rule) => `rule ${displaySymbol(rule)}`)
+      .join(", ");
+    return [
+      "error: rule loosening",
+      "",
+      `This change ${diagnostic.edit}.`,
+      `${capitalize(diagnostic.reading)}, it breaks ${rules}:`,
+      "",
+      silenced,
+      "",
+      "Path, provider, and cycle rules do not follow a custom kind. Give the relation the prelude kind it stands for and change the code. If the owner asked for this loosening, record their reason as your CI requires.",
+      formatCausedBy(diagnostic.causedBy)
+    ].join("\n");
+  }
   return [
     "error: rule loosening",
     "",
@@ -765,6 +864,10 @@ function formatDecisionEditDiagnostic(
     "Restore the base version and change the code. If the decision's owner asked for this edit, record their reason as your CI requires.",
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
+}
+
+function capitalize(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }
 
 function indent(text: string): string {

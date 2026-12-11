@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource RelationsModuleBuildRelationTraversalGraphAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#buildRelationTraversalGraph")
-  fingerprint ast.semantic_subtree_v1("sha256:3a7ff275ecedca2dad5930e78e49e3fd795f02727abd89f9c052ea7a62c9b913")
+  fingerprint ast.semantic_subtree_v1("sha256:12b6ca50c6af288da5e07fe2cc4cd0bad83577cf8d637dc5b64a2b8b6e4cd63d")
 }
 
 resource RelationsModuleCheckFingerprintExpectationsAstAnchor : GeneratedAstAnchor {
@@ -18,12 +18,12 @@ resource RelationsModuleCheckFingerprintExpectationsAstAnchor : GeneratedAstAnch
 
 resource RelationsModuleCheckForbiddenPathsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#checkForbiddenPaths")
-  fingerprint ast.semantic_subtree_v1("sha256:6f8bff66011aabde824e3bb41114d1756d9bcca9553bb5c6c63d76a23bf5fee4")
+  fingerprint ast.semantic_subtree_v1("sha256:09278ff691071190de0997905398211cd14d5dbe87cc36f7ac2485104a78aca3")
 }
 
 resource RelationsModuleCheckHypercyclesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#checkHypercycles")
-  fingerprint ast.semantic_subtree_v1("sha256:cb0a0bc5cdf897ba7e9760964473540f76d3e9d00f472da6ab2a69f07dec49a4")
+  fingerprint ast.semantic_subtree_v1("sha256:226801a3db121c6c308a9c31e351aff0ec282ff23a3ef7d64660e7d33fb200dc")
 }
 
 resource RelationsModuleCheckProvidesEndpointKindsAstAnchor : GeneratedAstAnchor {
@@ -38,12 +38,17 @@ resource RelationsModuleCheckProvidesRulesAstAnchor : GeneratedAstAnchor {
 
 resource RelationsModuleCompareRelationTraversalStepsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#compareRelationTraversalSteps")
-  fingerprint ast.semantic_subtree_v1("sha256:f40124990d622c1c6e79ec1aabea8631a2d13b14b595fdf9bc7ccdb05945f61d")
+  fingerprint ast.semantic_subtree_v1("sha256:e3b40c493ca1571091000047f3a3b6a4b03346394ecce400a7eb397722cdfb2e")
 }
 
 resource RelationsModuleCompareTraversalPathsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#compareTraversalPaths")
   fingerprint ast.semantic_subtree_v1("sha256:661f68f1bd27d838581365e7b9d720cd39ac313af7f0321865e8bd8f189a1633")
+}
+
+resource RelationsModuleDeclaredEffectStepsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#declaredEffectSteps")
+  fingerprint ast.semantic_subtree_v1("sha256:32d1f62635490df84d93eeaf5f4af121f9ec456001d4e75bfbcbfca698605b50")
 }
 
 resource RelationsModuleFindHypercycleAstAnchor : GeneratedAstAnchor {
@@ -53,12 +58,12 @@ resource RelationsModuleFindHypercycleAstAnchor : GeneratedAstAnchor {
 
 resource RelationsModuleFindShortestPathAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#findShortestPath")
-  fingerprint ast.semantic_subtree_v1("sha256:a9a60d11aa87e0d40ff61a757020f5e9626382e17c755effb456b3a6022a40fe")
+  fingerprint ast.semantic_subtree_v1("sha256:186c80e055844a7a597741c1ba0f27e272d7534764e4f7b531dcd0c92650184e")
 }
 
 resource RelationsModuleForbiddenPathInvalidReasonAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#forbiddenPathInvalidReason")
-  fingerprint ast.semantic_subtree_v1("sha256:4f6c4f0da19ca382ca9ccdd954f93e85cee32b5ebdae21d2e2aeaa99d74a0b07")
+  fingerprint ast.semantic_subtree_v1("sha256:ec0b205fe32752bfb337833674030fcdcf5604a1a3ad3953ba2271a3d86af116")
 }
 
 resource RelationsModuleIsAmbiguousVertexAstAnchor : GeneratedAstAnchor {
@@ -106,6 +111,11 @@ resource RelationsModuleStronglyConnectedComponentsAstAnchor : GeneratedAstAncho
   fingerprint ast.semantic_subtree_v1("sha256:e2539e797083ca123b1f5895e1401a69077f78a4ec567bcb4a290d7d63b82d18")
 }
 
+resource RelationsModuleUntraversableKindsReasonAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#untraversableKindsReason")
+  fingerprint ast.semantic_subtree_v1("sha256:7e530d36177f12818cadc8e02ef1fa040ac68d071272043ba2947f48db55eb3d")
+}
+
 resource RelationsModuleValidPathHyperedgesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#validPathHyperedges")
   fingerprint ast.semantic_subtree_v1("sha256:93904ab0606e1592b6b7d3568a0b05ebc724cfd01141866fdbf8750ec094bca4")
@@ -140,6 +150,9 @@ component RelationsModule : GeneratedCandidate {
     effects unknown
   fn compareTraversalPaths
     source ts("packages/shp-checker/src/checker/rules/relations.ts#compareTraversalPaths")
+    effects unknown
+  fn declaredEffectSteps
+    source ts("packages/shp-checker/src/checker/rules/relations.ts#declaredEffectSteps")
     effects unknown
   fn findHypercycle
     source ts("packages/shp-checker/src/checker/rules/relations.ts#findHypercycle")
@@ -177,6 +190,9 @@ component RelationsModule : GeneratedCandidate {
   fn stronglyConnectedComponents
     source ts("packages/shp-checker/src/checker/rules/relations.ts#stronglyConnectedComponents")
     effects unknown
+  fn untraversableKindsReason
+    source ts("packages/shp-checker/src/checker/rules/relations.ts#untraversableKindsReason")
+    effects unknown
   fn validPathHyperedges
     source ts("packages/shp-checker/src/checker/rules/relations.ts#validPathHyperedges")
     effects unknown
@@ -189,7 +205,7 @@ relation RelationsModuleBuildRelationTraversalGraphGeneratedFromRelationsModuleB
   kind generated_from
   connects RelationsModule -> RelationsModuleBuildRelationTraversalGraphAstAnchor
   roles { RelationsModule as generated, RelationsModuleBuildRelationTraversalGraphAstAnchor as syntax }
-  expects RelationsModuleBuildRelationTraversalGraphAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3a7ff275ecedca2dad5930e78e49e3fd795f02727abd89f9c052ea7a62c9b913")
+  expects RelationsModuleBuildRelationTraversalGraphAstAnchor fingerprint ast.semantic_subtree_v1("sha256:12b6ca50c6af288da5e07fe2cc4cd0bad83577cf8d637dc5b64a2b8b6e4cd63d")
   summary "fn RelationsModule.buildRelationTraversalGraph generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#buildRelationTraversalGraph."
 }
 
@@ -205,7 +221,7 @@ relation RelationsModuleCheckForbiddenPathsGeneratedFromRelationsModuleCheckForb
   kind generated_from
   connects RelationsModule -> RelationsModuleCheckForbiddenPathsAstAnchor
   roles { RelationsModule as generated, RelationsModuleCheckForbiddenPathsAstAnchor as syntax }
-  expects RelationsModuleCheckForbiddenPathsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6f8bff66011aabde824e3bb41114d1756d9bcca9553bb5c6c63d76a23bf5fee4")
+  expects RelationsModuleCheckForbiddenPathsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:09278ff691071190de0997905398211cd14d5dbe87cc36f7ac2485104a78aca3")
   summary "fn RelationsModule.checkForbiddenPaths generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#checkForbiddenPaths."
 }
 
@@ -213,7 +229,7 @@ relation RelationsModuleCheckHypercyclesGeneratedFromRelationsModuleCheckHypercy
   kind generated_from
   connects RelationsModule -> RelationsModuleCheckHypercyclesAstAnchor
   roles { RelationsModule as generated, RelationsModuleCheckHypercyclesAstAnchor as syntax }
-  expects RelationsModuleCheckHypercyclesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:cb0a0bc5cdf897ba7e9760964473540f76d3e9d00f472da6ab2a69f07dec49a4")
+  expects RelationsModuleCheckHypercyclesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:226801a3db121c6c308a9c31e351aff0ec282ff23a3ef7d64660e7d33fb200dc")
   summary "fn RelationsModule.checkHypercycles generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#checkHypercycles."
 }
 
@@ -237,7 +253,7 @@ relation RelationsModuleCompareRelationTraversalStepsGeneratedFromRelationsModul
   kind generated_from
   connects RelationsModule -> RelationsModuleCompareRelationTraversalStepsAstAnchor
   roles { RelationsModule as generated, RelationsModuleCompareRelationTraversalStepsAstAnchor as syntax }
-  expects RelationsModuleCompareRelationTraversalStepsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:f40124990d622c1c6e79ec1aabea8631a2d13b14b595fdf9bc7ccdb05945f61d")
+  expects RelationsModuleCompareRelationTraversalStepsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e3b40c493ca1571091000047f3a3b6a4b03346394ecce400a7eb397722cdfb2e")
   summary "fn RelationsModule.compareRelationTraversalSteps generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#compareRelationTraversalSteps."
 }
 
@@ -247,6 +263,14 @@ relation RelationsModuleCompareTraversalPathsGeneratedFromRelationsModuleCompare
   roles { RelationsModule as generated, RelationsModuleCompareTraversalPathsAstAnchor as syntax }
   expects RelationsModuleCompareTraversalPathsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:661f68f1bd27d838581365e7b9d720cd39ac313af7f0321865e8bd8f189a1633")
   summary "fn RelationsModule.compareTraversalPaths generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#compareTraversalPaths."
+}
+
+relation RelationsModuleDeclaredEffectStepsGeneratedFromRelationsModuleDeclaredEffectStepsAstAnchor {
+  kind generated_from
+  connects RelationsModule -> RelationsModuleDeclaredEffectStepsAstAnchor
+  roles { RelationsModule as generated, RelationsModuleDeclaredEffectStepsAstAnchor as syntax }
+  expects RelationsModuleDeclaredEffectStepsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:32d1f62635490df84d93eeaf5f4af121f9ec456001d4e75bfbcbfca698605b50")
+  summary "fn RelationsModule.declaredEffectSteps generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#declaredEffectSteps."
 }
 
 relation RelationsModuleFindHypercycleGeneratedFromRelationsModuleFindHypercycleAstAnchor {
@@ -261,7 +285,7 @@ relation RelationsModuleFindShortestPathGeneratedFromRelationsModuleFindShortest
   kind generated_from
   connects RelationsModule -> RelationsModuleFindShortestPathAstAnchor
   roles { RelationsModule as generated, RelationsModuleFindShortestPathAstAnchor as syntax }
-  expects RelationsModuleFindShortestPathAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a9a60d11aa87e0d40ff61a757020f5e9626382e17c755effb456b3a6022a40fe")
+  expects RelationsModuleFindShortestPathAstAnchor fingerprint ast.semantic_subtree_v1("sha256:186c80e055844a7a597741c1ba0f27e272d7534764e4f7b531dcd0c92650184e")
   summary "fn RelationsModule.findShortestPath generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#findShortestPath."
 }
 
@@ -269,7 +293,7 @@ relation RelationsModuleForbiddenPathInvalidReasonGeneratedFromRelationsModuleFo
   kind generated_from
   connects RelationsModule -> RelationsModuleForbiddenPathInvalidReasonAstAnchor
   roles { RelationsModule as generated, RelationsModuleForbiddenPathInvalidReasonAstAnchor as syntax }
-  expects RelationsModuleForbiddenPathInvalidReasonAstAnchor fingerprint ast.semantic_subtree_v1("sha256:4f6c4f0da19ca382ca9ccdd954f93e85cee32b5ebdae21d2e2aeaa99d74a0b07")
+  expects RelationsModuleForbiddenPathInvalidReasonAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ec0b205fe32752bfb337833674030fcdcf5604a1a3ad3953ba2271a3d86af116")
   summary "fn RelationsModule.forbiddenPathInvalidReason generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#forbiddenPathInvalidReason."
 }
 
@@ -343,6 +367,14 @@ relation RelationsModuleStronglyConnectedComponentsGeneratedFromRelationsModuleS
   roles { RelationsModule as generated, RelationsModuleStronglyConnectedComponentsAstAnchor as syntax }
   expects RelationsModuleStronglyConnectedComponentsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e2539e797083ca123b1f5895e1401a69077f78a4ec567bcb4a290d7d63b82d18")
   summary "fn RelationsModule.stronglyConnectedComponents generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#stronglyConnectedComponents."
+}
+
+relation RelationsModuleUntraversableKindsReasonGeneratedFromRelationsModuleUntraversableKindsReasonAstAnchor {
+  kind generated_from
+  connects RelationsModule -> RelationsModuleUntraversableKindsReasonAstAnchor
+  roles { RelationsModule as generated, RelationsModuleUntraversableKindsReasonAstAnchor as syntax }
+  expects RelationsModuleUntraversableKindsReasonAstAnchor fingerprint ast.semantic_subtree_v1("sha256:7e530d36177f12818cadc8e02ef1fa040ac68d071272043ba2947f48db55eb3d")
+  summary "fn RelationsModule.untraversableKindsReason generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#untraversableKindsReason."
 }
 
 relation RelationsModuleValidPathHyperedgesGeneratedFromRelationsModuleValidPathHyperedgesAstAnchor {

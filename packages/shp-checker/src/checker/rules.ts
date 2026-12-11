@@ -3,7 +3,7 @@
 // binding-rule re-export used by the checker API.
 import type { Model, NormalizedCheckOptions, SemanticDiagnostic } from "./model.ts";
 import { attachDecisions } from "./decisions.ts";
-import { checkRules } from "./rules/declarations.ts";
+import { checkRules, checkTraitApplications, checkTraits } from "./rules/declarations.ts";
 import {
   checkContextTargets,
   checkReevaluations,
@@ -11,7 +11,11 @@ import {
   checkRequiredDescriptions
 } from "./rules/context.ts";
 import { checkCoverage, checkStaleAttestations } from "./rules/coverage.ts";
-import { checkCitedPaths, checkUnmatchedPathGlobs } from "./rules/paths.ts";
+import {
+  checkCitedPaths,
+  checkFunctionImplementations,
+  checkUnmatchedPathGlobs
+} from "./rules/paths.ts";
 import { checkCandidateEffectFingerprints, checkFunctions } from "./rules/functions.ts";
 import { checkSourceEffects } from "./rules/source-effects.ts";
 import {
@@ -44,6 +48,8 @@ export const SEMANTIC_CHECKS: ReadonlyArray<
 > = [
   (model) => checkResolvedNames(model),
   (model) => checkRules(model),
+  (model) => checkTraits(model),
+  (model) => checkTraitApplications(model),
   (model) => checkFingerprintExpectations(model),
   (model) => checkCandidateEffectFingerprints(model),
   (model) => checkContextTargets(model),
@@ -56,6 +62,7 @@ export const SEMANTIC_CHECKS: ReadonlyArray<
     checkGuardedSources(model, options.changedFiles ?? [], options.repoRoot, options.base),
   (model, options) => (options.freshnessDate ? checkFreshness(model, options.freshnessDate) : []),
   (model) => checkFunctions(model),
+  (model, options) => checkFunctionImplementations(model, options.repoRoot),
   (model, options) =>
     options.sourceEffectHints
       ? checkSourceEffects(model, options.sourceEffectHints, options.repoRoot)

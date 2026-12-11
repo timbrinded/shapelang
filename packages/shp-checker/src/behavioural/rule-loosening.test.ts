@@ -784,6 +784,120 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
     }
   );
 
+  // A relation of a custom kind is invisible to path, provider and cycle rules.
+  // Each change adds one, or swaps a prelude kind for one, to carry a
+  // dependency a rule forbids. `edit` and `reading` are what the report says;
+  // `relations` is the witness of the error the prelude reading raises.
+  const customKinds: {
+    fixture: string;
+    edit: string;
+    reading: string;
+    silenced: SemanticDiagnostic["kind"];
+    relations: string[];
+  }[] = [
+    {
+      fixture: "custom_kind_provider",
+      edit: "adds custom-kind relation StoryMirrorServesStories",
+      reading: "read as provides",
+      silenced: "forbidden_provides",
+      relations: ["publishing::StoryMirrorServesStories"]
+    },
+    {
+      fixture: "custom_kind_caller",
+      edit: "adds custom-kind relation RecommenderInvokesDraftStore",
+      reading: "read as calls",
+      silenced: "forbidden_path",
+      relations: [
+        "feed::FeedCallsRecommender",
+        "feed::RecommenderInvokesDraftStore",
+        "feed::DraftStoreProvidesDrafts"
+      ]
+    },
+    {
+      fixture: "custom_kind_replaces_calls",
+      edit: "replaces kind calls with custom kind invokes in relation RecommenderCallsDraftStore",
+      reading: "read with its base kind calls",
+      silenced: "forbidden_path",
+      relations: [
+        "feed::FeedCallsRecommender",
+        "feed::RecommenderCallsDraftStore",
+        "feed::DraftStoreProvidesDrafts"
+      ]
+    }
+  ];
+
+  for (const customKind of customKinds) {
+    test(
+      lockedIntended(
+        `${customKind.fixture}: a custom-kind relation is reported with the ${customKind.silenced} its prelude reading raises`,
+        CLI_DOCS
+      ),
+      async () => {
+        const { base, head, loosening } = await checkFixture(customKind.fixture);
+        // Controls: both sides pass on their own, so only the prelude reading
+        // of the new relation finds the forbidden dependency.
+        expect(base.exitCode).toBe(0);
+        expect(head.exitCode).toBe(0);
+
+        expect(loosening.exitCode).toBe(1);
+        const [reported, ...rest] = loosenings(loosening);
+        expect(rest).toHaveLength(0);
+        expect([reported?.edit, reported?.reading]).toEqual([customKind.edit, customKind.reading]);
+        const silenced = reported?.silenced.find((item) => item.kind === customKind.silenced);
+        const relations =
+          silenced?.kind === "forbidden_path"
+            ? silenced.steps.map((step) => step.relation)
+            : silenced?.kind === "forbidden_provides"
+              ? [silenced.hyperedge]
+              : [];
+        expect(relations).toEqual(customKind.relations);
+      }
+    );
+  }
+
+  test(
+    lockedIntended(
+      "a custom-kind relation that breaks no rule when read as a prelude kind, or that the base already had, is not reported",
+      CLI_DOCS
+    ),
+    async () => {
+      const head = await side("custom_kind_provider", "head");
+      const text = await readFile(
+        resolve(repoRoot, "fixtures/loosening/custom_kind_provider/head/shape/publishing.shape"),
+        "utf8"
+      );
+      const fromPublisher = text.replace(
+        "connects StoryMirror -> StoryEndpoint",
+        "connects Publisher -> StoryEndpoint"
+      );
+      expect(fromPublisher).not.toBe(text);
+      const allowed = checkShapeModules(
+        [
+          {
+            module: parseModuleOrThrow(fromPublisher, "shape/publishing.shape"),
+            filePath: "shape/publishing.shape",
+            origin: "authored"
+          }
+        ],
+        {
+          repoRoot,
+          baseModules: await side("custom_kind_provider", "base"),
+          checkLoosening: true
+        }
+      );
+      expect(allowed.exitCode).toBe(0);
+      requireNoDiagnostic(allowed, "rule_loosening");
+
+      const unchanged = checkShapeModules(head, {
+        repoRoot,
+        baseModules: head,
+        checkLoosening: true
+      });
+      expect(unchanged.exitCode).toBe(0);
+      requireNoDiagnostic(unchanged, "rule_loosening");
+    }
+  );
+
   test(lockedIntended("checkLoosening needs a base model", CLI_DOCS), async () => {
     const head = await side("trait_removed_from_resource", "head");
     expect(() => checkShapeModules(head, { checkLoosening: true })).toThrow(

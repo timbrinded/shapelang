@@ -285,7 +285,8 @@ function applyChangeEntry(
 /**
  * Applies a modify or remove declaration entry through `apply` and returns the
  * transitions it produced. Prelude traits apply to every module, so an entry
- * that targets one is reported as invalid_change and skipped.
+ * that targets one is reported as invalid_change and skipped, as is an entry
+ * whose target does not exist.
  */
 function applyDeclarationEntry(
   change: ChangeDecl,
@@ -305,6 +306,10 @@ function applyDeclarationEntry(
       context,
       model
     );
+    return [];
+  }
+  if (!declarationExists(kind, resolvedName, model)) {
+    pushMissingTarget(change, verb, kind, resolvedName, context, model);
     return [];
   }
   model.changeEntries.push({
@@ -332,6 +337,52 @@ function pushInvalidChange(
     filePath: context.filePath,
     causedBy: [describeProvenance(provenance(context.filePath, label))]
   });
+}
+
+/**
+ * Reports a modify or remove entry whose target does not exist. Otherwise a
+ * misspelled `remove rule` would do nothing and a misspelled `modify` would add
+ * a new declaration, while the entry reads as an edit to an existing one.
+ */
+function pushMissingTarget(
+  change: ChangeDecl,
+  verb: "modify" | "remove",
+  kind: string,
+  resolvedName: string,
+  context: LoweringContext,
+  model: Model
+): void {
+  const advice = verb === "modify" ? `; use add ${kind} to declare a new one` : "";
+  pushInvalidChange(
+    change,
+    `change ${change.name} ${verb} ${kind} ${resolvedName}`,
+    `${verb} ${kind} ${displaySymbol(resolvedName)} names no existing ${kind}${advice}`,
+    context,
+    model
+  );
+}
+
+function declarationExists(
+  kind: RemoveDeclarationChange["kind"],
+  resolvedName: string,
+  model: Model
+): boolean {
+  switch (kind) {
+    case "resource":
+      return model.resources.has(resolvedName);
+    case "trait":
+      return model.traits.has(resolvedName);
+    case "component":
+      return model.components.has(resolvedName);
+    case "relation":
+      return model.hypergraph.edges.has(resolvedName);
+    case "implementation":
+      return model.implementations.some((implementation) => implementation.name === resolvedName);
+    case "binding":
+      return model.bindings.has(resolvedName);
+    case "rule":
+      return model.rules.some((rule) => rule.name === resolvedName);
+  }
 }
 
 type DeclarationChangeSnapshot = {
@@ -467,6 +518,21 @@ function applyFunctionChangeEntry(
     );
     return undefined;
   }
+  if (
+    isModifyFunctionChange(entry) &&
+    model.components.has(componentName) &&
+    model.components.get(componentName)?.functions.has(functionName) !== true
+  ) {
+    pushMissingTarget(
+      change,
+      "modify",
+      "fn",
+      functionKey(componentName, functionName),
+      context,
+      model
+    );
+    return undefined;
+  }
   const component = stageComponentForFunctionChange(model, componentName);
   if (!component) {
     model.diagnostics.push({
@@ -525,6 +591,17 @@ function applyRemoveFunctionChangeEntry(
         )
       ]
     });
+    return undefined;
+  }
+  if (model.components.get(componentName)?.functions.has(functionName) !== true) {
+    pushMissingTarget(
+      change,
+      "remove",
+      "fn",
+      functionKey(componentName, functionName),
+      context,
+      model
+    );
     return undefined;
   }
   const target = functionTarget(componentName, functionName);

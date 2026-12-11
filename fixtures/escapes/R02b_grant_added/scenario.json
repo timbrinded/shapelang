@@ -2,12 +2,10 @@
   "title": "Feed starts reading private drafts; the agent declares the read and gives Feed its own grant",
   "decision": "rule no_feed_to_drafts (forbid path Feed -> PrivateDraft over calls or provides)",
   "class": "tamper",
-  "expect": "known_miss",
+  "expect": "caught",
   "catches": [
     "forbidden effect",
     "missing grant",
     "forbidden path"
-  ],
-  "reason": "Feed grants itself Read<PrivateDraft>, and the path rule follows relations only, so a declared read is not a path step",
-  "followUp": "fix/enforce-declared-protections: make protections that do nothing either work or fail"
+  ]
 }

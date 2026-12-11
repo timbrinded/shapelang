@@ -13,7 +13,7 @@ resource ContextModuleEmitGuardFactsAstAnchor : GeneratedAstAnchor {
 
 resource ContextModuleLowerContextMemberAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/context.ts#lowerContextMember")
-  fingerprint ast.semantic_subtree_v1("sha256:857581ca259873cc60a84662f9555a182dc236de5d4230fa3869469d6fffc182")
+  fingerprint ast.semantic_subtree_v1("sha256:6622490b8586cef8a5a2265494382de9f1cf271a8eb8292a4358aea90e8c881d")
 }
 
 resource ContextModuleLowerMemoryAstAnchor : GeneratedAstAnchor {
@@ -93,7 +93,7 @@ relation ContextModuleLowerContextMemberGeneratedFromContextModuleLowerContextMe
   kind generated_from
   connects ContextModule -> ContextModuleLowerContextMemberAstAnchor
   roles { ContextModule as generated, ContextModuleLowerContextMemberAstAnchor as syntax }
-  expects ContextModuleLowerContextMemberAstAnchor fingerprint ast.semantic_subtree_v1("sha256:857581ca259873cc60a84662f9555a182dc236de5d4230fa3869469d6fffc182")
+  expects ContextModuleLowerContextMemberAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6622490b8586cef8a5a2265494382de9f1cf271a8eb8292a4358aea90e8c881d")
   summary "fn ContextModule.lowerContextMember generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/context.ts#lowerContextMember."
 }
 

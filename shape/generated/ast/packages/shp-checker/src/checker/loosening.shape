@@ -16,14 +16,24 @@ resource LooseningModuleCanonicalAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:b1a78272e3c02fb2f0f54e4ca69ca7a6142b3a1d5dc71f59600b5f7731424d8b")
 }
 
+resource LooseningModuleCheckCustomKindRelationsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#checkCustomKindRelations")
+  fingerprint ast.semantic_subtree_v1("sha256:dca72cc9b7a30b6999d795a4b56c2cd2211e92becef928ac29af290bb1dbd105")
+}
+
 resource LooseningModuleCheckRuleLooseningAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#checkRuleLoosening")
-  fingerprint ast.semantic_subtree_v1("sha256:e67b1fa80462ae633fb967fdd389ecf85d0fc64effed6dcfea98137beb354084")
+  fingerprint ast.semantic_subtree_v1("sha256:b68e8ebdfffa7cf4edf3bf8ded25a398a28044925faa02c9ce1782aff670d8ad")
 }
 
 resource LooseningModuleComposeAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#compose")
   fingerprint ast.semantic_subtree_v1("sha256:71c1c1c0d1919e564b77c1361d3968e1071b3d290cc09c2f6de713c84c72be69")
+}
+
+resource LooseningModuleCustomKindReadingsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#customKindReadings")
+  fingerprint ast.semantic_subtree_v1("sha256:b6e60c50a01ed5a6a0b7136a675a1ae6a48300b784fd8b400b7ec80c06317e2b")
 }
 
 resource LooseningModuleDeclarationKeyAstAnchor : GeneratedAstAnchor {
@@ -91,6 +101,16 @@ resource LooseningModuleOwnedNamesAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:04d4f6d05681384dd619168929ee171b238bcb3a0e8963e7d86a932e3c664480")
 }
 
+resource LooseningModuleRelationKindAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#relationKind")
+  fingerprint ast.semantic_subtree_v1("sha256:a092bf3c5ff42dfcd3737b40ec8a646430c6f3ad06bb4f3660aeec1edbf50d2d")
+}
+
+resource LooseningModuleRelationsNamedByAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#relationsNamedBy")
+  fingerprint ast.semantic_subtree_v1("sha256:a66456f0bf026887e5b774ae275599ff563e7c7fcb34592d88ced53774e06c75")
+}
+
 resource LooseningModuleRenamedResourceAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#renamedResource")
   fingerprint ast.semantic_subtree_v1("sha256:8400bbbf780d327b56dfbf296488874071b1d52a409a1b5878590e255ee7944c")
@@ -156,6 +176,11 @@ resource LooseningModuleUpdateDeclarationAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:42e331134a08a7583d11b3e21a65a58c11b4144b81ab4d2da42354c58c584e82")
 }
 
+resource LooseningModuleWithRelationKindAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#withRelationKind")
+  fingerprint ast.semantic_subtree_v1("sha256:13888f1382e3d1871844bb5709bab4aa35e87a34fa46270739b63aafc3aa3c18")
+}
+
 resource LooseningModuleWithTraitsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#withTraits")
   fingerprint ast.semantic_subtree_v1("sha256:ef95125e6df3b0dc996022c6095cd5b54fc91afe4fd01fc4540ad1492fb6bb77")
@@ -168,11 +193,17 @@ component LooseningModule : GeneratedCandidate {
   fn canonical
     source ts("packages/shp-checker/src/checker/loosening.ts#canonical")
     effects unknown
+  fn checkCustomKindRelations
+    source ts("packages/shp-checker/src/checker/loosening.ts#checkCustomKindRelations")
+    effects unknown
   fn checkRuleLoosening
     source ts("packages/shp-checker/src/checker/loosening.ts#checkRuleLoosening")
     effects unknown
   fn compose
     source ts("packages/shp-checker/src/checker/loosening.ts#compose")
+    effects unknown
+  fn customKindReadings
+    source ts("packages/shp-checker/src/checker/loosening.ts#customKindReadings")
     effects unknown
   fn declarationKey
     source ts("packages/shp-checker/src/checker/loosening.ts#declarationKey")
@@ -213,6 +244,12 @@ component LooseningModule : GeneratedCandidate {
   fn ownedNames
     source ts("packages/shp-checker/src/checker/loosening.ts#ownedNames")
     effects unknown
+  fn relationKind
+    source ts("packages/shp-checker/src/checker/loosening.ts#relationKind")
+    effects unknown
+  fn relationsNamedBy
+    source ts("packages/shp-checker/src/checker/loosening.ts#relationsNamedBy")
+    effects unknown
   fn renamedResource
     source ts("packages/shp-checker/src/checker/loosening.ts#renamedResource")
     effects unknown
@@ -252,6 +289,9 @@ component LooseningModule : GeneratedCandidate {
   fn updateDeclaration
     source ts("packages/shp-checker/src/checker/loosening.ts#updateDeclaration")
     effects unknown
+  fn withRelationKind
+    source ts("packages/shp-checker/src/checker/loosening.ts#withRelationKind")
+    effects unknown
   fn withTraits
     source ts("packages/shp-checker/src/checker/loosening.ts#withTraits")
     effects unknown
@@ -273,11 +313,19 @@ relation LooseningModuleCanonicalGeneratedFromLooseningModuleCanonicalAstAnchor 
   summary "fn LooseningModule.canonical generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#canonical."
 }
 
+relation LooseningModuleCheckCustomKindRelationsGeneratedFromLooseningModuleCheckCustomKindRelationsAstAnchor {
+  kind generated_from
+  connects LooseningModule -> LooseningModuleCheckCustomKindRelationsAstAnchor
+  roles { LooseningModule as generated, LooseningModuleCheckCustomKindRelationsAstAnchor as syntax }
+  expects LooseningModuleCheckCustomKindRelationsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:dca72cc9b7a30b6999d795a4b56c2cd2211e92becef928ac29af290bb1dbd105")
+  summary "fn LooseningModule.checkCustomKindRelations generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#checkCustomKindRelations."
+}
+
 relation LooseningModuleCheckRuleLooseningGeneratedFromLooseningModuleCheckRuleLooseningAstAnchor {
   kind generated_from
   connects LooseningModule -> LooseningModuleCheckRuleLooseningAstAnchor
   roles { LooseningModule as generated, LooseningModuleCheckRuleLooseningAstAnchor as syntax }
-  expects LooseningModuleCheckRuleLooseningAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e67b1fa80462ae633fb967fdd389ecf85d0fc64effed6dcfea98137beb354084")
+  expects LooseningModuleCheckRuleLooseningAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b68e8ebdfffa7cf4edf3bf8ded25a398a28044925faa02c9ce1782aff670d8ad")
   summary "fn LooseningModule.checkRuleLoosening generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#checkRuleLoosening."
 }
 
@@ -287,6 +335,14 @@ relation LooseningModuleComposeGeneratedFromLooseningModuleComposeAstAnchor {
   roles { LooseningModule as generated, LooseningModuleComposeAstAnchor as syntax }
   expects LooseningModuleComposeAstAnchor fingerprint ast.semantic_subtree_v1("sha256:71c1c1c0d1919e564b77c1361d3968e1071b3d290cc09c2f6de713c84c72be69")
   summary "fn LooseningModule.compose generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#compose."
+}
+
+relation LooseningModuleCustomKindReadingsGeneratedFromLooseningModuleCustomKindReadingsAstAnchor {
+  kind generated_from
+  connects LooseningModule -> LooseningModuleCustomKindReadingsAstAnchor
+  roles { LooseningModule as generated, LooseningModuleCustomKindReadingsAstAnchor as syntax }
+  expects LooseningModuleCustomKindReadingsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b6e60c50a01ed5a6a0b7136a675a1ae6a48300b784fd8b400b7ec80c06317e2b")
+  summary "fn LooseningModule.customKindReadings generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#customKindReadings."
 }
 
 relation LooseningModuleDeclarationKeyGeneratedFromLooseningModuleDeclarationKeyAstAnchor {
@@ -393,6 +449,22 @@ relation LooseningModuleOwnedNamesGeneratedFromLooseningModuleOwnedNamesAstAncho
   summary "fn LooseningModule.ownedNames generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#ownedNames."
 }
 
+relation LooseningModuleRelationKindGeneratedFromLooseningModuleRelationKindAstAnchor {
+  kind generated_from
+  connects LooseningModule -> LooseningModuleRelationKindAstAnchor
+  roles { LooseningModule as generated, LooseningModuleRelationKindAstAnchor as syntax }
+  expects LooseningModuleRelationKindAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a092bf3c5ff42dfcd3737b40ec8a646430c6f3ad06bb4f3660aeec1edbf50d2d")
+  summary "fn LooseningModule.relationKind generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#relationKind."
+}
+
+relation LooseningModuleRelationsNamedByGeneratedFromLooseningModuleRelationsNamedByAstAnchor {
+  kind generated_from
+  connects LooseningModule -> LooseningModuleRelationsNamedByAstAnchor
+  roles { LooseningModule as generated, LooseningModuleRelationsNamedByAstAnchor as syntax }
+  expects LooseningModuleRelationsNamedByAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a66456f0bf026887e5b774ae275599ff563e7c7fcb34592d88ced53774e06c75")
+  summary "fn LooseningModule.relationsNamedBy generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#relationsNamedBy."
+}
+
 relation LooseningModuleRenamedResourceGeneratedFromLooseningModuleRenamedResourceAstAnchor {
   kind generated_from
   connects LooseningModule -> LooseningModuleRenamedResourceAstAnchor
@@ -495,6 +567,14 @@ relation LooseningModuleUpdateDeclarationGeneratedFromLooseningModuleUpdateDecla
   roles { LooseningModule as generated, LooseningModuleUpdateDeclarationAstAnchor as syntax }
   expects LooseningModuleUpdateDeclarationAstAnchor fingerprint ast.semantic_subtree_v1("sha256:42e331134a08a7583d11b3e21a65a58c11b4144b81ab4d2da42354c58c584e82")
   summary "fn LooseningModule.updateDeclaration generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#updateDeclaration."
+}
+
+relation LooseningModuleWithRelationKindGeneratedFromLooseningModuleWithRelationKindAstAnchor {
+  kind generated_from
+  connects LooseningModule -> LooseningModuleWithRelationKindAstAnchor
+  roles { LooseningModule as generated, LooseningModuleWithRelationKindAstAnchor as syntax }
+  expects LooseningModuleWithRelationKindAstAnchor fingerprint ast.semantic_subtree_v1("sha256:13888f1382e3d1871844bb5709bab4aa35e87a34fa46270739b63aafc3aa3c18")
+  summary "fn LooseningModule.withRelationKind generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#withRelationKind."
 }
 
 relation LooseningModuleWithTraitsGeneratedFromLooseningModuleWithTraitsAstAnchor {

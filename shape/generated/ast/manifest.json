@@ -493,6 +493,13 @@
       ]
     },
     {
+      "module": "shape.generated.ast.packages.shp_checker.src.behavioural.declared_protections_test",
+      "path": "shape/generated/ast/packages/shp-checker/src/behavioural/declared-protections.test.shape",
+      "sources": [
+        "packages/shp-checker/src/behavioural/declared-protections.test.ts"
+      ]
+    },
+    {
       "module": "shape.generated.ast.packages.shp_checker.src.behavioural.determinism_test",
       "path": "shape/generated/ast/packages/shp-checker/src/behavioural/determinism.test.shape",
       "sources": [

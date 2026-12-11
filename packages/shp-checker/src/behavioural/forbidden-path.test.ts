@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { checkShapeModules } from "../index.ts";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { checkShapeModules, explainShapeModules } from "../index.ts";
 import {
   checkSource,
+  expectOrderedFragments,
   lockedIntended,
   parseModuleOrThrow,
   render,
@@ -10,6 +13,11 @@ import {
 } from "./harness.ts";
 
 const ANCHOR = "docs-site/src/content/docs/concepts/relations.md";
+const repoRoot = resolve(import.meta.dir, "../../../..");
+
+function fixtureText(path: string): string {
+  return readFileSync(resolve(repoRoot, "fixtures", path), "utf8");
+}
 
 describe("#20 forbidden dependency paths", () => {
   test(
@@ -511,6 +519,77 @@ describe("#20 forbidden dependency paths", () => {
       expect(output).toContain("calls right::Route: Mid -> right::Shared");
       expect(output).toContain("witness: left::Shared -> Mid -> right::Shared");
       expect(output).not.toContain("left::Mid");
+    }
+  );
+
+  test(
+    lockedIntended(
+      "a declared complete effect is the last step of a path over provides, and a path over calls alone does not use it",
+      ANCHOR
+    ),
+    () => {
+      const text = fixtureText("fail/effect_completes_forbidden_path/feed.shape");
+      const result = checkSource(text);
+      const path = requireDiagnostic(result, "forbidden_path");
+      expect(path.steps.map((step) => [step.relation, step.effect])).toEqual([
+        ["feed::FeedCallsRecommender", undefined],
+        ["feed::Recommender.recommend", "Read<PrivateDraft>"]
+      ]);
+      expectOrderedFragments(render(result), [
+        "calls FeedCallsRecommender: Feed -> Recommender",
+        "effect Recommender.recommend declares Read<PrivateDraft>",
+        "witness: Feed -> Recommender -> PrivateDraft"
+      ]);
+
+      // Control: a rule over calls alone reads relations only, as before.
+      const callsOnly = checkSource(text.replace("over calls or provides", "over calls"));
+      requireNoDiagnostic(callsOnly, "forbidden_path");
+
+      // Control: an effect on a component the source cannot reach is no path.
+      const unreachable = checkSource(fixtureText("pass/effect_path_unreachable/feed.shape"));
+      expect(unreachable.exitCode).toBe(0);
+    }
+  );
+
+  test(
+    lockedIntended(
+      "when a provides relation and a declared effect reach the target in the same number of steps, the witness names the relation",
+      ANCHOR
+    ),
+    () => {
+      const text = fixtureText("fail/effect_completes_forbidden_path/feed.shape").replace(
+        "rule no_feed_to_drafts {",
+        `relation RecommenderProvidesDrafts {
+  kind provides
+  connects Recommender -> PrivateDraft
+}
+
+rule no_feed_to_drafts {`
+      );
+      const path = requireDiagnostic(checkSource(text), "forbidden_path");
+      expect(path.steps.map((step) => [step.relation, step.effect])).toEqual([
+        ["feed::FeedCallsRecommender", undefined],
+        ["feed::RecommenderProvidesDrafts", undefined]
+      ]);
+    }
+  );
+
+  test(
+    lockedIntended(
+      "explain on a resource lists the functions that declare effects on it",
+      "docs-site/src/content/docs/reference/cli.md"
+    ),
+    () => {
+      const text = fixtureText("fail/effect_completes_forbidden_path/feed.shape");
+      const output = explainShapeModules([parseModuleOrThrow(text)], "PrivateDraft");
+      expectOrderedFragments(output, [
+        "functions with effects:",
+        "DraftStore.loadDrafts: Read<PrivateDraft>",
+        "Recommender.recommend: Read<PrivateDraft>"
+      ]);
+      expect(explainShapeModules([parseModuleOrThrow(text)], "PublishedStory")).not.toContain(
+        "PrivateDraft>"
+      );
     }
   );
 });

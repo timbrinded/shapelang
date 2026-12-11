@@ -809,6 +809,7 @@ implementation CliSource {
     "packages/shp-cli/src/commands/**/*.ts"
     "packages/shp-cli/src/context.ts"
     "packages/shp-cli/src/errors.ts"
+    "packages/shp-cli/src/freshness.ts"
     "packages/shp-cli/src/git.ts"
     "packages/shp-cli/src/index.ts"
     "packages/shp-cli/src/io.ts"
