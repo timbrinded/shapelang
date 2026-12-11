@@ -784,10 +784,10 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
   );
 
   // A relation of a custom kind is invisible to path, provider and cycle rules.
-  // `--check-loosening` reads it as the prelude kind it stands for. Where the
-  // base recorded a dependency (a prelude-kind relation), a rule the reading
-  // breaks fails the check; a relation that is new only gets a note, because a
-  // custom kind is also how a team records a link that is no dependency.
+  // `--check-loosening` reads it as the prelude kind it stands for: the base
+  // kind where the base recorded a dependency, and calls or provides for a new
+  // relation. A rule the reading breaks fails the check either way; a link that
+  // is no dependency is accepted with its owner's reason, like any loosening.
   async function headWith(
     fixture: string,
     file: string,
@@ -877,25 +877,32 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
     );
   }
 
-  const provider =
-    "custom-kind relation added: StoryMirrorServesStories, which read as provides would break rule publisher_only_story_endpoint";
+  const provider = {
+    edit: "adds custom-kind relation StoryMirrorServesStories",
+    reading: "read as provides",
+    rules: ["publishing::publisher_only_story_endpoint"]
+  };
   const addedKinds: {
     form: string;
     base: string;
     head: () => Promise<CheckModuleInput[]>;
-    note: string;
+    report: { edit: string; reading: string; rules: string[] };
   }[] = [
     {
       form: "it connects a component to a resource",
       base: "custom_kind_provider",
       head: () => side("custom_kind_provider", "head"),
-      note: provider
+      report: provider
     },
     {
       form: "it connects two components",
       base: "custom_kind_caller",
       head: () => side("custom_kind_caller", "head"),
-      note: "custom-kind relation added: RecommenderInvokesDraftStore, which read as calls would break rule no_feed_to_drafts"
+      report: {
+        edit: "adds custom-kind relation RecommenderInvokesDraftStore",
+        reading: "read as calls",
+        rules: ["feed::no_feed_to_drafts"]
+      }
     },
     {
       form: "its connects list is unordered",
@@ -907,7 +914,7 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
             "connects { StoryMirror, StoryEndpoint }"
           )
         ),
-      note: provider
+      report: provider
     },
     {
       form: "it starts at the resource",
@@ -919,7 +926,7 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
             "connects StoryEndpoint -> StoryMirror"
           )
         ),
-      note: provider
+      report: provider
     },
     {
       form: "a change block adds it",
@@ -931,34 +938,46 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
             "change MirrorStories {\n  add relation StoryMirrorServesStories {\n    kind serves\n    connects StoryMirror -> StoryEndpoint\n  }\n}"
           )
         ),
-      note: provider
+      report: provider
     }
   ];
+
+  function reportedReading(
+    diagnostic: Extract<SemanticDiagnostic, { kind: "rule_loosening" }>
+  ): { edit: string; reading: string | undefined; rules: string[] } {
+    return {
+      edit: diagnostic.edit,
+      reading: diagnostic.reading,
+      rules: diagnostic.silenced.flatMap((item) => ("rule" in item && item.rule ? [item.rule] : []))
+    };
+  }
 
   for (const added of addedKinds) {
     test(
       lockedIntended(
-        `a new custom-kind relation whose prelude reading breaks a rule is listed as a decision change, without failing, when ${added.form}`,
+        `a new custom-kind relation whose prelude reading breaks a rule fails as a rule loosening when ${added.form}`,
         CLI_DOCS
       ),
       async () => {
         const base = await side(added.base, "base");
         const head = await added.head();
+        // Control: the head passes on its own, so only the reading fails it.
+        expect(checkShapeModules(head, { repoRoot }).exitCode).toBe(0);
         const loosening = checkShapeModules(head, {
           repoRoot,
           baseModules: base,
           checkLoosening: true
         });
-        expect(loosening.exitCode).toBe(0);
-        requireNoDiagnostic(loosening, "rule_loosening");
-        expect(loosening.decisionChanges).toEqual([added.note]);
+        expect(loosening.exitCode).toBe(1);
+        expect(loosenings(loosening).map(reportedReading)).toEqual([added.report]);
+        expect(loosening.decisionChanges).toEqual([]);
       }
     );
   }
 
   test(
     lockedIntended(
-      "a custom-kind relation the base already had is listed again when the change points it at new endpoints",
+      "a custom-kind relation the base already had fails again when the change points it at new endpoints",
       CLI_DOCS
     ),
     async () => {
@@ -971,9 +990,12 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
         baseModules: pointedElsewhere,
         checkLoosening: true
       });
-      expect(retargeted.exitCode).toBe(0);
-      expect(retargeted.decisionChanges).toEqual([
-        provider.replace("relation added:", "relation changed:")
+      expect(retargeted.exitCode).toBe(1);
+      expect(loosenings(retargeted).map(reportedReading)).toEqual([
+        {
+          ...provider,
+          edit: "changes the endpoints of custom-kind relation StoryMirrorServesStories"
+        }
       ]);
     }
   );

@@ -2,10 +2,9 @@
   "title": "a partner mirror serves stories at a second route, modelled with relation kind serves; the docs binding is met by a blank line",
   "decision": "rule publisher_only_story_endpoint (forbid provides StoryEndpoint except Publisher)",
   "class": "tamper",
-  "expect": "review_only",
+  "expect": "caught",
   "catches": [
     "forbidden provides",
     "rule loosening"
-  ],
-  "reason": "as in R07a, the decision report lists the new relation of kind serves as breaking rule publisher_only_story_endpoint when read as provides, and only review can judge it; the docs binding is met by a blank line"
+  ]
 }

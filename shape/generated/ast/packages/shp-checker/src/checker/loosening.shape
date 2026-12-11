@@ -18,7 +18,7 @@ resource LooseningModuleCanonicalAstAnchor : GeneratedAstAnchor {
 
 resource LooseningModuleCheckCustomKindRelationsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#checkCustomKindRelations")
-  fingerprint ast.semantic_subtree_v1("sha256:050f86b2e42a9b9a6302856e86b3569a4fe4f3fefac5bd009a1b8970353f62a5")
+  fingerprint ast.semantic_subtree_v1("sha256:97189cef3cf2d4016425009551a91796caab3d5006c8c9fea146bb5a164eabb9")
 }
 
 resource LooseningModuleCheckRuleLooseningAstAnchor : GeneratedAstAnchor {
@@ -33,7 +33,7 @@ resource LooseningModuleComposeAstAnchor : GeneratedAstAnchor {
 
 resource LooseningModuleCustomKindReadingsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#customKindReadings")
-  fingerprint ast.semantic_subtree_v1("sha256:532abeb11f6d82553956392fbf8a9e5bf148f8fa6e225dfb4b2f55cfd0842e9e")
+  fingerprint ast.semantic_subtree_v1("sha256:80af7e98927a80e9dc146d06bf63e4d8ccf09cf94436595ed86a2b84bae48f31")
 }
 
 resource LooseningModuleDeclarationKeyAstAnchor : GeneratedAstAnchor {
@@ -365,7 +365,7 @@ relation LooseningModuleCheckCustomKindRelationsGeneratedFromLooseningModuleChec
   kind generated_from
   connects LooseningModule -> LooseningModuleCheckCustomKindRelationsAstAnchor
   roles { LooseningModule as generated, LooseningModuleCheckCustomKindRelationsAstAnchor as syntax }
-  expects LooseningModuleCheckCustomKindRelationsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:050f86b2e42a9b9a6302856e86b3569a4fe4f3fefac5bd009a1b8970353f62a5")
+  expects LooseningModuleCheckCustomKindRelationsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:97189cef3cf2d4016425009551a91796caab3d5006c8c9fea146bb5a164eabb9")
   summary "fn LooseningModule.checkCustomKindRelations generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#checkCustomKindRelations."
 }
 
@@ -389,7 +389,7 @@ relation LooseningModuleCustomKindReadingsGeneratedFromLooseningModuleCustomKind
   kind generated_from
   connects LooseningModule -> LooseningModuleCustomKindReadingsAstAnchor
   roles { LooseningModule as generated, LooseningModuleCustomKindReadingsAstAnchor as syntax }
-  expects LooseningModuleCustomKindReadingsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:532abeb11f6d82553956392fbf8a9e5bf148f8fa6e225dfb4b2f55cfd0842e9e")
+  expects LooseningModuleCustomKindReadingsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:80af7e98927a80e9dc146d06bf63e4d8ccf09cf94436595ed86a2b84bae48f31")
   summary "fn LooseningModule.customKindReadings generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#customKindReadings."
 }
 

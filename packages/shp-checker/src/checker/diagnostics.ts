@@ -845,7 +845,7 @@ function formatRuleLooseningDiagnostic(
       "",
       silenced,
       "",
-      "Path, provider, and cycle rules do not follow a custom kind. If the code still has this dependency, keep the kind the base recorded and change the code so the rule holds. If the relation no longer stands for a dependency, ask the rule's owner to accept the change and record their reason as your CI requires.",
+      "Path, provider, and cycle rules do not follow a custom kind. If the relation stands for a dependency, give it the prelude kind it stands for and change the code so the rule holds. If it is only a link that is no dependency, ask the rule's owner to accept it and record their reason as your CI requires.",
       formatCausedBy(diagnostic.causedBy)
     ].join("\n");
   }

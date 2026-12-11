@@ -196,13 +196,6 @@ const RELATION_VIOLATION_KINDS: ReadonlySet<SemanticDiagnostic["kind"]> = new Se
   "forbidden_provides"
 ]);
 
-export type CustomKindReport = {
-  /** A rule loosening for each prelude-kind relation the change gave a custom kind. */
-  diagnostics: SemanticDiagnostic[];
-  /** A decision change note for each new custom-kind relation that would break a rule. */
-  notes: string[];
-};
-
 type KindReading = {
   /** The head relation, with its resolved name. */
   edge: HyperedgeInfo;
@@ -210,58 +203,49 @@ type KindReading = {
   read: HyperedgeInfo[];
   /** How the relation is read, as "read as provides". */
   reading: string;
-  /**
-   * For a relation that stood for a dependency in the base: completes "This
-   * change ...". Absent for a relation the change adds or points elsewhere.
-   */
-  replaces?: string;
+  /** Completes "This change ...", naming the relation last. */
+  edit: string;
 };
 
 /**
  * Reads each authored relation that the change gives a custom kind as the
- * prelude kind it stands for, and finds the path, provider, and cycle rules it
- * breaks when read so. A custom kind has no traversal, so `invokes` in place of
- * `calls` would otherwise keep a relation out of every graph rule.
+ * prelude kind it stands for, and reports a rule loosening for each path,
+ * provider, or cycle rule it breaks when read so. A custom kind has no
+ * traversal, so `invokes` in place of `calls` would otherwise keep a relation
+ * out of every graph rule.
  *
  * The relations come from the lowered models, so change blocks are applied and
  * a relation reads the same however its connects list is written.
  *
  * - A relation whose base kind was a prelude kind, or a new relation with the
  *   endpoints of a prelude-kind relation the change removed, is read with that
- *   kind. The base recorded a dependency there, so a rule it now breaks is
- *   reported as a rule loosening.
+ *   kind: the base recorded a dependency there.
  * - A relation the change adds, or whose endpoints it changes, is read pair by
  *   pair in the order written: `calls` between two components, and `provides`
  *   between a component and a resource, from the component. Nothing in the
- *   model says whether such a relation is a dependency or only a link, so a
- *   rule it would break is listed as a decision change for review and does not
- *   fail the check.
+ *   model says whether such a relation is a dependency or only a link, so it
+ *   fails like any other loosening, and a link that is no dependency is
+ *   accepted the same way: with the reason its owner gives.
  */
-export function checkCustomKindRelations(head: Model, base: Model): CustomKindReport {
+export function checkCustomKindRelations(head: Model, base: Model): SemanticDiagnostic[] {
   const readings = customKindReadings(head, base);
   if (readings.length === 0) {
-    return { diagnostics: [], notes: [] };
+    return [];
   }
   const before = new Set(graphViolations(head).map(violationKey));
-  const newViolations = (selected: readonly KindReading[]): SemanticDiagnostic[] =>
-    graphViolations(withReadings(head, selected)).filter(
-      (diagnostic) => !before.has(violationKey(diagnostic))
-    );
-  const naming = (found: readonly SemanticDiagnostic[], reading: KindReading) =>
-    found
+  const found = graphViolations(withReadings(head, readings)).filter(
+    (diagnostic) => !before.has(violationKey(diagnostic))
+  );
+  return readings.flatMap((reading): SemanticDiagnostic[] => {
+    const silenced = found
       .filter((diagnostic) => relationsNamedBy(diagnostic).includes(reading.edge.name))
       .toSorted(compareShapeDiagnostics);
-
-  const replaced = readings.filter((reading) => reading.replaces !== undefined);
-  const replacedViolations = replaced.length === 0 ? [] : newViolations(replaced);
-  const diagnostics = replaced.flatMap((reading): SemanticDiagnostic[] => {
-    const silenced = naming(replacedViolations, reading);
     return silenced.length === 0
       ? []
       : [
           {
             kind: "rule_loosening",
-            edit: reading.replaces ?? "",
+            edit: reading.edit,
             reading: reading.reading,
             silenced,
             filePath: reading.edge.provenance.filePath,
@@ -269,26 +253,6 @@ export function checkCustomKindRelations(head: Model, base: Model): CustomKindRe
           }
         ];
   });
-
-  const added = readings.filter((reading) => reading.replaces === undefined);
-  const addedViolations = added.length === 0 ? [] : newViolations(readings);
-  const notes = added.flatMap((reading) => {
-    const rules = [
-      ...new Set(
-        naming(addedViolations, reading).flatMap((diagnostic) =>
-          "rule" in diagnostic && diagnostic.rule ? [displaySymbol(diagnostic.rule)] : []
-        )
-      )
-    ].toSorted(compareCodepointStrings);
-    if (rules.length === 0) {
-      return [];
-    }
-    const verb = base.hypergraph.edges.has(reading.edge.name) ? "changed" : "added";
-    return [
-      `custom-kind relation ${verb}: ${displaySymbol(reading.edge.name)}, which ${reading.reading} would break ${rules.map((rule) => `rule ${rule}`).join(", ")}`
-    ];
-  });
-  return { diagnostics, notes };
 }
 
 function customKindReadings(head: Model, base: Model): KindReading[] {
@@ -320,7 +284,7 @@ function customKindReadings(head: Model, base: Model): KindReading[] {
         edge,
         read: [withPreludeKind(edge, baseEdge.kind, isResource, isComponent)],
         reading: `read with its base kind ${baseEdge.kind}`,
-        replaces: `replaces kind ${baseEdge.kind} with custom kind ${edge.kind} in relation ${local}`
+        edit: `replaces kind ${baseEdge.kind} with custom kind ${edge.kind} in relation ${local}`
       });
       continue;
     }
@@ -333,7 +297,7 @@ function customKindReadings(head: Model, base: Model): KindReading[] {
         edge,
         read: [withPreludeKind(edge, removed.kind, isResource, isComponent)],
         reading: `read as ${removed.kind}, the kind of relation ${displaySymbol(removed.name)}`,
-        replaces: `replaces relation ${displaySymbol(removed.name)} of kind ${removed.kind} with custom-kind relation ${local}`
+        edit: `replaces relation ${displaySymbol(removed.name)} of kind ${removed.kind} with custom-kind relation ${local}`
       });
       continue;
     }
@@ -343,7 +307,15 @@ function customKindReadings(head: Model, base: Model): KindReading[] {
     const read = preludeSteps(edge, isResource, isComponent);
     if (read.length > 0) {
       const kinds = [...new Set(read.map((each) => each.kind))].toSorted(compareCodepointStrings);
-      readings.push({ edge, read, reading: `read as ${kinds.join(" and ")}` });
+      readings.push({
+        edge,
+        read,
+        reading: `read as ${kinds.join(" and ")}`,
+        edit:
+          baseEdge === undefined
+            ? `adds custom-kind relation ${local}`
+            : `changes the endpoints of custom-kind relation ${local}`
+      });
     }
   }
   return readings;

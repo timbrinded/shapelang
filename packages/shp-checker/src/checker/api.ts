@@ -82,7 +82,7 @@ export function checkShapeModules(
     .map(({ diagnostic }) => diagnostic);
   const diagnostics = [
     ...result.diagnostics,
-    ...quoteBaseDecisions([...loosening, ...customKinds.diagnostics], baseModel),
+    ...quoteBaseDecisions([...loosening, ...customKinds], baseModel),
     ...edits
   ];
   const ok = diagnostics.every(isWarning);
@@ -91,9 +91,7 @@ export function checkShapeModules(
     ok,
     exitCode: ok ? 0 : 1,
     diagnostics: diagnostics.toSorted(compareShapeDiagnostics),
-    decisionChanges: [...decisionEdits.notes, ...customKinds.notes].toSorted(
-      compareCodepointStrings
-    )
+    decisionChanges: decisionEdits.notes
   };
 }
 

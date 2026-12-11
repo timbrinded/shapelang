@@ -904,6 +904,22 @@ describe("Shape workflow", () => {
     expect(explained.exitCode).toBe(0);
   });
 
+  test("a new custom-kind relation that breaks a rule needs a visible reason that names the relation", async () => {
+    const log = await looseningLog("custom_kind_provider");
+    expect(log).toContain(
+      "error: rule loosening\n\nThis change adds custom-kind relation StoryMirrorServesStories."
+    );
+    const unexplained = await runLooseningRationale(log, "## Testing\n\nRan it.\n");
+    const explained = await runLooseningRationale(
+      log,
+      "## Rule loosening\n\n- StoryMirrorServesStories: PublishingTeam agreed in #318 that the mirror only links to the story page.\n"
+    );
+
+    expect(unexplained.exitCode).toBe(1);
+    expect(unexplained.stdout).toContain("add a line naming StoryMirrorServesStories");
+    expect(explained.exitCode).toBe(0);
+  });
+
   test("a forbidden effect in source needs a visible reason that names the resource", async () => {
     const tempDir = await mkdtemp(join(tmpdir(), "shape-loosening-source-effect-"));
     const model = [

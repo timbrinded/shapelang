@@ -243,7 +243,7 @@ resource DiagnosticsModuleFormatParseDiagnosticAstAnchor : GeneratedAstAnchor {
 
 resource DiagnosticsModuleFormatRuleLooseningDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/diagnostics.ts#formatRuleLooseningDiagnostic")
-  fingerprint ast.semantic_subtree_v1("sha256:18535a4fc66bf9538050d5474bc0a79ea45f9cd0645723529e32e8ee0e638842")
+  fingerprint ast.semantic_subtree_v1("sha256:7fd110a11314a27d8cbe3f51672848f713de59b17f8611023d9b5e294e018664")
 }
 
 resource DiagnosticsModuleFormatStaleAttestationDiagnosticAstAnchor : GeneratedAstAnchor {
@@ -861,7 +861,7 @@ relation DiagnosticsModuleFormatRuleLooseningDiagnosticGeneratedFromDiagnosticsM
   kind generated_from
   connects DiagnosticsModule -> DiagnosticsModuleFormatRuleLooseningDiagnosticAstAnchor
   roles { DiagnosticsModule as generated, DiagnosticsModuleFormatRuleLooseningDiagnosticAstAnchor as syntax }
-  expects DiagnosticsModuleFormatRuleLooseningDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:18535a4fc66bf9538050d5474bc0a79ea45f9cd0645723529e32e8ee0e638842")
+  expects DiagnosticsModuleFormatRuleLooseningDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:7fd110a11314a27d8cbe3f51672848f713de59b17f8611023d9b5e294e018664")
   summary "fn DiagnosticsModule.formatRuleLooseningDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/diagnostics.ts#formatRuleLooseningDiagnostic."
 }
 

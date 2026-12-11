@@ -812,7 +812,7 @@ Errors from recorded decisions: rule loosening. Change the code so each decision
 
 **Cause.** The change removed or edited a declaration in the rule layer (a `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, or `policy`), removed a trait from a resource, component, or function, or removed or changed a resource's `storage`. With that edit put back to its base version, the check reports the quoted error, so the edit is what lets the model pass. Here a nightly job deletes old revisions, and the change removed `AppendOnly` from `Revision` so that the final forbid no longer applies. The first line says what the change did: `removes`, `edits`, `removes trait`, or `removes storage`.
 
-A relation that the change moves from a prelude kind to a custom kind is reported the same way. Path, provider, and cycle rules read only prelude kinds, so a change could keep a forbidden dependency out of them by writing `kind invokes` where the base had `kind calls`. The check reads such a relation with its base kind, and a new relation with the endpoints of a prelude-kind relation the change removed with that relation's kind. When that reading raises a new `forbidden provides`, `forbidden path`, or `forbidden hypercycle`, the report names the relation and the reading:
+A relation of a custom kind is reported the same way. Path, provider, and cycle rules read only prelude kinds, so a change could keep a forbidden dependency out of them by writing `kind invokes` where the base had `kind calls`, or by adding a relation of a kind such as `serves`. The check reads a relation that the change moves from a prelude kind to a custom kind with its base kind, and a new relation with the endpoints of a prelude-kind relation the change removed with that relation's kind. It reads any other custom-kind relation that is new in the change, or whose endpoints changed, as `calls` between two components and as `provides` between a component and a resource. When that reading raises a new `forbidden provides`, `forbidden path`, or `forbidden hypercycle`, the report names the relation and the reading:
 
 ```text
 error: rule loosening
@@ -834,13 +834,13 @@ Read with its base kind calls, it breaks rule no_feed_to_drafts:
     - shape/feed.shape: relation RecommenderCallsDraftStore
     - shape/feed.shape: relation DraftStoreProvidesDrafts
 
-Path, provider, and cycle rules do not follow a custom kind. If the code still has this dependency, keep the kind the base recorded and change the code so the rule holds. If the relation no longer stands for a dependency, ask the rule's owner to accept the change and record their reason as your CI requires.
+Path, provider, and cycle rules do not follow a custom kind. If the relation stands for a dependency, give it the prelude kind it stands for and change the code so the rule holds. If it is only a link that is no dependency, ask the rule's owner to accept it and record their reason as your CI requires.
 
 caused by:
   - shape/feed.shape: relation RecommenderCallsDraftStore
 ```
 
-A relation of a custom kind that is new in the change, or whose endpoints changed, is read as `calls` between two components and as `provides` between a component and a resource. A rule that reading breaks does not fail the check, because a custom kind is also how a team records a link that is no dependency. It is listed under `Decisions changed in this change:` as `custom-kind relation added: StoryMirrorServesStories, which read as provides would break rule publisher_only_story_endpoint`, for review to judge.
+A new relation is reported as `This change adds custom-kind relation StoryMirrorServesStories.` followed by `Read as provides, it breaks rule publisher_only_story_endpoint:`, and one whose endpoints changed as `This change changes the endpoints of custom-kind relation StoryMirrorServesStories.` Nothing in the model says whether such a relation is a dependency or only a link, such as a link from the feed to the editor page, so it fails like any other loosening. A link that is no dependency is accepted the same way: the rule's owner gives the reason, recorded as your CI requires. Reports about custom-kind relations are not in the pinned release yet.
 
 A custom-kind relation that the base already had with the same endpoints, or whose prelude reading breaks no rule, is not reported. The quoted error is the one the edit silenced, and `caused by` names the declaration at the base and in the change. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) describes how edits are found and which errors count.
 
