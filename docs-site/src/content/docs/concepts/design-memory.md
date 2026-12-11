@@ -388,7 +388,7 @@ caused by:
   - shape/editor.shape: reevaluation MergeRechecked
 ```
 
-A valid reevaluation is not tied to a particular change, and it does not expire. While it exists, none of that context's guards fire on a `change` declaration, whether `on_change` or `forbid transform`, for this change or for any later `modify` or `remove` of the target. An edit to the guarded function's source is the exception: it needs a reevaluation written for that change, as described in [When the guarded code changes](#when-the-guarded-code-changes). A reevaluation should follow the review it records and cite the evidence that review used.
+A valid reevaluation is not tied to a particular change, and it does not expire. Without a base model, while it exists none of that context's guards fire on a `change` declaration, whether `on_change` or `forbid transform`, for this change or for any later `modify` or `remove` of the target. With a base model (`--base-ref` or `--base-model`), a `change` entry that is new in this change is cleared only by a reevaluation that is also new in this change; an entry carried over unchanged from the base keeps the older rule, so a committed `change` block does not fire again on every pull request. An edit to the guarded function's source, or to a test that enforces the decision, likewise needs a reevaluation written for that change, as described in [When the guarded code changes](#when-the-guarded-code-changes). A reevaluation should follow the review it records and cite the evidence that review used.
 
 An attestation never satisfies a guard. `attest no_shape_change` answers the coverage question of whether a governed source change needs a model update; see [Keep the Model Current](/shapelang/guides/keep-model-current/).
 
@@ -447,13 +447,73 @@ caused by:
 Errors from recorded decisions: guarded source changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-A valid reevaluation clears it only when it was written for this change. With a base model (`--base-ref` or `--base-model`), that means no reevaluation in the base has the same `satisfies`, name, `outcome`, `summary`, `reviewer`, `approver`, `decided_on`, and `evidence`. Without a base, it means the reevaluation is declared in a `.shape` file in the changed-file list. A reevaluation carried over from an earlier change does not count here, although it still satisfies the guard for `change` declarations.
+A valid reevaluation clears it only when it was written for this change. With a base model (`--base-ref` or `--base-model`), that means no reevaluation in the base has the same `satisfies`, name, `outcome`, `summary`, `reviewer`, `approver`, `decided_on`, and `evidence`. Without a base, it means the reevaluation is declared in a `.shape` file in the changed-file list. A reevaluation carried over from an earlier change does not count here, although it still satisfies the guard for `change` entries carried over from the base.
 
 - The match is by file. Editing any function in `src/editor/merge.ts` fires the guard, because the changed-file list does not say which lines changed. When the edit does not touch the guarded function, the reevaluation records that finding.
-- Only `source` counts. A function without a `source` never fires this way, and `evidence` paths do not count.
-- `forbid transform` guards never fire on a source edit, and neither do `on_change` guards whose `protects` block names only descriptions or declared traits, since a source edit cannot be matched against those properties.
+- The function's `source` counts at the head and at the base, so deleting or repointing the `source` line while editing the code still fires the guard. A guarded function with no `source` at all is reported as `guarded function has no source`, since nothing could fire its guard. `evidence` paths do not count; to make a test fire the guard, list it with `enforced_by`, as described in [Tests that enforce a decision](#tests-that-enforce-a-decision).
+- `forbid transform` guards never fire on a source edit, and neither do `on_change` guards whose `protects` block names only descriptions or declared traits, since a source edit cannot be matched against those properties. With a base model, a `protects shape` label counts as a declared trait only when the trait already existed at the base, so an empty trait added in the same change cannot narrow the guard.
 - When a `change` declaration also modifies the function and no valid reevaluation exists at all, only `guarded shape changed` is reported; one new reevaluation clears both.
 - With a base model, a guard whose `rationale` or `memory` this change adds does not fire on this change, since writing the context is its review. Renaming an existing context removes the base one, which [`--check-loosening`](/shapelang/reference/cli/#rule-loosening-and-decision-edits) reports.
+
+### Tests that enforce a decision
+
+A decision is often held in place by a test as much as by the code: the sort in `mergeAutosaves` stays because a test feeds it out-of-order autosaves. Weakening that test and then changing the code would pass every check that looks only at the function. `enforced_by` links the decision to the test, so editing the test fires the same guard as editing the code:
+
+```shape
+module editor
+
+resource Autosave
+
+component Editor {
+  owns Autosave
+  grants Read<Autosave>
+  fn mergeAutosaves : RefactorSensitive
+    source ts("src/editor/merge.ts#mergeAutosaves")
+    effects complete {
+      Read<Autosave>
+    }
+}
+
+memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+  applies_to fn Editor.mergeAutosaves
+  status Explained
+  confidence High
+  summary "The sync library sends autosaves out of order, so keep the sort."
+  who {
+    owner EditorTeam
+  }
+  guards {
+    on_change require ReEvaluation<Self>
+  }
+  enforced_by test("tests/editor/out-of-order-autosaves.test.ts")
+}
+```
+
+With a base model that already lists the test, and `changed.txt` naming `tests/editor/out-of-order-autosaves.test.ts`, `shp check --changed-files changed.txt --base-ref origin/main` exits 1:
+
+```text
+error: guarded source changed
+
+tests/editor/out-of-order-autosaves.test.ts changed. It is a test that enforces memory MergeRefactorConstraint, which protects fn Editor.mergeAutosaves.
+Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
+
+Required:
+  restore the test, or leave tests/editor/out-of-order-autosaves.test.ts unchanged;
+  if the change keeps the decision, add a reevaluation satisfying memory MergeRefactorConstraint, written for this change, whose summary says how;
+  if it drops the decision, stop and ask EditorTeam.
+
+caused by:
+  - shape/editor.shape: memory MergeRefactorConstraint enforced_by test("tests/editor/out-of-order-autosaves.test.ts")
+  - shape/editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
+```
+
+- `enforced_by` is a member of `memory` and `rationale`, and it can repeat. It takes a `test(...)` reference; a `#title` suffix is kept for readers but not checked.
+- It fires only for a context with an `on_change require ReEvaluation` guard, whatever the context targets, and it is cleared the same way as a source edit: by a reevaluation new in this change.
+- With a base model, only tests the base already lists fire, so the change that adds the link does not fire on its own test edits.
+- [`--check-cited-paths`](/shapelang/reference/cli/) reports an `enforced_by` path that is not a file in the repository.
+- [`--check-loosening`](/shapelang/reference/cli/#rule-loosening-and-decision-edits) reports removing an `enforced_by` line as a decision edit. A new reevaluation whose `evidence` names a file the same change edits is listed under the decision changes, so a reviewer sees when the evidence for a review was rewritten in the change it approves.
+
+Link a small, focused test file that exercises the decision and little else. Every edit to a linked file fires the guard, because the changed-file list does not say which lines changed, so linking a large shared test file makes the guard fire on unrelated work and teaches people to write reevaluations by habit.
 
 ### Approvers and roles
 

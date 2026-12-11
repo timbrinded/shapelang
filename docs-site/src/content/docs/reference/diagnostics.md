@@ -3,7 +3,7 @@ title: Diagnostics
 description: Every diagnostic that shp prints, with its kind code, the command that emits it, real output, cause, and fix.
 ---
 
-This page lists every diagnostic the checker emits: one parse diagnostic and 37 semantic ones. Each entry is headed by the exact first line that `shp` prints, so pasting that line into page search finds its entry. Where the title varies, the heading uses a placeholder such as `<kind>`, and the entry lists every printed value.
+This page lists every diagnostic the checker emits: one parse diagnostic and 39 semantic ones. Each entry is headed by the exact first line that `shp` prints, so pasting that line into page search finds its entry. Where the title varies, the heading uses a placeholder such as `<kind>`, and the entry lists every printed value.
 
 In the index, `check` stands for every command that runs the semantic checks: `shp check`, `shp coverage`, and the language server (`shp lsp`). `shp obligations` also lists five of them without failing: `missing required context`, `missing required description`, `guarded shape changed`, `invalid reevaluation`, and `stale design memory`.
 
@@ -35,6 +35,7 @@ In the index, `check` stands for every command that runs the semantic checks: `s
 | [`error: bound docs change missing`](#error-bound-docs-change-missing) | `missing_bound_docs_change` | `shp check --changed-files` | [Change sets](#change-sets) |
 | [`warning: stale attestation`](#warning-stale-attestation) | `stale_attestation` | `check` with `--base-ref` or `--base-model` | [Change sets](#change-sets) |
 | [`error: missing cited path`](#error-missing-cited-path) | `missing_cited_path` | `shp check --check-cited-paths` | [Change sets](#change-sets) |
+| [`error: unmatched path glob`](#error-unmatched-path-glob) | `unmatched_path_glob` | `shp check --check-cited-paths` | [Change sets](#change-sets) |
 | [`error: rule loosening`](#error-rule-loosening) | `rule_loosening` | `shp check --check-loosening` | [Change sets](#change-sets) |
 | [`error: decision edit`](#error-decision-edit) | `decision_edit` | `shp check --check-loosening` | [Change sets](#change-sets) |
 | [`error: forbidden effect in source`](#error-forbidden-effect-in-source) | `forbidden_effect_in_source` | `shp check --check-source-effects` | [Change sets](#change-sets) |
@@ -46,6 +47,7 @@ In the index, `check` stands for every command that runs the semantic checks: `s
 | [`error: invalid require_context`](#error-invalid-require_context) | `invalid_require_context` | `check` | [Design memory](#design-memory) |
 | [`error: guarded shape changed`](#error-guarded-shape-changed) | `guarded_shape_changed` | `check` | [Design memory](#design-memory) |
 | [`error: guarded source changed`](#error-guarded-source-changed) | `guarded_source_changed` | `shp check --changed-files`, `shp coverage` | [Design memory](#design-memory) |
+| [`error: guarded function has no source`](#error-guarded-function-has-no-source) | `guarded_function_without_source` | `check` | [Design memory](#design-memory) |
 | [`error: invalid reevaluation`](#error-invalid-reevaluation) | `invalid_reevaluation` | `check` | [Design memory](#design-memory) |
 | [`error: stale design memory`](#error-stale-design-memory) | `stale_memory` | `shp check --as-of` or `--strict-freshness` | [Design memory](#design-memory) |
 
@@ -692,9 +694,27 @@ caused by:
   - shape/docs.shape: effect DocsSite.verifyDocs emits Read<DocsContent>
 ```
 
-**Cause.** A `source`, `evidence`, or `observed` path cited by a function (generated or authored), candidate effect, rationale, memory, or reevaluation is not a file in the repository, usually because the file was renamed or deleted without updating the model. `caused by` names every declaration that cites the path. Attestation sources are not checked, since attesting a deletion names a removed file.
+**Cause.** A `source`, `evidence`, `observed`, or `enforced_by` path cited by a function (generated or authored), candidate effect, rationale, memory, or reevaluation is not a file in the repository, usually because the file was renamed or deleted without updating the model. `caused by` names every declaration that cites the path. Attestation sources are not checked, since attesting a deletion names a removed file.
 
 **Fix.** Point the citation at the file's new path, or remove the citation if the file is gone.
+
+### `error: unmatched path glob`
+
+Kind `unmatched_path_glob` · emitted by `shp check --check-cited-paths`
+
+```text
+error: unmatched path glob
+
+implementation EditorSource names "src/editr/**/*.ts", which matches no file in the repository, so it governs nothing.
+Fix the path, or remove it if the files were deleted.
+
+caused by:
+  - shape/editor.shape: implementation EditorSource path src/editr/**/*.ts
+```
+
+**Cause.** An implementation `paths` glob or a binding `when_changed` glob matches no file in the repository, usually because of a typo or because the files were moved. Such a pattern never puts a changed file under coverage or a binding, so the rule it was meant to enforce never runs. A `require_changed` typo needs no separate check: the binding then fails as `bound docs change missing`.
+
+**Fix.** Correct the glob so it names the files it should govern, or remove it if those files were deleted.
 
 ### `error: rule loosening`
 
@@ -753,7 +773,7 @@ caused by:
 Errors from recorded decisions: decision edit. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-**Cause.** Compared with the base, the change removed or narrowed a recorded decision. Here a `change` block narrowed `no_feed_to_drafts` to `over provides`, so the feed may now call the draft store. The first line says what the change did and names the declaration last: `removes rule`, `narrows rule`, `narrows trait`, `drops final forbids ... from resource`, `removes resource`, `removes` or `rewrites the summary of` a rationale or memory, `retargets`, `drops guards from`, and so on. The `base:` and `head:` lines show both versions, with module-qualified names; a base endpoint that the change renamed shows its new name as `(now ...)`, and an endpoint that resolves to a different declaration than before shows up as a changed name. The `Decision` lines quote the rationales and memories the base records behind an edited rule or resource. `caused by` cites the base and head declarations and, when a `change` entry made the edit, that entry. Unlike `rule loosening`, this error does not depend on the edit silencing anything. This error is not in the pinned release yet. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) lists every edit it reports and the changes it only lists.
+**Cause.** Compared with the base, the change removed or narrowed a recorded decision. Here a `change` block narrowed `no_feed_to_drafts` to `over provides`, so the feed may now call the draft store. The first line says what the change did and names the declaration last: `removes rule`, `narrows rule`, `narrows trait`, `drops final forbids ... from resource`, `removes resource`, `removes` or `rewrites the summary of` a rationale or memory, `retargets`, `drops guards from`, `drops enforcing tests from`, and so on. The `base:` and `head:` lines show both versions, with module-qualified names; a base endpoint that the change renamed shows its new name as `(now ...)`, and an endpoint that resolves to a different declaration than before shows up as a changed name. The `Decision` lines quote the rationales and memories the base records behind an edited rule or resource. `caused by` cites the base and head declarations and, when a `change` entry made the edit, that entry. Unlike `rule loosening`, this error does not depend on the edit silencing anything. This error is not in the pinned release yet. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) lists every edit it reports and the changes it only lists.
 
 **Fix.** Restore the base version of the decision and change the code instead. If the decision's owner asked for the edit, it is their decision: record their reason as your CI requires.
 
@@ -920,7 +940,7 @@ caused by:
 Errors from recorded decisions: guarded shape changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-**Cause.** A `modify` or `remove` entry in a `change` block targets a function, component, resource, or relation that a `rationale` or `memory` guards, and no valid `reevaluation` satisfies that context. Editing a declaration in place produces no change event and never triggers this diagnostic. The `Decision` line quotes the guarding context, and the line after it says which guard fired:
+**Cause.** A `modify` or `remove` entry in a `change` block targets a function, component, resource, relation, rule, or implementation that a `rationale` or `memory` guards, and no valid `reevaluation` satisfies that context. With a base model, an entry that is new in this change needs a reevaluation that is also new in this change; an entry carried over unchanged from the base accepts any valid one. Editing a declaration in place produces no change event and never triggers this diagnostic. The `Decision` line quotes the guarding context, and the line after it says which guard fired:
 
 - `This change modifies the guarded target.` for `on_change require ReEvaluation<Self>` when the context has no `protects` entries or any entry is not detectable;
 - `This change removes shape trait X from the guarded target.` or `This change removes description from the guarded target.` when every `protects` entry is detectable and the change removes one;
@@ -950,9 +970,43 @@ caused by:
 Errors from recorded decisions: guarded source changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-**Cause.** A changed file is the `source` of a function that a `rationale` or `memory` guards with `on_change require ReEvaluation`, and no valid reevaluation of that context was written for this change: new relative to the base model when there is one, or declared in a changed `.shape` file when there is not. `caused by` names the function and the guard clause. [When the guarded code changes](/shapelang/concepts/design-memory/#when-the-guarded-code-changes) lists the guards that do not fire this way.
+When the changed file is a test that the context lists in `enforced_by`, the first line and the first `Required:` line name the test instead (excerpt):
 
-**Fix.** Review the change against the summary on the `Decision` line. If the code no longer does what it says, change the code back. If the change keeps the decision, add a `reevaluation` that satisfies the context and says how, with its evidence. If the change drops the decision, stop and ask the owner. A reevaluation carried over from an earlier change does not count, so write a new one rather than editing the model around the guard. If the edit was not meant to touch the guarded function, move it out of that file or undo it.
+```text
+error: guarded source changed
+
+tests/editor/out-of-order-autosaves.test.ts changed. It is a test that enforces memory MergeRefactorConstraint, which protects fn Editor.mergeAutosaves.
+Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
+
+Required:
+  restore the test, or leave tests/editor/out-of-order-autosaves.test.ts unchanged;
+```
+
+**Cause.** A changed file is the `source` of a function that a `rationale` or `memory` guards with `on_change require ReEvaluation`, at the head or at the base, or a test the context lists in `enforced_by` (with a base model, only tests the base already lists), and no valid reevaluation of that context was written for this change: new relative to the base model when there is one, or declared in a changed `.shape` file when there is not. Each changed file is reported once. `caused by` names the function, or the `enforced_by` line, and the guard clause. [When the guarded code changes](/shapelang/concepts/design-memory/#when-the-guarded-code-changes) lists the guards that do not fire this way, and [Tests that enforce a decision](/shapelang/concepts/design-memory/#tests-that-enforce-a-decision) explains `enforced_by`.
+
+**Fix.** Review the change against the summary on the `Decision` line. If the code, or the test, no longer does what the decision says, change it back. If the change keeps the decision, add a `reevaluation` that satisfies the context and says how, with its evidence. If the change drops the decision, stop and ask the owner. A reevaluation carried over from an earlier change does not count, so write a new one rather than editing the model around the guard. If the edit was not meant to touch the guarded function, move it out of that file or undo it.
+
+### `error: guarded function has no source`
+
+Kind `guarded_function_without_source` · emitted by `check`
+
+```text
+error: guarded function has no source
+
+fn Editor.mergeAutosaves is protected by memory MergeRefactorConstraint, but it names no source file, so editing its code cannot fire the guard.
+Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
+
+Required:
+  add a source line to fn Editor.mergeAutosaves that names the file holding its code.
+
+caused by:
+  - shape/editor.shape: fn Editor.mergeAutosaves
+  - shape/editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
+```
+
+**Cause.** A `rationale` or `memory` guards a function with `on_change require ReEvaluation`, but the function has no `source`. [`guarded source changed`](#error-guarded-source-changed) fires on edits to the file a function's `source` names, so without one the guard could only fire on a `change` declaration, and editing the code would pass unnoticed. Deleting the `source` line of a guarded function also raises this error.
+
+**Fix.** Add a `source` line naming the file that holds the function's code.
 
 ### `error: invalid reevaluation`
 

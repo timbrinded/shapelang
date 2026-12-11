@@ -26,6 +26,7 @@ Add every new keyword to `SHAPE_RESERVED_WORDS` in `packages/shp-checker/src/ast
 ## Grammar decisions to preserve
 
 - **Grouped context blocks are the only guard-member syntax.** `RationaleMember` and `MemoryMember` accept `ProtectsBlock`, `GuardsBlock`, `WhoBlock`, and `WhenBlock`, so there is one canonical on-disk form. `lowerContextMember` flattens block entries into the shared context info, and the formatter merges repeated blocks of one kind into one.
+- **`EnforcedByDecl` is a flat, repeatable member.** `RationaleMember` and `MemoryMember` accept `'enforced_by' SourceRef`, like `evidence`, rather than a block, so each enforcing test is one line a reviewer can see added or removed. It lowers to `enforcedBy` on the context info, and the formatter prints it after `guards`.
 - **`ProtectsBlock` entries are comma-separated.** A `ProtectsEntry` has an optional value, which would otherwise swallow the next entry's kind. The value-bearing form is `protects { shape PreserveInline }` and the valueless form is `protects { description }`; both can share one block.
 - **`ProtectsPropertyKind` is `'description' | ID`.** Only `description`, which is already a keyword, is listed. Listing `'shape'` would reserve it globally and break identifiers such as the module segments in `shape.generated.ast`.
 - **`GuardsBlock` entries are self-delimiting.** Each starts with `on_change` (`'on_change' 'require' ContextTypeName`) or `forbid` (`'forbid' 'transform' ID`), so they need no separator.
