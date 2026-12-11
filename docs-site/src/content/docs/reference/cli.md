@@ -14,6 +14,7 @@ This page describes `shp` as built from the main branch, which can be ahead of t
 | [`attest prune`](#shp-attest-prune) | Delete the attestations that are unchanged from a base model. |
 | [`fmt`](#shp-fmt) | Rewrite Shape files in canonical form, or check that they already are. |
 | [`explain`](#shp-explain) | Print the derived facts and incident relations for one symbol. |
+| [`decisions`](#shp-decisions) | List the recorded decisions that apply to files, and whether editing them needs a reevaluation. |
 | [`graph`](#shp-graph) | Print the relation hypergraph, one symbol's incident relations, or aggregate counts. |
 | [`inspect`](#shp-inspect) | Export the effective Shape model as deterministic, versioned JSON. |
 | [`lsp`](#shp-lsp) | Serve diagnostics and editor requests over the Language Server Protocol. |
@@ -26,7 +27,7 @@ This page describes `shp` as built from the main branch, which can be ahead of t
 
 ## File discovery
 
-With no file arguments, the commands that read the Shape model (`check`, `coverage`, `fmt`, `explain`, `graph`, `inspect`, `memory`, and `obligations`) read every file matching `shape/**/*.shape` under the working directory. The scan is recursive, sorted, and includes vendored domain packs under `shape/vendor/` (see [Domain Packs](/shapelang/guides/domain-packs/)). Explicit file arguments replace discovery entirely: only the named files are read, so omitting a file drops its declarations and rules from the check.
+With no file arguments, the commands that read the Shape model (`check`, `coverage`, `fmt`, `explain`, `graph`, `inspect`, `memory`, and `obligations`) read every file matching `shape/**/*.shape` under the working directory. `decisions` always reads that set, because its arguments are the repository files to look up. The scan is recursive, sorted, and includes vendored domain packs under `shape/vendor/` (see [Domain Packs](/shapelang/guides/domain-packs/)). Explicit file arguments replace discovery entirely: only the named files are read, so omitting a file drops its declarations and rules from the check.
 
 `analyze --shape-files` and `author --shape-files` never discover; they read only the comma-separated list they are given. `shp lsp` discovers per workspace folder, as described in [its entry](#shp-lsp).
 
@@ -34,9 +35,9 @@ With no file arguments, the commands that read the Shape model (`check`, `covera
 
 | Code | Meaning |
 | --- | --- |
-| `0` | The command completed. For `check` and `coverage`, no blocking diagnostic remains; stale-attestation and ungoverned-path warnings never block, and unknown-effects warnings do not block under `--allow-unknown-effects`. For `fmt`, every file is formatted. For `analyze --shape-files`, no warnings. The listing commands (`explain`, `graph`, `memory`, `obligations`, `inspect`) exit `0` whenever their input parses, even when the model has errors or open obligations. Critic advisories and AST warnings also exit `0`. |
-| `1` | Semantic, coverage, binding, or freshness diagnostics; `check` finding no Shape files when given `--changed-files`, `--base-ref`, or `--base-model`; a `fmt` parse failure or unformatted file; analyzer warnings; `ast source` Tree-sitter parse errors without `--allow-parse-errors`, or stale files under `--check`; `update` download, checksum, extraction, version-verification, or replacement failures; unexpected internal errors. |
-| `2` | Unknown or missing flags and arguments; unreadable input files; Shape parse errors in `check`, `coverage`, `explain`, `graph`, `memory`, `obligations`, `inspect`, and `analyze --shape-files`; an invalid `--as-of` date; `inspect` without `--json`; invalid `author` inputs; conflicting `ast` flags and AST generation errors other than parse errors; for `update`, an unsupported platform, an invalid version, a requested version older than the installed one, an invalid `--path` target, or a default target that is a `bun` executable. |
+| `0` | The command completed. For `check` and `coverage`, no blocking diagnostic remains; stale-attestation and ungoverned-path warnings never block, and unknown-effects warnings do not block under `--allow-unknown-effects`. For `fmt`, every file is formatted. For `analyze --shape-files`, no warnings. The listing commands (`explain`, `decisions`, `graph`, `memory`, `obligations`, `inspect`) exit `0` whenever their input parses, even when the model has errors or open obligations. Critic advisories and AST warnings also exit `0`. |
+| `1` | Semantic, coverage, binding, or freshness diagnostics; `check` finding no Shape files when given `--changed-files`, `--base-ref`, or `--base-model`; `decisions` finding no Shape files; a `fmt` parse failure or unformatted file; analyzer warnings; `ast source` Tree-sitter parse errors without `--allow-parse-errors`, or stale files under `--check`; `update` download, checksum, extraction, version-verification, or replacement failures; unexpected internal errors. |
+| `2` | Unknown or missing flags and arguments; unreadable input files; Shape parse errors in `check`, `coverage`, `explain`, `decisions`, `graph`, `memory`, `obligations`, `inspect`, and `analyze --shape-files`; an invalid `--as-of` date; `inspect` without `--json`; `decisions` with neither a path nor `--changed-files`; invalid `author` inputs; conflicting `ast` flags and AST generation errors other than parse errors; for `update`, an unsupported platform, an invalid version, a requested version older than the installed one, an invalid `--path` target, or a default target that is a `bun` executable. |
 
 Successful output goes to stdout and failing output to stderr, with these exceptions:
 
@@ -325,6 +326,66 @@ editor::MergeRechecked
   evidence:
     test("editor/out-of-order-autosaves.test.ts")
 ```
+
+## shp decisions
+
+```text
+shp decisions [--changed-files changed.txt] [paths...]
+```
+
+Lists the recorded decisions that apply to repository files: what a change to them must preserve, and whether `shp check --changed-files` will require a reevaluation for it. It reads the model from `shape/**/*.shape`.
+
+| Flag | Meaning |
+| --- | --- |
+| `--changed-files changed.txt` | A changed-file list, in the format described under [`shp check`](#shp-check). Its paths are looked up with any `paths` given. |
+| `paths...` | Repository files to look up. An `#anchor` or `:line` suffix is ignored. |
+
+Give at least one path or `--changed-files`; with neither, the command exits `2`. Each distinct path gets one block, in sorted order, so the output does not depend on the order of the arguments. A block lists:
+
+- `functions:` each authored function whose `source` or effect `evidence` names the path, marked `source`, `effect evidence`, or both;
+- `implementations:` each implementation whose `paths` glob matches the path, with its `conforms_to` component and `on_change` requirement;
+- `memories and rationales:` the `Decision` line, as failures print it, for each rationale or memory on one of those functions, on their components or on the implementations' components, on a resource those components own or the functions' effects name, or on one of the rules below, and for each one that lists the path in `enforced_by`. Under it, `reevaluation required if this path changes:` says `yes` when `shp check --changed-files` fires the guard for this path alone, because the path is the guarded function's `source` or an enforcing test, and `no` with the reason otherwise. An effect `evidence` match is `no`: guards fire on the function's `source`. The answer reads the model as it is now; `shp check` with a base model also fires on the `source` and enforcing tests the base listed;
+- `rules:` each rule that names one of those components or resources, with the clauses that name them; a rule that declares a final forbid on one of the resources is printed whole;
+- `final forbids:` each final forbid on one of those resources, with the trait or rule that declares it;
+- `bindings:` each binding whose `when_changed` glob matches the path, with the files it requires to change too and the attestations it accepts instead.
+
+A path that nothing in the model names prints `PATH: no authored decision is anchored to this path (model silence is not evidence either way)`. Silence does not mean the change is safe; it means the model records nothing about the file. Declarations in generated AST modules are left out.
+
+The output ends with the number of decisions in play, the memories and rationales that will need a reevaluation if the paths change, and what to do about them. The command exits `0` whatever the model says about the paths, and `1` when it finds no Shape file under `shape/`, so an empty answer never stands for a model it did not read. To gate a change, run `shp check`.
+
+```text
+$ shp decisions src/editor/merge.ts src/feed/feed.ts docs/history.md
+docs/history.md: no authored decision is anchored to this path (model silence is not evidence either way)
+
+src/editor/merge.ts
+  functions:
+    fn Editor.mergeAutosaves (source, effect evidence)
+  implementations:
+    EditorImpl: conforms_to Editor, on_change require shape_update
+  memories and rationales:
+    Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
+      applies to fn Editor.mergeAutosaves, status Explained
+      reevaluation required if this path changes: yes, src/editor/merge.ts is the source of fn Editor.mergeAutosaves
+
+src/feed/feed.ts
+  functions:
+    fn Feed.buildFeed (source)
+  implementations:
+    FeedImpl: conforms_to Feed, on_change require shape_update
+  memories and rationales:
+    Decision (rationale DraftsStayPrivate, why Privacy, owner FeedTeam): "Readers must never see another author's unpublished drafts, so nothing the feed reaches may read private drafts."
+      applies to rule no_feed_to_drafts
+      reevaluation required if this path changes: no, the rationale has no on_change require ReEvaluation guard
+  rules:
+    rule no_feed_to_drafts
+      forbid path Feed -> PrivateDraft over calls or provides
+
+Decisions in play: 2 memories or rationales, 1 rule, 0 final forbids.
+Reevaluation required if these paths change: memory MergeRefactorConstraint.
+Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to make a check pass.
+```
+
+Before a change, `shp decisions --changed-files changed.txt` lists the decisions the whole change touches.
 
 ## shp graph
 
