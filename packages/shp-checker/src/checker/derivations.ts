@@ -146,6 +146,14 @@ export function contextSatisfiesRequirement(
   );
 }
 
+/** The function a `Component.fn` key names, if the model declares it. */
+export function findFunction(model: Model, key: string): FunctionInfo | undefined {
+  const [component, name] = splitFunctionTarget(key);
+  return component === undefined || name === undefined
+    ? undefined
+    : model.components.get(component)?.functions.get(name);
+}
+
 export function targetExists(target: ShapeTarget, model: Model): boolean {
   if (target.kind === "fn") {
     const [component, functionName] = splitFunctionTarget(target.name);

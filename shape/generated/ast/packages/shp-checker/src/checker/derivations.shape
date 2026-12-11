@@ -36,6 +36,11 @@ resource DerivationsModuleFindFinalForbiddenAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:6cb9ff1204c0d626277e555625672f72cdad5c257c4b6339fcfb195ebae1b755")
 }
 
+resource DerivationsModuleFindFunctionAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/derivations.ts#findFunction")
+  fingerprint ast.semantic_subtree_v1("sha256:53d6589805ab56fd6d1b972852adb7952fa75f4f7a70a1ebdac23a344019fb13")
+}
+
 resource DerivationsModuleHasGuardActionAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/derivations.ts#hasGuardAction")
   fingerprint ast.semantic_subtree_v1("sha256:8bc82e6c89a075b4f101f63e215b2ea1e260c9c7d8a65c4bd0ce0f54b01f8c3e")
@@ -119,6 +124,9 @@ component DerivationsModule : GeneratedCandidate {
     effects unknown
   fn findFinalForbidden
     source ts("packages/shp-checker/src/checker/derivations.ts#findFinalForbidden")
+    effects unknown
+  fn findFunction
+    source ts("packages/shp-checker/src/checker/derivations.ts#findFunction")
     effects unknown
   fn hasGuardAction
     source ts("packages/shp-checker/src/checker/derivations.ts#hasGuardAction")
@@ -207,6 +215,14 @@ relation DerivationsModuleFindFinalForbiddenGeneratedFromDerivationsModuleFindFi
   roles { DerivationsModule as generated, DerivationsModuleFindFinalForbiddenAstAnchor as syntax }
   expects DerivationsModuleFindFinalForbiddenAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6cb9ff1204c0d626277e555625672f72cdad5c257c4b6339fcfb195ebae1b755")
   summary "fn DerivationsModule.findFinalForbidden generated from typescript function_declaration at packages/shp-checker/src/checker/derivations.ts#findFinalForbidden."
+}
+
+relation DerivationsModuleFindFunctionGeneratedFromDerivationsModuleFindFunctionAstAnchor {
+  kind generated_from
+  connects DerivationsModule -> DerivationsModuleFindFunctionAstAnchor
+  roles { DerivationsModule as generated, DerivationsModuleFindFunctionAstAnchor as syntax }
+  expects DerivationsModuleFindFunctionAstAnchor fingerprint ast.semantic_subtree_v1("sha256:53d6589805ab56fd6d1b972852adb7952fa75f4f7a70a1ebdac23a344019fb13")
+  summary "fn DerivationsModule.findFunction generated from typescript function_declaration at packages/shp-checker/src/checker/derivations.ts#findFunction."
 }
 
 relation DerivationsModuleHasGuardActionGeneratedFromDerivationsModuleHasGuardActionAstAnchor {

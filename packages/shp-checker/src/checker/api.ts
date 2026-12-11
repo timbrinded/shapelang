@@ -29,7 +29,7 @@ import { attachDecisions } from "./decisions.ts";
 import { requireIsoCalendarDate } from "./iso-date.ts";
 import { checkBindings, runSemanticChecks } from "./rules.ts";
 import { attestationKey } from "./rules/coverage.ts";
-import { contextKey, reevaluationKey, reevaluationSummaryKey } from "./rules/guards.ts";
+import { contextKey, reevaluationSummaryKey } from "./rules/guards.ts";
 import { allContexts } from "./rules/context.ts";
 import { normalizeRepoPath } from "./globs.ts";
 import { removeAttestations, type AttestationRemoval } from "./attestation-text.ts";
@@ -203,7 +203,6 @@ export function summarizeBaseModel(
 ): {
   attestationKeys: string[];
   attestationFreeTexts: [string, string][];
-  reevaluationKeys: string[];
   reevaluationSummaries: string[];
   contextKeys: string[];
   functionSources: [string, BasePath][];
@@ -233,7 +232,6 @@ export function summarizeBaseModel(
         info.enforcedBy.map((ref) => basePath(ref.path, info.provenance.filePath))
       ])
       .toSorted(([left], [right]) => compareCodepointStrings(left, right)),
-    reevaluationKeys: [...model.reevaluations.values()].map(reevaluationKey).toSorted(),
     reevaluationSummaries: [
       ...new Set([...model.reevaluations.values()].map(reevaluationSummaryKey))
     ].toSorted(compareCodepointStrings),
@@ -290,7 +288,6 @@ export function normalizeCheckOptions(options: CheckOptions): NormalizedCheckOpt
         : {
             attestationKeys: new Set(base.attestationKeys),
             attestationFreeTexts: new Map(base.attestationFreeTexts),
-            reevaluationKeys: new Set(base.reevaluationKeys),
             reevaluationSummaries: new Set(base.reevaluationSummaries),
             contextKeys: new Set(base.contextKeys),
             functionSources: new Map(base.functionSources),

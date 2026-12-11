@@ -41,11 +41,6 @@ resource CoverageModuleCurrentShapeUpdateExistsAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:23236c7a5c45eaa8f4c0505d9e840562c4da3dd43ea843256bf73c3eb62c7bc5")
 }
 
-resource CoverageModuleFindFunctionAstAnchor : GeneratedAstAnchor {
-  storage ast.anchor("packages/shp-checker/src/checker/rules/coverage.ts#findFunction")
-  fingerprint ast.semantic_subtree_v1("sha256:08d95a74ee5f8178f03a3a524877fa06576fa90a17d35b2de1ad6d7575f372bb")
-}
-
 resource CoverageModuleIsAttestationOnlyChangeAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/coverage.ts#isAttestationOnlyChange")
   fingerprint ast.semantic_subtree_v1("sha256:07fc0eb0d76b7c64c7e84b9276b3ef144f1f53a942b710c34f25f7583e637759")
@@ -87,9 +82,6 @@ component CoverageModule : GeneratedCandidate {
     effects unknown
   fn currentShapeUpdateExists
     source ts("packages/shp-checker/src/checker/rules/coverage.ts#currentShapeUpdateExists")
-    effects unknown
-  fn findFunction
-    source ts("packages/shp-checker/src/checker/rules/coverage.ts#findFunction")
     effects unknown
   fn isAttestationOnlyChange
     source ts("packages/shp-checker/src/checker/rules/coverage.ts#isAttestationOnlyChange")
@@ -159,14 +151,6 @@ relation CoverageModuleCurrentShapeUpdateExistsGeneratedFromCoverageModuleCurren
   roles { CoverageModule as generated, CoverageModuleCurrentShapeUpdateExistsAstAnchor as syntax }
   expects CoverageModuleCurrentShapeUpdateExistsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:23236c7a5c45eaa8f4c0505d9e840562c4da3dd43ea843256bf73c3eb62c7bc5")
   summary "fn CoverageModule.currentShapeUpdateExists generated from typescript function_declaration at packages/shp-checker/src/checker/rules/coverage.ts#currentShapeUpdateExists."
-}
-
-relation CoverageModuleFindFunctionGeneratedFromCoverageModuleFindFunctionAstAnchor {
-  kind generated_from
-  connects CoverageModule -> CoverageModuleFindFunctionAstAnchor
-  roles { CoverageModule as generated, CoverageModuleFindFunctionAstAnchor as syntax }
-  expects CoverageModuleFindFunctionAstAnchor fingerprint ast.semantic_subtree_v1("sha256:08d95a74ee5f8178f03a3a524877fa06576fa90a17d35b2de1ad6d7575f372bb")
-  summary "fn CoverageModule.findFunction generated from typescript function_declaration at packages/shp-checker/src/checker/rules/coverage.ts#findFunction."
 }
 
 relation CoverageModuleIsAttestationOnlyChangeGeneratedFromCoverageModuleIsAttestationOnlyChangeAstAnchor {

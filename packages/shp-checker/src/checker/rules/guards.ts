@@ -13,14 +13,10 @@ import type {
 import type { ContextKind } from "../../prelude.ts";
 import type { IsoDateString } from "../iso-date.ts";
 import { isIsoCalendarDate } from "../iso-date.ts";
-import {
-  displaySymbol,
-  formatSourceRefInfo,
-  functionKey,
-  splitFunctionTarget
-} from "../display.ts";
+import { displaySymbol, formatSourceRefInfo, functionKey } from "../display.ts";
 import { describeProvenance } from "../provenance.ts";
 import {
+  findFunction,
   hasGuardAction,
   hasValidReevaluationForGuard,
   reevaluationValidationReasons,
@@ -242,13 +238,7 @@ export function checkGuardedSources(
     return [];
   }
   const changed = changedFileContext(changedFiles, repoRoot);
-  const firedOnChange = new Set(
-    checkGuardedChanges(model, base).flatMap((diagnostic) =>
-      diagnostic.kind === "guarded_shape_changed"
-        ? [contextKey(diagnostic.guardKind, diagnostic.guard)]
-        : []
-    )
-  );
+  const firedOnChange = guardsFiredByChangeEntries(model, base);
   const diagnostics: SemanticDiagnostic[] = [];
 
   for (const { kind, info } of allContexts(model)) {
@@ -291,6 +281,17 @@ export function checkGuardedSources(
   return diagnostics;
 }
 
+/** `kind:name` of each rationale or memory whose guard a `change` entry fires. */
+export function guardsFiredByChangeEntries(model: Model, base?: BaseModel): Set<string> {
+  return new Set(
+    checkGuardedChanges(model, base).flatMap((diagnostic) =>
+      diagnostic.kind === "guarded_shape_changed"
+        ? [contextKey(diagnostic.guardKind, diagnostic.guard)]
+        : []
+    )
+  );
+}
+
 type GuardTrigger = {
   kind: "source" | "enforcing_test";
   changedFile: string;
@@ -309,11 +310,7 @@ function sourceTriggers(
     return [];
   }
   const fn = findFunction(model, target.name);
-  const [component, functionName] = splitFunctionTarget(target.name);
-  const baseSource =
-    component && functionName
-      ? base?.functionSources.get(functionKey(component, functionName))
-      : undefined;
+  const baseSource = base?.functionSources.get(target.name);
   const headSource = fn?.source?.path;
   const triggers: GuardTrigger[] = [];
   if (headSource !== undefined && fn !== undefined) {
@@ -367,13 +364,6 @@ function enforcingTestTriggers(
 /** A cause line for a path read from the base model, in the `file: declaration` form. */
 function describeBasePath(basePath: BasePath, label: string): string {
   return `base ${basePath.declaredIn}: ${label} ${basePath.path}`;
-}
-
-function findFunction(model: Model, target: string): FunctionInfo | undefined {
-  const [component, functionName] = splitFunctionTarget(target);
-  return component && functionName
-    ? model.components.get(component)?.functions.get(functionName)
-    : undefined;
 }
 
 /**

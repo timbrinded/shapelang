@@ -525,8 +525,6 @@ export type BaseModel = {
   attestationKeys: ReadonlySet<string>;
   /** Each base `.shape` file's source with its attestations removed. */
   attestationFreeTexts: ReadonlyMap<string, string>;
-  /** Identity keys of every reevaluation in the base. */
-  reevaluationKeys: ReadonlySet<string>;
   /** Every base reevaluation's summary, as `reevaluationSummaryKey` values. */
   reevaluationSummaries: ReadonlySet<string>;
   /** `kind:name` of every rationale and memory in the base. */

@@ -1456,6 +1456,16 @@ reevaluation DiagnosticOutputRechecked {
   evidence test("packages/shp-checker/src/checker.test.ts")
 }
 
+reevaluation FinalForbidDerivationUnchangedByFunctionLookup {
+  satisfies memory FinalForbidPrecedence
+  outcome Confirmed
+  summary "derivations.ts now also exports findFunction, the one lookup of a function by its Component.fn key that the guard and coverage checks share. deriveFinalForbidsForResource and findFinalForbidden are untouched: which forbids are derived, their concrete targets, their precedence over grants, and the fact that no rationale or memory waives them are unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-11"
+  evidence test("packages/shp-checker/src/checker.test.ts")
+  evidence ts("packages/shp-checker/src/checker/derivations.ts#findFunction")
+}
+
 reevaluation FinalForbidPrecedenceRechecked {
   satisfies memory FinalForbidPrecedence
   outcome Confirmed

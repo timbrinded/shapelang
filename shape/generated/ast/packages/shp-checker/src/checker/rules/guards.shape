@@ -28,7 +28,7 @@ resource GuardsModuleCheckGuardedFunctionSourcesAstAnchor : GeneratedAstAnchor {
 
 resource GuardsModuleCheckGuardedSourcesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/guards.ts#checkGuardedSources")
-  fingerprint ast.semantic_subtree_v1("sha256:2b931a3f4851a7a027fe115cce3342a62975ef5867b69614d003691366e917ac")
+  fingerprint ast.semantic_subtree_v1("sha256:7d5a221357b8fdd7d7468f2da26dd89be1dc1b22b544d772e3c989bae2afb816")
 }
 
 resource GuardsModuleClassifyProtectedPropertyAstAnchor : GeneratedAstAnchor {
@@ -51,14 +51,14 @@ resource GuardsModuleEnforcingTestTriggersAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:79dc25c9b332913d6fb4b0682cbd836126e2023971ae7a103b835c51eff07082")
 }
 
-resource GuardsModuleFindFunctionAstAnchor : GeneratedAstAnchor {
-  storage ast.anchor("packages/shp-checker/src/checker/rules/guards.ts#findFunction")
-  fingerprint ast.semantic_subtree_v1("sha256:3b7cec44e8ba759589ad26acc799af5317131dc03df17408170a068cdbbb27a4")
-}
-
 resource GuardsModuleGuardViolationDiagnosticAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/guards.ts#guardViolationDiagnostic")
   fingerprint ast.semantic_subtree_v1("sha256:428fb0654b6f02ccc97c446aa6854bf150826d2911449cbae83c3475029f2746")
+}
+
+resource GuardsModuleGuardsFiredByChangeEntriesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/guards.ts#guardsFiredByChangeEntries")
+  fingerprint ast.semantic_subtree_v1("sha256:c59eeb5634efc24f110d3c0f6c6af7e94b240ebf12d22b3de02ce071d4ffa3f3")
 }
 
 resource GuardsModuleGuardsSourceEditsAstAnchor : GeneratedAstAnchor {
@@ -88,7 +88,7 @@ resource GuardsModuleRestatingChangeAstAnchor : GeneratedAstAnchor {
 
 resource GuardsModuleSourceTriggersAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/guards.ts#sourceTriggers")
-  fingerprint ast.semantic_subtree_v1("sha256:eea1576158b36efcfdf338a0b6d2f8f66bd9ca2d3d5f29c96ef766a5fd388fbd")
+  fingerprint ast.semantic_subtree_v1("sha256:be022b3871f131602575a9cdfc3f0b2c0dc66b90d6231fff557f4c2acd5c2e90")
 }
 
 component GuardsModule : GeneratedCandidate {
@@ -119,11 +119,11 @@ component GuardsModule : GeneratedCandidate {
   fn enforcingTestTriggers
     source ts("packages/shp-checker/src/checker/rules/guards.ts#enforcingTestTriggers")
     effects unknown
-  fn findFunction
-    source ts("packages/shp-checker/src/checker/rules/guards.ts#findFunction")
-    effects unknown
   fn guardViolationDiagnostic
     source ts("packages/shp-checker/src/checker/rules/guards.ts#guardViolationDiagnostic")
+    effects unknown
+  fn guardsFiredByChangeEntries
+    source ts("packages/shp-checker/src/checker/rules/guards.ts#guardsFiredByChangeEntries")
     effects unknown
   fn guardsSourceEdits
     source ts("packages/shp-checker/src/checker/rules/guards.ts#guardsSourceEdits")
@@ -181,7 +181,7 @@ relation GuardsModuleCheckGuardedSourcesGeneratedFromGuardsModuleCheckGuardedSou
   kind generated_from
   connects GuardsModule -> GuardsModuleCheckGuardedSourcesAstAnchor
   roles { GuardsModule as generated, GuardsModuleCheckGuardedSourcesAstAnchor as syntax }
-  expects GuardsModuleCheckGuardedSourcesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:2b931a3f4851a7a027fe115cce3342a62975ef5867b69614d003691366e917ac")
+  expects GuardsModuleCheckGuardedSourcesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:7d5a221357b8fdd7d7468f2da26dd89be1dc1b22b544d772e3c989bae2afb816")
   summary "fn GuardsModule.checkGuardedSources generated from typescript function_declaration at packages/shp-checker/src/checker/rules/guards.ts#checkGuardedSources."
 }
 
@@ -217,20 +217,20 @@ relation GuardsModuleEnforcingTestTriggersGeneratedFromGuardsModuleEnforcingTest
   summary "fn GuardsModule.enforcingTestTriggers generated from typescript function_declaration at packages/shp-checker/src/checker/rules/guards.ts#enforcingTestTriggers."
 }
 
-relation GuardsModuleFindFunctionGeneratedFromGuardsModuleFindFunctionAstAnchor {
-  kind generated_from
-  connects GuardsModule -> GuardsModuleFindFunctionAstAnchor
-  roles { GuardsModule as generated, GuardsModuleFindFunctionAstAnchor as syntax }
-  expects GuardsModuleFindFunctionAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3b7cec44e8ba759589ad26acc799af5317131dc03df17408170a068cdbbb27a4")
-  summary "fn GuardsModule.findFunction generated from typescript function_declaration at packages/shp-checker/src/checker/rules/guards.ts#findFunction."
-}
-
 relation GuardsModuleGuardViolationDiagnosticGeneratedFromGuardsModuleGuardViolationDiagnosticAstAnchor {
   kind generated_from
   connects GuardsModule -> GuardsModuleGuardViolationDiagnosticAstAnchor
   roles { GuardsModule as generated, GuardsModuleGuardViolationDiagnosticAstAnchor as syntax }
   expects GuardsModuleGuardViolationDiagnosticAstAnchor fingerprint ast.semantic_subtree_v1("sha256:428fb0654b6f02ccc97c446aa6854bf150826d2911449cbae83c3475029f2746")
   summary "fn GuardsModule.guardViolationDiagnostic generated from typescript function_declaration at packages/shp-checker/src/checker/rules/guards.ts#guardViolationDiagnostic."
+}
+
+relation GuardsModuleGuardsFiredByChangeEntriesGeneratedFromGuardsModuleGuardsFiredByChangeEntriesAstAnchor {
+  kind generated_from
+  connects GuardsModule -> GuardsModuleGuardsFiredByChangeEntriesAstAnchor
+  roles { GuardsModule as generated, GuardsModuleGuardsFiredByChangeEntriesAstAnchor as syntax }
+  expects GuardsModuleGuardsFiredByChangeEntriesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c59eeb5634efc24f110d3c0f6c6af7e94b240ebf12d22b3de02ce071d4ffa3f3")
+  summary "fn GuardsModule.guardsFiredByChangeEntries generated from typescript function_declaration at packages/shp-checker/src/checker/rules/guards.ts#guardsFiredByChangeEntries."
 }
 
 relation GuardsModuleGuardsSourceEditsGeneratedFromGuardsModuleGuardsSourceEditsAstAnchor {
@@ -277,7 +277,7 @@ relation GuardsModuleSourceTriggersGeneratedFromGuardsModuleSourceTriggersAstAnc
   kind generated_from
   connects GuardsModule -> GuardsModuleSourceTriggersAstAnchor
   roles { GuardsModule as generated, GuardsModuleSourceTriggersAstAnchor as syntax }
-  expects GuardsModuleSourceTriggersAstAnchor fingerprint ast.semantic_subtree_v1("sha256:eea1576158b36efcfdf338a0b6d2f8f66bd9ca2d3d5f29c96ef766a5fd388fbd")
+  expects GuardsModuleSourceTriggersAstAnchor fingerprint ast.semantic_subtree_v1("sha256:be022b3871f131602575a9cdfc3f0b2c0dc66b90d6231fff557f4c2acd5c2e90")
   summary "fn GuardsModule.sourceTriggers generated from typescript function_declaration at packages/shp-checker/src/checker/rules/guards.ts#sourceTriggers."
 }
 
