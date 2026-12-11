@@ -218,7 +218,7 @@ component RevisionLog {
 }
 ```
 
-`shp fmt` also sorts the entries of a `change` block by their text. Two entries for one target, or a component entry and an entry for one of that component's functions, fail with `conflicting change` whatever their order, so sorting never changes the checked result.
+`shp fmt` also sorts the entries of a `change` block by their text. Two entries for one target, or a component entry and an entry for one of that component's functions, fail with `conflicting change` whatever their order, so sorting never changes the checked result. That error is not in the pinned release yet; there, give each target at most one entry.
 
 A file that already matches is not rewritten. On success the command prints `Shape format complete.` or, with `--check`, `Shape format check passed.` to stdout. Under `--check`, each differing file is reported as `FILE: not formatted` on stderr. A file that fails to parse is reported as `FILE: MESSAGE` on stderr and left untouched while the other files are still processed. Either failure exits `1`. An unreadable file exits `2`.
 
@@ -580,8 +580,8 @@ shp ast json [--module NAME] [--include-ast-layer] [--raw-out PATH] ast.json
 | `--module NAME` | both | Module name for the generated Shape draft. Defaults to `generated.ast`. With `--out-dir` it is a base, defaulting to `shape.generated.ast`, and each file's module appends its source path segments (for example `shape.generated.ast.src.history.log`). |
 | `--include-ast-layer` | both | Include raw AST resources and `ast_child` relations in stdout. |
 | `--raw-out PATH` | both | Write the raw AST trace to a sidecar Shape file (module `NAME.raw`) while stdout keeps the semantic draft. |
-| `--out-dir DIR` | `source` | Write one generated semantic Shape file per source under `DIR`, plus `DIR/manifest.json`. Removes stale generated files, including unlisted `.shape` files that declare a generated module. |
-| `--check` | `source` | With `--out-dir`, fail when generated files are not up to date, or when a `.shape` file under `DIR` that the run would not write declares a generated module (`shape.generated.ast` or a child). Writes nothing. |
+| `--out-dir DIR` | `source` | Write one generated semantic Shape file per source under `DIR`, plus `DIR/manifest.json`. Removes stale generated files, including unlisted `.shape` files that declare a generated module (not in the pinned release yet). |
+| `--check` | `source` | With `--out-dir`, fail when generated files are not up to date, or when a `.shape` file under `DIR` that the run would not write declares a generated module (`shape.generated.ast` or a child; not in the pinned release yet). Writes nothing. |
 | `--allow-parse-errors` | `source` | Emit a draft even when Tree-sitter reports syntax errors. |
 
 Constraints, each of which exits `2`:

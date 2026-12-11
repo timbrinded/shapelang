@@ -99,7 +99,7 @@ The standard prelude supplies these traits without a declaration:
 - `Persistent`, `Ephemeral`, `PII`, `Secret`, `Public`, `External`, and `Internal` are markers. They forbid nothing, but a rule can test for them with `when T has Trait`.
 - Shape traits such as `PreserveInline`, `RequiresDescription`, and `RefactorSensitive` derive no effect policy. They require design context instead; see [Design Memory](/shapelang/concepts/design-memory/).
 
-A trait declared in a module under a prelude name replaces the prelude trait for that module. Other modules still resolve the bare name to the prelude trait, with one exception: a prelude-named trait declared in a file with no `module` line replaces the prelude trait for every module in the Shape model. Either way, the replacement must restate every final forbid of the prelude trait. A replacement `trait AppendOnly` whose only member is `forbid final HardDelete<T>` fails with [`weakened prelude trait`](/shapelang/reference/diagnostics/#error-weakened-prelude-trait), and `Truncate` and `DropStorage` stay forbidden. A `change` entry cannot remove or modify a prelude trait either ([`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change)). A prelude name should not be redeclared.
+A trait declared in a module under a prelude name replaces the prelude trait for that module. Other modules still resolve the bare name to the prelude trait, with one exception: a prelude-named trait declared in a file with no `module` line replaces the prelude trait for every module in the Shape model. Either way, the replacement must restate every final forbid of the prelude trait. A replacement `trait AppendOnly` whose only member is `forbid final HardDelete<T>` fails with [`weakened prelude trait`](/shapelang/reference/diagnostics/#error-weakened-prelude-trait), and `Truncate` and `DropStorage` stay forbidden. A `change` entry cannot remove or modify a prelude trait either ([`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change)). Both errors are not in the pinned release yet; there, the replacement applies without a diagnostic. A prelude name should not be redeclared.
 
 ### Rule-derived final forbids
 
@@ -171,7 +171,7 @@ A `fn` member summarizes one function. Its members appear in this fixed order, a
 An empty `effects complete { }` is a claim, not a placeholder: it asserts that the function has no effects. While the effects are not known, `effects unknown` is the accurate summary, and `shp check` keeps the gap visible by rejecting it. Two exceptions apply:
 
 - `shp check --allow-unknown-effects` downgrades only unknown effects to warnings. It is for local drafting, never for CI; see [CLI Reference](/shapelang/reference/cli/).
-- A module whose file is under `shape/generated/ast/` may keep `effects unknown` with no diagnostic. The path decides, whatever the module name; see [Generate Drafts from Source](/shapelang/guides/ast-drafts/).
+- A module whose file is under `shape/generated/ast/` may keep `effects unknown` with no diagnostic. The path decides, whatever the module name; see [Generate Drafts from Source](/shapelang/guides/ast-drafts/). The pinned release also requires the module to be `shape.generated.ast` or a child; the path rule is not in it yet.
 
 A constraint that the team knows about but cannot fully explain yet belongs in design memory, not in `effects unknown`; see [Design Memory](/shapelang/concepts/design-memory/).
 

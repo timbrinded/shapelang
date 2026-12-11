@@ -226,7 +226,7 @@ caused by:
   - history.shape: fn RevisionLog.purgeOldRevisions (not applied)
 ```
 
-Equal names in different modules are not duplicates, and a trait with a prelude trait's name shadows the prelude trait instead (see [`weakened prelude trait`](#error-weakened-prelude-trait)). Duplicate `implementation`, `rule`, and `attest` declarations are not reported.
+Equal names in different modules are not duplicates, and a trait with a prelude trait's name shadows the prelude trait instead (see [`weakened prelude trait`](#error-weakened-prelude-trait)). Duplicate `implementation`, `rule`, and `attest` declarations are not reported. The `fn` form is not in the pinned release yet; there, a second `fn` with the same name replaces the first without a diagnostic.
 
 **Fix.** Remove or rename one declaration.
 
@@ -265,6 +265,8 @@ caused by:
 - `add fn` names a function the component already declares. Only `modify fn` triggers the function's guards, so `add fn` could otherwise rewrite a guarded function without a reevaluation.
 - `remove trait` or `modify trait` names a prelude trait, such as `AppendOnly`. Prelude traits apply to every module, so a change in one module could otherwise drop a final forbid everywhere. The reason reads `it cannot remove the prelude trait AppendOnly, because prelude traits apply to every module`.
 
+This error is not in the pinned release yet.
+
 **Fix.** Use `modify fn` to change an existing function, and expect its guards to ask for a reevaluation. A prelude trait cannot be removed or changed; if a resource should lose it, edit that resource, which `--check-loosening` reports.
 
 ### `error: conflicting change`
@@ -283,7 +285,7 @@ caused by:
   - b.shape: change PurgeReadsOnly modify fn RevisionLog.purgeOldRevisions
 ```
 
-**Cause.** Two or more `change` entries, in one block or in different blocks and files, add, modify, or remove the same target: a function, or a resource, trait, component, relation, implementation, binding, or rule. A component entry rewrites every function of the component, so it also conflicts with an `add fn`, `modify fn`, or `remove fn` entry on one of those functions; the error then names the component. Applied in turn, the last one would win, so renaming a file or running `shp fmt`, which sorts entries, could change the result. None of the entries is applied, and the target keeps its declared form. `attest` entries never conflict. The `caused by` lines are sorted, so the output does not depend on the order of the files.
+**Cause.** Two or more `change` entries, in one block or in different blocks and files, add, modify, or remove the same target: a function, or a resource, trait, component, relation, implementation, binding, or rule. A component entry rewrites every function of the component, so it also conflicts with an `add fn`, `modify fn`, or `remove fn` entry on one of those functions; the error then names the component. Applied in turn, the last one would win, so renaming a file or running `shp fmt`, which sorts entries, could change the result. None of the entries is applied, and the target keeps its declared form. `attest` entries never conflict. The `caused by` lines are sorted, so the output does not depend on the order of the files. This error is not in the pinned release yet.
 
 **Fix.** Keep one entry per target. Merge the entries into one, such as a single `modify fn` in place of `remove fn` and `add fn`, or fold an older change into the declaration itself.
 
@@ -316,7 +318,7 @@ caused by:
   - history.shape: trait AppendOnly
 ```
 
-**Cause.** A trait declared with the name of a prelude trait that has final forbids, today only `AppendOnly`, does not restate each of them as `forbid final Effect<T>` on a type parameter. A trait declared in a module replaces the prelude trait in that module, and one in a file with no `module` line replaces it everywhere, so an empty `trait AppendOnly` would otherwise let `HardDelete<Revision>` pass. The trait keeps every forbid it left out, so the [`forbidden effect`](#error-forbidden-effect) that the prelude trait raises is still reported next to this error.
+**Cause.** A trait declared with the name of a prelude trait that has final forbids, today only `AppendOnly`, does not restate each of them as `forbid final Effect<T>` on a type parameter. A trait declared in a module replaces the prelude trait in that module, and one in a file with no `module` line replaces it everywhere, so an empty `trait AppendOnly` would otherwise let `HardDelete<Revision>` pass. The trait keeps every forbid it left out, so the [`forbidden effect`](#error-forbidden-effect) that the prelude trait raises is still reported next to this error. This error is not in the pinned release yet.
 
 **Fix.** Remove the local trait, or give it a name of its own. To keep the name, restate `forbid final HardDelete<T>`, `forbid final Truncate<T>`, and `forbid final DropStorage<T>`; it may add more.
 
@@ -604,7 +606,7 @@ caused by:
   - shape/generated/ast/src/feed/recommender.shape: change GeneratedCleanup
 ```
 
-**Cause.** A module in a file under `shape/generated/ast/` declares something the generator never writes. Every file there counts as generated, whatever its `module` line says, because reviewers and the CI review jobs skip that directory by path. Such a module may declare resources, components, relations, effect candidates, implementations without `on_change`, and traits with no members whose name is not a prelude trait's. Any `change`, `rule`, `memory`, `rationale`, `binding`, `attest`, `reevaluation`, `role`, or `policy`, a trait with members, a trait named after a prelude trait, or an implementation with `on_change` is reported and left out of the model. A decision or an edit to one there would otherwise change the verdict without being read.
+**Cause.** A module in a file under `shape/generated/ast/` declares something the generator never writes. Every file there counts as generated, whatever its `module` line says, because reviewers and the CI review jobs skip that directory by path. Such a module may declare resources, components, relations, effect candidates, implementations without `on_change`, and traits with no members whose name is not a prelude trait's. Any `change`, `rule`, `memory`, `rationale`, `binding`, `attest`, `reevaluation`, `role`, or `policy`, a trait with members, a trait named after a prelude trait, or an implementation with `on_change` is reported and left out of the model. A decision or an edit to one there would otherwise change the verdict without being read. This error, and treating every file there as generated whatever its `module` line, are not in the pinned release yet.
 
 **Fix.** Move the declaration to an authored `.shape` file, where review reads it, or delete the file and regenerate the drafts with `shp ast source --out-dir`.
 
