@@ -592,4 +592,62 @@ rule no_feed_to_drafts {`
       );
     }
   );
+
+  test(
+    lockedIntended(
+      "every path rule with the same over list searches one step graph, so 600 path rules check in well under a second",
+      "docs-site/src/content/docs/inside-shape/rule-evaluation.md"
+    ),
+    () => {
+      // 600 desks, each a writer that calls its own draft store, with one rule
+      // per desk. Only the last store provides its drafts, so exactly one rule
+      // fires. Built once, the graph makes this check take about 20 ms; rebuilt
+      // for every rule it took 2.6 s, growing with the square of the model. The
+      // bound leaves a wide margin on both sides so a slow machine does not fail.
+      const desks = 600;
+      const lines = ["module desk"];
+      for (let index = 0; index < desks; index += 1) {
+        lines.push(
+          `resource Draft${index}`,
+          `resource Note${index}`,
+          `component Writer${index} {`,
+          `  grants Read<Note${index}>`,
+          `  fn write${index}`,
+          "    effects complete {",
+          `      Read<Note${index}>`,
+          "    }",
+          "}",
+          `component DraftStore${index} {`,
+          `  owns Draft${index}`,
+          "}",
+          `relation Writer${index}CallsDraftStore${index} {`,
+          "  kind calls",
+          `  connects Writer${index} -> DraftStore${index}`,
+          "}",
+          `rule writer${index}_never_reaches_drafts {`,
+          `  forbid path Writer${index} -> Draft${index} over calls or provides`,
+          "}"
+        );
+      }
+      const last = desks - 1;
+      lines.push(
+        `relation DraftStore${last}ProvidesDrafts {`,
+        "  kind provides",
+        `  connects DraftStore${last} -> Draft${last}`,
+        "}"
+      );
+      const model = [parseModuleOrThrow(lines.join("\n"))];
+      checkShapeModules(model);
+
+      const started = performance.now();
+      const result = checkShapeModules(model);
+      const elapsed = performance.now() - started;
+
+      const paths = result.diagnostics.filter((diagnostic) => diagnostic.kind === "forbidden_path");
+      expect(paths.map((diagnostic) => "rule" in diagnostic && diagnostic.rule)).toEqual([
+        `desk::writer${last}_never_reaches_drafts`
+      ]);
+      expect(elapsed).toBeLessThan(1000);
+    }
+  );
 });

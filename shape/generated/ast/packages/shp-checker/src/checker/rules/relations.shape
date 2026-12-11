@@ -38,7 +38,7 @@ resource RelationsModuleCheckProvidesRulesAstAnchor : GeneratedAstAnchor {
 
 resource RelationsModuleCompareRelationTraversalStepsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#compareRelationTraversalSteps")
-  fingerprint ast.semantic_subtree_v1("sha256:e3b40c493ca1571091000047f3a3b6a4b03346394ecce400a7eb397722cdfb2e")
+  fingerprint ast.semantic_subtree_v1("sha256:dca6f5d337e23d1ff9f0bb434f554b3787b7b5e672c893640e4df3f65a00c672")
 }
 
 resource RelationsModuleCompareTraversalPathsAstAnchor : GeneratedAstAnchor {
@@ -48,7 +48,7 @@ resource RelationsModuleCompareTraversalPathsAstAnchor : GeneratedAstAnchor {
 
 resource RelationsModuleDeclaredEffectStepsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#declaredEffectSteps")
-  fingerprint ast.semantic_subtree_v1("sha256:ec2fcb00ab66592620cac84f500b79717c7a805b0b4b4b73643a54c56355b694")
+  fingerprint ast.semantic_subtree_v1("sha256:ddf60bbd3981e93ecb54555059d3e4a6c4c38dd81b5ee8f5f592c59fddd10055")
 }
 
 resource RelationsModuleFindHypercycleAstAnchor : GeneratedAstAnchor {
@@ -58,7 +58,7 @@ resource RelationsModuleFindHypercycleAstAnchor : GeneratedAstAnchor {
 
 resource RelationsModuleFindShortestPathAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#findShortestPath")
-  fingerprint ast.semantic_subtree_v1("sha256:186c80e055844a7a597741c1ba0f27e272d7534764e4f7b531dcd0c92650184e")
+  fingerprint ast.semantic_subtree_v1("sha256:5ab28945427e53a565ad4bc411704b3f7a0fb8731fb52b7921fb72fda4df9327")
 }
 
 resource RelationsModuleForbiddenPathInvalidReasonAstAnchor : GeneratedAstAnchor {
@@ -79,6 +79,11 @@ resource RelationsModuleIsCyclicComponentAstAnchor : GeneratedAstAnchor {
 resource RelationsModuleIsResolvedVertexAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#isResolvedVertex")
   fingerprint ast.semantic_subtree_v1("sha256:b3aa619293aff0551e49a89eece6c408295cfdd8eb59fda92a8cd7c5b0afd5f2")
+}
+
+resource RelationsModulePathTraversalGraphAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#pathTraversalGraph")
+  fingerprint ast.semantic_subtree_v1("sha256:4a5bc787d686457c1a22a4c06a87cbbd5a9a83849539d737d2ac1133d1d8628c")
 }
 
 resource RelationsModuleProvidesProviderAstAnchor : GeneratedAstAnchor {
@@ -172,6 +177,9 @@ component RelationsModule : GeneratedCandidate {
   fn isResolvedVertex
     source ts("packages/shp-checker/src/checker/rules/relations.ts#isResolvedVertex")
     effects unknown
+  fn pathTraversalGraph
+    source ts("packages/shp-checker/src/checker/rules/relations.ts#pathTraversalGraph")
+    effects unknown
   fn providesProvider
     source ts("packages/shp-checker/src/checker/rules/relations.ts#providesProvider")
     effects unknown
@@ -253,7 +261,7 @@ relation RelationsModuleCompareRelationTraversalStepsGeneratedFromRelationsModul
   kind generated_from
   connects RelationsModule -> RelationsModuleCompareRelationTraversalStepsAstAnchor
   roles { RelationsModule as generated, RelationsModuleCompareRelationTraversalStepsAstAnchor as syntax }
-  expects RelationsModuleCompareRelationTraversalStepsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e3b40c493ca1571091000047f3a3b6a4b03346394ecce400a7eb397722cdfb2e")
+  expects RelationsModuleCompareRelationTraversalStepsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:dca6f5d337e23d1ff9f0bb434f554b3787b7b5e672c893640e4df3f65a00c672")
   summary "fn RelationsModule.compareRelationTraversalSteps generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#compareRelationTraversalSteps."
 }
 
@@ -269,7 +277,7 @@ relation RelationsModuleDeclaredEffectStepsGeneratedFromRelationsModuleDeclaredE
   kind generated_from
   connects RelationsModule -> RelationsModuleDeclaredEffectStepsAstAnchor
   roles { RelationsModule as generated, RelationsModuleDeclaredEffectStepsAstAnchor as syntax }
-  expects RelationsModuleDeclaredEffectStepsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ec2fcb00ab66592620cac84f500b79717c7a805b0b4b4b73643a54c56355b694")
+  expects RelationsModuleDeclaredEffectStepsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ddf60bbd3981e93ecb54555059d3e4a6c4c38dd81b5ee8f5f592c59fddd10055")
   summary "fn RelationsModule.declaredEffectSteps generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#declaredEffectSteps."
 }
 
@@ -285,7 +293,7 @@ relation RelationsModuleFindShortestPathGeneratedFromRelationsModuleFindShortest
   kind generated_from
   connects RelationsModule -> RelationsModuleFindShortestPathAstAnchor
   roles { RelationsModule as generated, RelationsModuleFindShortestPathAstAnchor as syntax }
-  expects RelationsModuleFindShortestPathAstAnchor fingerprint ast.semantic_subtree_v1("sha256:186c80e055844a7a597741c1ba0f27e272d7534764e4f7b531dcd0c92650184e")
+  expects RelationsModuleFindShortestPathAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5ab28945427e53a565ad4bc411704b3f7a0fb8731fb52b7921fb72fda4df9327")
   summary "fn RelationsModule.findShortestPath generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#findShortestPath."
 }
 
@@ -319,6 +327,14 @@ relation RelationsModuleIsResolvedVertexGeneratedFromRelationsModuleIsResolvedVe
   roles { RelationsModule as generated, RelationsModuleIsResolvedVertexAstAnchor as syntax }
   expects RelationsModuleIsResolvedVertexAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b3aa619293aff0551e49a89eece6c408295cfdd8eb59fda92a8cd7c5b0afd5f2")
   summary "fn RelationsModule.isResolvedVertex generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#isResolvedVertex."
+}
+
+relation RelationsModulePathTraversalGraphGeneratedFromRelationsModulePathTraversalGraphAstAnchor {
+  kind generated_from
+  connects RelationsModule -> RelationsModulePathTraversalGraphAstAnchor
+  roles { RelationsModule as generated, RelationsModulePathTraversalGraphAstAnchor as syntax }
+  expects RelationsModulePathTraversalGraphAstAnchor fingerprint ast.semantic_subtree_v1("sha256:4a5bc787d686457c1a22a4c06a87cbbd5a9a83849539d737d2ac1133d1d8628c")
+  summary "fn RelationsModule.pathTraversalGraph generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#pathTraversalGraph."
 }
 
 relation RelationsModuleProvidesProviderGeneratedFromRelationsModuleProvidesProviderAstAnchor {

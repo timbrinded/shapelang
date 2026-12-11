@@ -353,41 +353,51 @@ export function findShortestPath(
   target: string,
   kindsFilter: string[]
 ): TraversalWitness | undefined {
+  const path = shortestPathBetween(source, target, pathTraversalGraph(model, kindsFilter));
+  return path ? witnessFromPath(path) : undefined;
+}
+
+/**
+ * Path traversal graphs by model and `over` list. A model is not changed once
+ * it is lowered, and every path rule with the same `over` list searches the
+ * same graph, so it is built once per model rather than once per rule.
+ */
+const pathTraversalGraphs = new WeakMap<Model, Map<string, RelationTraversalGraph>>();
+
+function pathTraversalGraph(model: Model, kindsFilter: string[]): RelationTraversalGraph {
+  const graphs = pathTraversalGraphs.get(model) ?? new Map<string, RelationTraversalGraph>();
+  pathTraversalGraphs.set(model, graphs);
+  const key = JSON.stringify(kindsFilter);
+  const cached = graphs.get(key);
+  if (cached) {
+    return cached;
+  }
   const graph = buildRelationTraversalGraph(
     validPathHyperedges(model),
     kindsFilter,
     kindsFilter.includes("provides") ? declaredEffectSteps(model) : []
   );
-  const path = shortestPathBetween(source, target, graph);
-  return path ? witnessFromPath(path) : undefined;
+  graphs.set(key, graph);
+  return graph;
 }
 
 /**
- * One step per component and resource, from the component to each resource
- * that an authored function of the component declares an effect on, after
- * change blocks. The step names the first such function and effect in name
- * order, so the witness is deterministic.
+ * A step from a component to each resource that an authored function of the
+ * component declares an effect on, after change blocks. The traversal order
+ * (compareRelationTraversalSteps) puts the first function and effect in name
+ * order first, so the witness is deterministic.
  */
 function declaredEffectSteps(model: Model): RelationTraversalStep[] {
-  const steps = new Map<string, RelationTraversalStep>();
-  const components = [...model.components.values()]
-    .filter((component) => !isAmbiguousVertex(component.name, model))
-    .toSorted((left, right) => compareCodepointStrings(left.name, right.name));
-  for (const component of components) {
-    const functions = [...component.functions.values()].toSorted((left, right) =>
-      compareCodepointStrings(left.name, right.name)
-    );
-    for (const fn of functions) {
+  const steps: RelationTraversalStep[] = [];
+  for (const component of model.components.values()) {
+    if (isAmbiguousVertex(component.name, model)) {
+      continue;
+    }
+    for (const fn of component.functions.values()) {
       if (fn.generatedAstCandidate || fn.effects.kind !== "complete") {
         continue;
       }
-      const entries = fn.effects.entries.toSorted((left, right) =>
-        compareCodepointStrings(
-          formatTerm(left.term.name, left.term.target ?? ""),
-          formatTerm(right.term.name, right.term.target ?? "")
-        )
-      );
-      for (const entry of entries) {
+      for (const entry of fn.effects.entries) {
         const resource = entry.term.target;
         if (
           resource === undefined ||
@@ -396,11 +406,7 @@ function declaredEffectSteps(model: Model): RelationTraversalStep[] {
         ) {
           continue;
         }
-        const key = JSON.stringify([component.name, resource]);
-        if (steps.has(key)) {
-          continue;
-        }
-        steps.set(key, {
+        steps.push({
           hyperedge: {
             name: functionKey(component.name, fn.name),
             kind: "effect",
@@ -419,7 +425,7 @@ function declaredEffectSteps(model: Model): RelationTraversalStep[] {
       }
     }
   }
-  return [...steps.values()];
+  return steps;
 }
 
 function validPathHyperedges(model: Model): HyperedgeInfo[] {
@@ -513,7 +519,11 @@ function compareRelationTraversalSteps(
   if (byKind !== 0) {
     return byKind;
   }
-  return compareCodepointStrings(left.hyperedge.name, right.hyperedge.name);
+  const byName = compareCodepointStrings(left.hyperedge.name, right.hyperedge.name);
+  if (byName !== 0) {
+    return byName;
+  }
+  return compareCodepointStrings(left.effect ?? "", right.effect ?? "");
 }
 
 function stronglyConnectedComponents(graph: RelationTraversalGraph): string[][] {
