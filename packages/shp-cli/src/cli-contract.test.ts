@@ -486,6 +486,25 @@ describe("shp decisions", () => {
     }
   });
 
+  test(`[locked-intended] decisions given a directory exits 2 instead of reporting silence about files the model governs — anchor: ${DECISIONS}`, async () => {
+    for (const directory of ["src/editor", "src/editor/"]) {
+      const result = await runCli(["decisions", directory], cliPath, corpusBase);
+      expect({ directory, exitCode: result.exitCode, stdout: result.stdout }).toEqual({
+        directory,
+        exitCode: 2,
+        stdout: ""
+      });
+      expect(result.stderr.trim()).toBe(
+        `error: decisions takes file paths, and ${directory} is a directory; list the files under it`
+      );
+    }
+
+    // Control: a file in that directory is answered.
+    const file = await runCli(["decisions", "src/editor/merge.ts"], cliPath, corpusBase);
+    expect(file.exitCode).toBe(0);
+    expect(file.stdout).toContain("memory MergeRefactorConstraint");
+  });
+
   test(`[locked-intended] decisions reads paths from --changed-files and prints the same bytes whatever the argument order — anchor: ${DECISIONS}`, async () => {
     const directory = await mkdtemp(join(tmpdir(), "shp-decisions-list-"));
     try {

@@ -8,12 +8,20 @@ trait GeneratedCandidate {
 
 resource ImplModuleDecisionsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/commands/decisions/impl.ts#decisions")
-  fingerprint ast.semantic_subtree_v1("sha256:30614634aabff221ed5d2913d185bc8193d69d52b7fe494d5aae771dd934dabb")
+  fingerprint ast.semantic_subtree_v1("sha256:dfb90592db2abfb37a992fe9ef061a907db475acce893d24f0f365b61d8e133c")
+}
+
+resource ImplModuleIsDirectoryAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-cli/src/commands/decisions/impl.ts#isDirectory")
+  fingerprint ast.semantic_subtree_v1("sha256:efa953098d2cd133157b1355f544fc61b5342142b37e25f031dc84d4c90d1760")
 }
 
 component ImplModule : GeneratedCandidate {
   fn decisions
     source ts("packages/shp-cli/src/commands/decisions/impl.ts#decisions")
+    effects unknown
+  fn isDirectory
+    source ts("packages/shp-cli/src/commands/decisions/impl.ts#isDirectory")
     effects unknown
 }
 
@@ -21,8 +29,16 @@ relation ImplModuleDecisionsGeneratedFromImplModuleDecisionsAstAnchor {
   kind generated_from
   connects ImplModule -> ImplModuleDecisionsAstAnchor
   roles { ImplModule as generated, ImplModuleDecisionsAstAnchor as syntax }
-  expects ImplModuleDecisionsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:30614634aabff221ed5d2913d185bc8193d69d52b7fe494d5aae771dd934dabb")
+  expects ImplModuleDecisionsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:dfb90592db2abfb37a992fe9ef061a907db475acce893d24f0f365b61d8e133c")
   summary "fn ImplModule.decisions generated from typescript function_declaration at packages/shp-cli/src/commands/decisions/impl.ts#decisions."
+}
+
+relation ImplModuleIsDirectoryGeneratedFromImplModuleIsDirectoryAstAnchor {
+  kind generated_from
+  connects ImplModule -> ImplModuleIsDirectoryAstAnchor
+  roles { ImplModule as generated, ImplModuleIsDirectoryAstAnchor as syntax }
+  expects ImplModuleIsDirectoryAstAnchor fingerprint ast.semantic_subtree_v1("sha256:efa953098d2cd133157b1355f544fc61b5342142b37e25f031dc84d4c90d1760")
+  summary "fn ImplModule.isDirectory generated from typescript function_declaration at packages/shp-cli/src/commands/decisions/impl.ts#isDirectory."
 }
 
 implementation ImplModuleImpl {

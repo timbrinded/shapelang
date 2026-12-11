@@ -526,7 +526,7 @@ component ShpCli {
     }
   fn listDecisions
     source ts("packages/shp-cli/src/commands/decisions/impl.ts#decisions")
-    description "Runs shp decisions: reads the paths given and the lines of an optional --changed-files list, reads the default shape/**/*.shape model, and prints the checker's decisions report to stdout. It exits 2 when given neither a path nor --changed-files, before reading the model, and 1 when no Shape file is found, so an empty answer never stands for a model that was not read."
+    description "Runs shp decisions: reads the paths given and the lines of an optional --changed-files list, reads the default shape/**/*.shape model, and prints the checker's decisions report to stdout, passing the list's lines apart from the positional paths so they are read whole. It exits 2 when given neither a path nor --changed-files, or a directory as a path, before reading the model, and 1 when no Shape file is found, so an empty answer never stands for a model that was not read."
     effects complete {
       Read<ChangedFileList>
         evidence ts("packages/shp-cli/src/commands/decisions/impl.ts#decisions")
@@ -584,6 +584,8 @@ component ShpCli {
         evidence ts("packages/shp-cli/src/commands/coverage/impl.ts")
       Read<ChangedFileList>
         evidence ts("packages/shp-cli/src/commands/author/impl.ts")
+      Read<ChangedFileList>
+        evidence ts("packages/shp-cli/src/commands/decisions/impl.ts#decisions")
       Read<DiagnosticText>
         evidence ts("packages/shp-cli/src/commands/analyze/command.ts")
       Read<DiagnosticText>
@@ -600,6 +602,8 @@ component ShpCli {
         evidence ts("packages/shp-cli/src/commands/check/command.ts")
       Read<DiagnosticText>
         evidence ts("packages/shp-cli/src/commands/coverage/command.ts")
+      Read<DiagnosticText>
+        evidence ts("packages/shp-cli/src/commands/decisions/command.ts")
       Read<DiagnosticText>
         evidence ts("packages/shp-cli/src/commands/explain/command.ts")
       Read<DiagnosticText>
@@ -658,6 +662,8 @@ component ShpCli {
         evidence ts("packages/shp-cli/src/commands/ast/impl.ts")
       Read<ShapeSource>
         evidence ts("packages/shp-cli/src/commands/author/impl.ts")
+      Read<ShapeSource>
+        evidence ts("packages/shp-cli/src/commands/decisions/impl.ts#decisions")
       Read<ShapeSource>
         evidence ts("packages/shp-cli/src/lsp/server.ts")
       Read<ShapeSource>
