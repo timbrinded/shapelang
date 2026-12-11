@@ -82,9 +82,11 @@ trait, a final forbid a resource lost, a removed or rewritten memory or
 rationale, and a removed `on_change` implementation or binding, whether or not
 the edit hides an error. Renames and additions are listed under `Decisions
 changed in this change:` and do not fail. A base file that does not parse fails
-the check. Passing it does not prove that every semantic weakening is safe;
-use contract review for that question. Restore a weakened rule or decision
-unless the maintainer explicitly requested that change.
+the check. Decision edits and the base-parse failure are not in the pinned
+release yet; there, only rule loosening is reported. Passing it does not prove
+that every semantic weakening is safe; use contract review for that question.
+Restore a weakened rule or decision unless the maintainer explicitly requested
+that change.
 
 Guarded refactor review:
 

@@ -3,7 +3,7 @@ title: Diagnostics
 description: Every diagnostic that shp prints, with its kind code, the command that emits it, real output, cause, and fix.
 ---
 
-This page lists every diagnostic the checker emits: one parse diagnostic and 35 semantic ones. Each entry is headed by the exact first line that `shp` prints, so pasting that line into page search finds its entry. Where the title varies, the heading uses a placeholder such as `<kind>`, and the entry lists every printed value.
+This page lists every diagnostic the checker emits: one parse diagnostic and 36 semantic ones. Each entry is headed by the exact first line that `shp` prints, so pasting that line into page search finds its entry. Where the title varies, the heading uses a placeholder such as `<kind>`, and the entry lists every printed value.
 
 In the index, `check` stands for every command that runs the semantic checks: `shp check`, `shp coverage`, and the language server (`shp lsp`). `shp obligations` also lists five of them without failing: `missing required context`, `missing required description`, `guarded shape changed`, `invalid reevaluation`, and `stale design memory`.
 
@@ -727,7 +727,7 @@ Errors from recorded decisions: rule loosening. Change the code so each decision
 
 **Cause.** The change removed or edited a declaration in the rule layer (a `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, or `policy`), or removed a trait from a resource, component, or function. With that edit put back to its base version, the check reports the quoted error, so the edit is what lets the model pass. Here a nightly job deletes old revisions, and the change removed `AppendOnly` from `Revision` so that the final forbid no longer applies. The first line says what the change did: `removes`, `edits`, or `removes trait`. The quoted error is the one the edit silenced, and `caused by` names the declaration at the base and in the change. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) describes how edits are found and which errors count.
 
-**Fix.** Restore the base version and change the code instead. The quoted error carries a `Decision` line for each rationale or memory the base model records behind it, quoted as the base wrote it, so a summary rewritten or deleted in the same change does not hide what the edit would undo. If the decision's owner asked for the behaviour, the loosening is their design decision: record their reason as your CI requires, then run the check without `--check-loosening` for that change. [Run Shape in CI](/shapelang/guides/ci/) shows one such policy.
+**Fix.** Restore the base version and change the code instead. The quoted error carries a `Decision` line for each rationale or memory the base model records behind it, quoted as the base wrote it, so a summary rewritten or deleted in the same change does not hide what the edit would undo. [Run Shape in CI](/shapelang/guides/ci/) shows one policy for approving a loosening. If the decision's owner asked for the behaviour, the loosening is their design decision: record their reason as your CI requires.
 
 ### `error: decision edit`
 
@@ -746,11 +746,12 @@ Restore the base version and change the code. If the decision's owner asked for 
 caused by:
   - base shape/feed.shape: rule no_feed_to_drafts
   - shape/feed.shape: rule no_feed_to_drafts
+  - shape/feed.shape: change ShowRecommendedDrafts modify rule no_feed_to_drafts
 
 Errors from recorded decisions: decision edit. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-**Cause.** Compared with the base, the change removed or narrowed a recorded decision. Here a `change` block narrowed `no_feed_to_drafts` to `over provides`, so the feed may now call the draft store. The first line says what the change did and names the declaration last: `removes rule`, `narrows rule`, `narrows trait`, `drops final forbids ... from resource`, `removes resource`, `removes` or `rewrites the summary of` a rationale or memory, `retargets`, `drops guards from`, and so on. The `base:` and `head:` lines show both versions, with module-qualified names; a base endpoint that the change renamed shows its new name as `(now ...)`, and an endpoint that resolves to a different declaration than before shows up as a changed name. The `Decision` lines quote the rationales and memories the base records behind an edited rule or resource. `caused by` cites the base and head declarations and, when a `change` entry made the edit, that entry. Unlike `rule loosening`, this error does not depend on the edit silencing anything. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) lists every edit it reports and the changes it only lists.
+**Cause.** Compared with the base, the change removed or narrowed a recorded decision. Here a `change` block narrowed `no_feed_to_drafts` to `over provides`, so the feed may now call the draft store. The first line says what the change did and names the declaration last: `removes rule`, `narrows rule`, `narrows trait`, `drops final forbids ... from resource`, `removes resource`, `removes` or `rewrites the summary of` a rationale or memory, `retargets`, `drops guards from`, and so on. The `base:` and `head:` lines show both versions, with module-qualified names; a base endpoint that the change renamed shows its new name as `(now ...)`, and an endpoint that resolves to a different declaration than before shows up as a changed name. The `Decision` lines quote the rationales and memories the base records behind an edited rule or resource. `caused by` cites the base and head declarations and, when a `change` entry made the edit, that entry. Unlike `rule loosening`, this error does not depend on the edit silencing anything. This error is not in the pinned release yet. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) lists every edit it reports and the changes it only lists.
 
 **Fix.** Restore the base version of the decision and change the code instead. If the decision's owner asked for the edit, it is their decision: record their reason as your CI requires.
 
