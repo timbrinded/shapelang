@@ -22,6 +22,7 @@ export {
   statsShapeHypergraph
 } from "./checker/query.ts";
 export { formatDiagnostics } from "./checker/diagnostics.ts";
+export { listDecisionsForPathsShapeModules } from "./checker/path-decisions.ts";
 export {
   isIsoCalendarDate,
   parseIsoCalendarDate,

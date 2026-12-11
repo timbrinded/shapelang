@@ -75,6 +75,7 @@ export {
   formatDiagnostics,
   graphAllShapeModules,
   graphShapeModules,
+  listDecisionsForPathsShapeModules,
   listMemoryGuardsShapeModules,
   listShapeObligations,
   isIsoCalendarDate,

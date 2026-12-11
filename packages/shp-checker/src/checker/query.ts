@@ -897,7 +897,7 @@ function formatRuleExplanation(rule: RuleInfo, model: Model): string {
 }
 
 /** A rule's members in Shape syntax, grouped by member kind. */
-function ruleMemberLines(rule: RuleInfo): string[] {
+export function ruleMemberLines(rule: RuleInfo): string[] {
   return [
     ...rule.whenHas.map((when) => `when ${when.subject} has ${displaySymbol(when.trait)}`),
     ...rule.forbidEffects.map(

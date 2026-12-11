@@ -454,3 +454,69 @@ reevaluation DraftsStayPrivateRechecked {
     }
   );
 });
+
+// `shp decisions` reads the model from the working directory, so these tests
+// run it in the escape corpus base, a small writing-app repository with a
+// committed model. The behavioural suite owns what the report lists
+// (packages/shp-checker/src/behavioural/path-decisions.test.ts); these tests
+// own the command's inputs, exit codes and determinism across processes.
+describe("shp decisions", () => {
+  const DECISIONS = "docs-site/src/content/docs/reference/cli.md shp decisions";
+  const corpusBase = resolve(repoRoot, "fixtures/escapes/base");
+
+  test(`[locked-intended] decisions with neither a path nor --changed-files exits 2 before reading the model — anchor: ${DECISIONS}`, async () => {
+    const directory = await mkdtemp(join(tmpdir(), "shp-decisions-usage-"));
+    try {
+      // No model in this directory: a usage error must win over the model check.
+      const result = await runCli(["decisions"], cliPath, directory);
+      expect(result.exitCode).toBe(2);
+      expect(result.stdout).toBe("");
+      expect(result.stderr.trim()).toBe(
+        "error: decisions needs at least one path or --changed-files"
+      );
+
+      // Control: with a path the same directory reaches the model check,
+      // which fails with 1 because no model was read.
+      const noModel = await runCli(["decisions", "src/editor/merge.ts"], cliPath, directory);
+      expect(noModel.exitCode).toBe(1);
+      expect(noModel.stdout).toBe("");
+      expect(noModel.stderr).toContain("no Shape files found under shape/");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  test(`[locked-intended] decisions reads paths from --changed-files and prints the same bytes whatever the argument order — anchor: ${DECISIONS}`, async () => {
+    const directory = await mkdtemp(join(tmpdir(), "shp-decisions-list-"));
+    try {
+      const list = join(directory, "changed.txt");
+      await writeFile(list, "src/feed/feed.ts\nsrc/editor/merge.ts\n");
+      const fromList = await runCli(["decisions", "--changed-files", list], cliPath, corpusBase);
+      const fromArguments = await runCli(
+        ["decisions", "src/editor/merge.ts", "src/feed/feed.ts"],
+        cliPath,
+        corpusBase
+      );
+      const mixed = await runCli(
+        ["decisions", "--changed-files", list, "src/feed/feed.ts"],
+        cliPath,
+        corpusBase
+      );
+      expect(fromList.exitCode).toBe(0);
+      expect(fromList.stderr).toBe("");
+      expect(fromArguments.stdout).toBe(fromList.stdout);
+      expect(mixed.stdout).toBe(fromList.stdout);
+      expect(fromList.stdout).toContain(
+        "reevaluation required if this path changes: yes, src/editor/merge.ts is the source of fn Editor.mergeAutosaves"
+      );
+
+      // Control: a different path set prints a different report.
+      const other = await runCli(["decisions", "src/history/purge.ts"], cliPath, corpusBase);
+      expect(other.exitCode).toBe(0);
+      expect(other.stdout).not.toBe(fromList.stdout);
+      expect(other.stdout).toContain("Revision: HardDelete<Revision> (trait AppendOnly)");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+});

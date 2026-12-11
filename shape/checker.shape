@@ -193,6 +193,19 @@ component ShapeChecker {
       Read<ParsedModule>
         evidence ts("packages/shp-checker/src/checker/inspection.ts#inspectShapeModules")
     }
+  fn listDecisionsForPaths
+    source ts("packages/shp-checker/src/checker/path-decisions.ts#listDecisionsForPathsShapeModules")
+    description "Answers which recorded decisions apply to a repository file: for each distinct path, in codepoint order, the authored functions whose source or effect evidence cites it, the implementations and bindings whose globs match it, and the memories, rationales, rules, and final forbids on those functions, their components, the resources the components own or the functions' effects name, and those rules, plus memories and rationales that list the path in enforced_by; rule clauses are printed as explain prints them and decisions with the Decision line diagnostics print. Whether an edit to the path requires a reevaluation is what checkGuardedSources reports for that path alone, so the answer matches shp check --changed-files without a base. Generated AST declarations are left out, and a path nothing names is reported as model silence, never as clearance."
+    effects complete {
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/path-decisions.ts#decisionsForPaths")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/query.ts#ruleMemberLines")
+      Read<ParsedModule>
+        evidence ts("packages/shp-checker/src/checker/path-decisions.ts#listDecisionsForPathsShapeModules")
+      Read<PreludeMetadata>
+        evidence ts("packages/shp-checker/src/checker/path-decisions.ts#finalForbidsOn")
+    }
   fn staleAttestationPruner
     source ts("packages/shp-checker/src/checker/api.ts#staleAttestationPruner")
     description "Returns module source with each attestation already present in the base model removed, top-level or inside a change block, the same attestations the check reports as stale, keeping every byte but the separating whitespace."
