@@ -279,6 +279,7 @@ Prints the derived facts and incident relations for one symbol.
 What each kind prints:
 
 - A function, component, or resource: its traits, required context, the rationale and memory that target it, the contexts that guard it with each one's summary under `memory guards:`, its effects, and its relations. A resource also lists, under `functions with effects:`, each authored function whose complete effects name it, as `Component.fn: Read<Resource>`; a `forbid path` over `provides` treats these as steps to the resource. This list is not in the pinned release yet.
+- A component also lists, under `decisions on functions:`, the `Decision` line of each rationale and memory on one of its functions, with the function it applies to, and under `rules:` the rule clauses that bind it: a `forbid path` from or to it, a `forbid provides ... except` it, and a `forbid hypercycle` over a relation kind it takes part in. Both sections are not in the pinned release yet.
 - A `rationale` or `memory`: its type, target, `status`, `confidence`, owner, `review_by`, `why`, `summary`, `protects` entries, guards, `enforced_by` tests, `evidence`, `observed`, and the reevaluations that satisfy it, newest first. A reevaluation that fails validation, and so satisfies no guard, is marked `(invalid: REASONS)`. A `protects` entry `shape NAME` that the checker cannot match against a change ([Narrowing a guard with protects](/shapelang/concepts/design-memory/#narrowing-a-guard-with-protects)) is marked `(label only; guard fires on any change)`, or `(label only; not checked)` when the context has no reevaluation guard.
 - A `rule`: its members in Shape syntax, then a `Decision` line for each rationale or memory that targets the rule.
 - A `reevaluation`: what it satisfies, its `outcome`, `reviewer`, `approver`, `decided_on`, `summary`, and `evidence`, then `invalid:` and the reasons when it fails validation.
@@ -330,14 +331,15 @@ editor::MergeRechecked
 ## shp decisions
 
 ```text
-shp decisions [--changed-files changed.txt] [paths...]
+shp decisions [--changed-files changed.txt] [--expand-reachable-rules] [paths...]
 ```
 
-Lists the recorded decisions that apply to repository files: what a change to them must preserve, and whether `shp check --changed-files` will require a reevaluation for it. It reads the model from `shape/**/*.shape`. The command is not in the `v0.10.0` release; use it once `shp --help` lists it.
+Lists the recorded decisions that apply to repository files: what a change to them must preserve, and whether `shp check --changed-files` will require a reevaluation for it. It reads the model from `shape/**/*.shape`. The command is not in the pinned release yet; use it once `shp --help` lists it.
 
 | Flag | Meaning |
 | --- | --- |
 | `--changed-files changed.txt` | A changed-file list, in the format described under [`shp check`](#shp-check). Its paths are looked up with any `paths` given. Each line is read as a whole path, as `shp check` reads it. |
+| `--expand-reachable-rules` | Print in full the rules that bind a path only through reachability, described under `rules:` below. |
 | `paths...` | Repository files to look up. An `#anchor` or `:line` suffix is ignored. A directory is a usage error: list the files under it instead. |
 
 Give at least one path or `--changed-files`; with neither, the command exits `2`. Each distinct path gets one block, in sorted order, so the output does not depend on the order of the arguments. A block lists:
@@ -347,6 +349,7 @@ Give at least one path or `--changed-files`; with neither, the command exits `2`
 - `memories and rationales:` the `Decision` line, as failures print it, for each rationale or memory on one of those functions or implementations, on their components, on a resource those components own or the functions' effects name, on a relation with one of those components or resources at an end, or on one of the rules below, and for each one that lists the path in `enforced_by`. Under it, `reevaluation required if this path changes:` says `yes` when `shp check --changed-files` fires the guard for this path alone, because the path is the guarded function's `source` or an enforcing test, or when a `change` entry in the model already fires it, and `no` with the reason otherwise. An effect `evidence` match is `no`: guards fire on the function's `source`. The answer reads the model as it is now. `shp check` with a base model differs in two ways: it also fires on the `source` and enforcing tests the base listed, and it does not fire a memory or rationale the change adds;
 - `memories and rationales on functions of the implemented components:` when no function names the path but an implementation matches it, the memories and rationales on the functions of the implementation's component, since the file may hold the behaviour they protect;
 - `rules:` each rule with a `forbid path` or effect clause that binds one of those components or resources, with only those clauses. A `forbid path` clause binds the components and resources it names and every component reachable from its source. A rule that declares a final forbid on one of the resources is printed whole;
+- `rules whose forbidden path could pass through a component here`: each rule bound only because its `forbid path` source reaches one of those components, with no clause that names one of the path's components or resources. Each takes one line, `rule NAME:` and the memories and rationales on it, or `no memory or rationale`, and those memories and rationales are not repeated above unless an edit to the path requires their reevaluation. In a layered model a shared low-level file is reachable from most entry points, so this keeps the report short. `--expand-reachable-rules` lists these rules under `rules:` with their clauses, and their memories and rationales in full. The counts at the end include them either way;
 - `final forbids:` each final forbid on one of those resources, with the trait or rule that declares it;
 - `bindings:` each binding whose `when_changed` glob matches the path, with the files it requires to change too and the attestations it accepts instead.
 
@@ -386,7 +389,7 @@ src/feed/feed.ts
   implementations:
     FeedImpl: conforms_to Feed, on_change require shape_update
   memories and rationales:
-    Decision (rationale DraftsStayPrivate, why Privacy, owner FeedTeam): "Readers must never see another author's unpublished drafts, so nothing the feed reaches may read private drafts."
+    Decision (rationale DraftsStayPrivate, why DraftsArePrivate, owner EditorTeam): "Unpublished drafts belong to their writer, so the public feed must never reach them."
       applies to rule no_feed_to_drafts
       reevaluation required if this path changes: no, the rationale has no on_change require ReEvaluation guard
   rules:
@@ -569,9 +572,9 @@ The server advertises:
 shp memory [files...]
 ```
 
-Lists every `rationale` and `memory` entry, grouped by the target it applies to.
+Lists every `rationale` and `memory` entry, grouped by the target it applies to, and every rule.
 
-Each entry shows its type and, when declared, `status`, `confidence`, `protects`, `owner`, `review_by`, `why`, `summary`, and one `enforced_by` line per enforcing test. A `protects` entry `shape NAME` that the checker cannot match against a change ([Narrowing a guard with protects](/shapelang/concepts/design-memory/#narrowing-a-guard-with-protects)) is marked `(label only; guard fires on any change)`, because it does not narrow the guard, or `(label only; not checked)` when the context has no reevaluation guard. A model with neither kind prints `No active memory guards.`
+Each entry shows its type and, when declared, `status`, `confidence`, `protects`, `owner`, `review_by`, `why`, `summary`, and one `enforced_by` line per enforcing test. A `protects` entry `shape NAME` that the checker cannot match against a change ([Narrowing a guard with protects](/shapelang/concepts/design-memory/#narrowing-a-guard-with-protects)) is marked `(label only; guard fires on any change)`, because it does not narrow the guard, or `(label only; not checked)` when the context has no reevaluation guard. A rule's heading is followed once by its clauses, under `clauses:`, and a rule with no rationale or memory is listed with `no memory or rationale`, so `shp memory` and `shp graph all --kind calls` together answer what may call what. The rule listing is not in the pinned release yet. A model with no rule, rationale, or memory prints `No active memory guards.`
 
 ```text
 $ shp memory

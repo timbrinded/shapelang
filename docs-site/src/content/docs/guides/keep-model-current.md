@@ -120,14 +120,14 @@ Coverage verifies co-change, not fidelity. It confirms that a current `.shape` f
 
 ## Find the decisions a change touches
 
-Before you edit a file, ask the model what the file must preserve:
+Before you edit a file, ask the model what the file must preserve. `shp decisions` is not in the pinned release yet; use it once `shp --help` lists it.
 
 ```bash
 shp decisions src/editor/merge.ts
 shp decisions --changed-files changed.txt
 ```
 
-For each path, `shp decisions` lists the functions and implementations that name it, the memories, rationales, rules, and final forbids recorded on them, their components, resources and relations, with each decision's text and owner, and the bindings it triggers. A file only an implementation governs also lists the decisions on its component's functions, and rules that bind every component (`forbid provides`, `forbid hypercycle`) are listed once at the end. Each memory and rationale says whether `shp check --changed-files` will require a reevaluation when the path changes; the answer reads the model without a base, so a memory the pull request adds does not fire in the gate. Keep each decision, or ask its owner before changing it. A path that no function, implementation, binding or `enforced_by` test names is reported as such: model silence is not evidence either way. The [CLI Reference](/shapelang/reference/cli/#shp-decisions) shows the output.
+For each path, `shp decisions` lists the functions and implementations that name it, the memories, rationales, rules, and final forbids recorded on them, their components, resources and relations, with each decision's text and owner, and the bindings it triggers. A file only an implementation governs also lists the decisions on its component's functions, and rules that bind every component (`forbid provides`, `forbid hypercycle`) are listed once at the end. A `forbid path` rule that binds the file only because its source reaches the file's component takes one line; `--expand-reachable-rules` prints it in full. Each memory and rationale says whether `shp check --changed-files` will require a reevaluation when the path changes; the answer reads the model without a base, so a memory the pull request adds does not fire in the gate. Keep each decision, or ask its owner before changing it. A path that no function, implementation, binding or `enforced_by` test names is reported as such: model silence is not evidence either way. The [CLI Reference](/shapelang/reference/cli/#shp-decisions) shows the output.
 
 ## Update the model when code changes
 
