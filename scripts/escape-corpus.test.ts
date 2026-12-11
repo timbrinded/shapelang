@@ -117,7 +117,10 @@ describe("escape corpus harness", () => {
   test("reports a control whose loosening reasons explain nothing", () => {
     const reasoned = (exitCode: number): ScenarioOutcome => ({
       ...outcome("pass", "pass", exitCode === 0 ? [] : ["rule loosening"]),
-      scenario: { ...scenario("pass"), looseningReasons: ["- `FeedLinksToEditor`: a browser link."] },
+      scenario: {
+        ...scenario("pass"),
+        looseningReasons: ["- `FeedLinksToEditor`: a browser link."]
+      },
       exitCode
     });
     expect([reasoned(1), reasoned(0)].map((sample) => expectationMismatch(sample)?.kind)).toEqual([
