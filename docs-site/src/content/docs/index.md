@@ -104,7 +104,7 @@ Errors from recorded decisions: forbidden effect. Change the code so each decisi
 
 The diagnostic names the claim that failed and the declarations that caused it. The grant does not help, because a final forbid on a resource's trait wins over any grant.
 
-The `source` and `evidence` refs point at the purge code, but the checker never opens that file. Reviewers follow the refs to check the claim against the code, and coverage uses their paths to match changed source files to the model. The [Quickstart](/shapelang/learn/quickstart/) builds this model step by step and shows how to resolve the failure.
+The `source` and `evidence` refs point at the purge code, but the checker never opens a ref to check the claim; `--check-source-effects` scans changed files whatever the refs say. Reviewers follow the refs to check the claim against the code, and coverage uses their paths to match changed source files to the model. The [Quickstart](/shapelang/learn/quickstart/) builds this model step by step and shows how to resolve the failure.
 
 ## Where Shape sits in review
 

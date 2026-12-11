@@ -20,9 +20,9 @@ Use this when explaining Shape to another agent or human. Teach by running or sh
 13. Vendored domain packs are ordinary discovered Shape modules. Vendoring
     installs policy; imports provide names.
 14. Generated AST and analyzer results help navigate source but remain advisory.
-    The one exception is `shp check --check-source-effects`, which fails a
-    change whose source deletes, truncates, or drops a resource that a final
-    forbid protects.
+    The one exception is `shp check --check-source-effects` (not in the
+    pinned release yet), which fails a change whose source deletes,
+    truncates, or drops a resource that a final forbid protects.
 15. Provider-neutral author/critic prompts and the LSP improve authoring; strict
     checker validation remains the acceptance boundary.
 

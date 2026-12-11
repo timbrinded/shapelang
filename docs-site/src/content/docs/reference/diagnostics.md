@@ -782,6 +782,8 @@ Errors from recorded decisions: forbidden effect in source. Change the code so e
 
 **Cause.** A changed source file contains a delete, truncate, or table drop that the [analyzer](/shapelang/guides/analyzer/#gate) recognises, with a static target that names a resource, and a trait on that resource finally forbids the effect. The second line says how the target was matched: `the storage of` when it equals one of the resource's `storage` values, `the name of` when no `storage` value matched and it equals the resource's name, ignoring case. The error does not depend on the model: the file may be declared, attested, or missing from the model altogether. When a function that cites the file declares the same effect on the same resource, the declared [`forbidden effect`](#error-forbidden-effect) reports it instead. Test code and the rollback of a migration file are skipped; [Source effects](/shapelang/reference/cli/#source-effects) lists what is read.
 
+This error is not in the pinned release yet.
+
 **Fix.** Change the code so it no longer performs the effect on that resource, for example by hiding rows with a tombstone instead of deleting them. If the decision's owner asked for the behaviour, the forbid itself has to change, which is a decision edit: record their reason as your CI requires. An attestation or a model that leaves the file out does not clear this error, and under `--check-loosening` neither does removing the trait or changing the resource's `storage`: each is reported as a rule loosening.
 
 ### `warning: no implementation governs source paths`

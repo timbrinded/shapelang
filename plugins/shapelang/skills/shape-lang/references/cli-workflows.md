@@ -88,7 +88,8 @@ that every semantic weakening is safe; use contract review for that question.
 Restore a weakened rule or decision unless the maintainer explicitly requested
 that change.
 
-`--check-source-effects` needs `--changed-files`. It scans each changed source
+`--check-source-effects` is not in the pinned release yet; use it once
+`shp check --help` lists it. It needs `--changed-files`. It scans each changed source
 file that still exists with the lexical analyzer and reports, as
 `error: forbidden effect in source`, a delete, truncate, or drop whose static
 table name matches a resource's `storage` (or its name) when a final forbid on
