@@ -194,7 +194,7 @@ A change like `modify fn RequestHandler.buildDecision transform RenameSymbol eff
 A `rationale` or `memory` can carry a `review_by "YYYY-MM-DD"` date. Freshness is opt-in and deterministic: the checker never reads the system clock, so it only enforces dates when the caller passes one.
 
 - `shp check --strict-freshness` and `shp obligations --strict-freshness` inject today's date (computed at the CLI boundary) and report design memory whose `review_by` is strictly before it as `stale design memory`.
-- Only well-formed ISO `YYYY-MM-DD` dates are enforced; a non-ISO or calendar-invalid `review_by` is left untouched rather than guessed at.
+- `review_by` must be a real ISO `YYYY-MM-DD` date. A non-ISO or calendar-invalid value fails every run with `invalid review_by`, with or without freshness, so it cannot be skipped silently.
 
 ```shape
 memory BridgeDelayConstraint : RefactorConstraint<fn BridgePoller.pollAttestation> {

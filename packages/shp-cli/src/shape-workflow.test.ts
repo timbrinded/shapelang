@@ -186,6 +186,27 @@ describe("Shape workflow", () => {
         decision: "proposal_invalid",
         proposal: { status: "invalid", exit_code: 2 }
       });
+
+      // A remove entry whose target is misspelled is not applied, so it is
+      // reported as an invalid proposal rather than as a passing one.
+      const missingTarget = join(tempDir, "missing-target.shape");
+      await writeFile(
+        missingTarget,
+        "module history\n\nchange RetireAppend {\n  remove fn RevisionLog.appendRevison\n}\n"
+      );
+      const removed = await runPrecheck(
+        "fixtures/skills/preflight/misspelled-component/shape",
+        missingTarget
+      );
+      expect(removed.exitCode).toBe(1);
+      const removedResult = JSON.parse(removed.stdout);
+      expect(removedResult).toMatchObject({
+        decision: "proposal_invalid",
+        proposal: { status: "invalid", exit_code: 1 }
+      });
+      expect(removedResult.proposal.output).toContain(
+        "remove fn RevisionLog.appendRevison names no existing fn"
+      );
     } finally {
       await rm(tempDir, { recursive: true, force: true });
     }

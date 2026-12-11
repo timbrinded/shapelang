@@ -110,7 +110,7 @@ Return exactly one decision:
 - `proceed`: the strict baseline is valid, the conservative proposal represents the complete requested outcome, and the applicable proposal check passes.
 - `blocked_by_contract`: the proposal conflicts with a current deterministic contract.
 - `loosens_contract`: the proposal removes or narrows a recorded decision (a rule, a final forbid, a memory or rationale), so it passes only by changing the contract. With a pinned `shp` that has no decision edits yet, only an edit that hides an error gives this answer. Plan the change so the decision holds, or report that the decision's owner must decide.
-- `proposal_invalid`: the proposal is malformed: it does not parse, or it names a component, resource, or trait that does not exist. Fix it and re-run; this says nothing yet about the contract. A misspelled `modify` or `remove` target is not caught yet, so check those names by hand.
+- `proposal_invalid`: the proposal is malformed: it does not parse, it names a component, resource, or trait that does not exist, or a `modify` or `remove` entry names a target that does not exist (`error: invalid change`). Fix it and re-run; this says nothing yet about the contract. The missing-target check is not in the pinned release yet; with a pinned `shp` that lacks it, check `modify` and `remove` names by hand.
 - `architecture_decision_required`: two materially different supported architectures remain.
 - `model_gap`: missing model information prevents determining whether the current contract permits or represents the planned work.
 - `baseline_invalid`: the current model fails before the proposal is added.
