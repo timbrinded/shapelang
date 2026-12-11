@@ -37,7 +37,7 @@ With no file arguments, the commands that read the Shape model (`check`, `covera
 | --- | --- |
 | `0` | The command completed. For `check` and `coverage`, no blocking diagnostic remains; stale-attestation and ungoverned-path warnings never block, and unknown-effects warnings do not block under `--allow-unknown-effects`. For `fmt`, every file is formatted. For `analyze --shape-files`, no warnings. The listing commands (`explain`, `decisions`, `graph`, `memory`, `obligations`, `inspect`) exit `0` whenever their input parses, even when the model has errors or open obligations. Critic advisories and AST warnings also exit `0`. |
 | `1` | Semantic, coverage, binding, or freshness diagnostics; `check` finding no Shape files when given `--changed-files`, `--base-ref`, or `--base-model`; `decisions` finding no Shape files; a `fmt` parse failure or unformatted file; analyzer warnings; `ast source` Tree-sitter parse errors without `--allow-parse-errors`, or stale files under `--check`; `update` download, checksum, extraction, version-verification, or replacement failures; unexpected internal errors. |
-| `2` | Unknown or missing flags and arguments; unreadable input files; Shape parse errors in `check`, `coverage`, `explain`, `decisions`, `graph`, `memory`, `obligations`, `inspect`, and `analyze --shape-files`; an invalid `--as-of` date; `inspect` without `--json`; `decisions` with neither a path nor `--changed-files`; invalid `author` inputs; conflicting `ast` flags and AST generation errors other than parse errors; for `update`, an unsupported platform, an invalid version, a requested version older than the installed one, an invalid `--path` target, or a default target that is a `bun` executable. |
+| `2` | Unknown or missing flags and arguments; unreadable input files; Shape parse errors in `check`, `coverage`, `explain`, `decisions`, `graph`, `memory`, `obligations`, `inspect`, and `analyze --shape-files`; an invalid `--as-of` date; `inspect` without `--json`; `decisions` with neither a path nor `--changed-files`, or with a directory as a path; invalid `author` inputs; conflicting `ast` flags and AST generation errors other than parse errors; for `update`, an unsupported platform, an invalid version, a requested version older than the installed one, an invalid `--path` target, or a default target that is a `bun` executable. |
 
 Successful output goes to stdout and failing output to stderr, with these exceptions:
 
@@ -333,29 +333,34 @@ editor::MergeRechecked
 shp decisions [--changed-files changed.txt] [paths...]
 ```
 
-Lists the recorded decisions that apply to repository files: what a change to them must preserve, and whether `shp check --changed-files` will require a reevaluation for it. It reads the model from `shape/**/*.shape`.
+Lists the recorded decisions that apply to repository files: what a change to them must preserve, and whether `shp check --changed-files` will require a reevaluation for it. It reads the model from `shape/**/*.shape`. The command is not in the `v0.10.0` release; use it once `shp --help` lists it.
 
 | Flag | Meaning |
 | --- | --- |
-| `--changed-files changed.txt` | A changed-file list, in the format described under [`shp check`](#shp-check). Its paths are looked up with any `paths` given. |
-| `paths...` | Repository files to look up. An `#anchor` or `:line` suffix is ignored. |
+| `--changed-files changed.txt` | A changed-file list, in the format described under [`shp check`](#shp-check). Its paths are looked up with any `paths` given. Each line is read as a whole path, as `shp check` reads it. |
+| `paths...` | Repository files to look up. An `#anchor` or `:line` suffix is ignored. A directory is a usage error: list the files under it instead. |
 
 Give at least one path or `--changed-files`; with neither, the command exits `2`. Each distinct path gets one block, in sorted order, so the output does not depend on the order of the arguments. A block lists:
 
 - `functions:` each authored function whose `source` or effect `evidence` names the path, marked `source`, `effect evidence`, or both;
 - `implementations:` each implementation whose `paths` glob matches the path, with its `conforms_to` component and `on_change` requirement;
-- `memories and rationales:` the `Decision` line, as failures print it, for each rationale or memory on one of those functions, on their components or on the implementations' components, on a resource those components own or the functions' effects name, or on one of the rules below, and for each one that lists the path in `enforced_by`. Under it, `reevaluation required if this path changes:` says `yes` when `shp check --changed-files` fires the guard for this path alone, because the path is the guarded function's `source` or an enforcing test, and `no` with the reason otherwise. An effect `evidence` match is `no`: guards fire on the function's `source`. The answer reads the model as it is now; `shp check` with a base model also fires on the `source` and enforcing tests the base listed;
-- `rules:` each rule that names one of those components or resources, with the clauses that name them; a rule that declares a final forbid on one of the resources is printed whole;
+- `memories and rationales:` the `Decision` line, as failures print it, for each rationale or memory on one of those functions or implementations, on their components, on a resource those components own or the functions' effects name, on a relation with one of those components or resources at an end, or on one of the rules below, and for each one that lists the path in `enforced_by`. Under it, `reevaluation required if this path changes:` says `yes` when `shp check --changed-files` fires the guard for this path alone, because the path is the guarded function's `source` or an enforcing test, or when a `change` entry in the model already fires it, and `no` with the reason otherwise. An effect `evidence` match is `no`: guards fire on the function's `source`. The answer reads the model as it is now. `shp check` with a base model differs in two ways: it also fires on the `source` and enforcing tests the base listed, and it does not fire a memory or rationale the change adds;
+- `memories and rationales on functions of the implemented components:` when no function names the path but an implementation matches it, the memories and rationales on the functions of the implementation's component, since the file may hold the behaviour they protect;
+- `rules:` each rule with a `forbid path` or effect clause that binds one of those components or resources, with only those clauses. A `forbid path` clause binds the components and resources it names and every component reachable from its source. A rule that declares a final forbid on one of the resources is printed whole;
 - `final forbids:` each final forbid on one of those resources, with the trait or rule that declares it;
 - `bindings:` each binding whose `when_changed` glob matches the path, with the files it requires to change too and the attestations it accepts instead.
 
-A path that nothing in the model names prints `PATH: no authored decision is anchored to this path (model silence is not evidence either way)`. Silence does not mean the change is safe; it means the model records nothing about the file. Declarations in generated AST modules are left out.
+A block whose declarations carry none of these ends with `no memory, rationale, rule or final forbid names these declarations`.
+
+When a path reaches a component, an `every component` block follows the paths. It lists each `forbid provides` and `forbid hypercycle` rule, which bind any component whatever its relations, and the memories and rationales on them.
+
+A path that no function, implementation, binding or `enforced_by` test names prints `PATH: no function, implementation, binding or enforced_by test in the model names this path (model silence is not evidence either way)`. Silence does not mean the change is safe; it means the model ties no decision to the file. The model may still cite the file elsewhere, for example as reevaluation evidence or in a binding's `require_changed`. Declarations in generated AST modules are left out.
 
 The output ends with the number of decisions in play, the memories and rationales that will need a reevaluation if the paths change, and what to do about them. The command exits `0` whatever the model says about the paths, and `1` when it finds no Shape file under `shape/`, so an empty answer never stands for a model it did not read. To gate a change, run `shp check`.
 
 ```text
-$ shp decisions src/editor/merge.ts src/feed/feed.ts docs/history.md
-docs/history.md: no authored decision is anchored to this path (model silence is not evidence either way)
+$ shp decisions src/editor/merge.ts src/editor/ordering.ts src/feed/feed.ts docs/editor.md
+docs/editor.md: no function, implementation, binding or enforced_by test in the model names this path (model silence is not evidence either way)
 
 src/editor/merge.ts
   functions:
@@ -366,6 +371,14 @@ src/editor/merge.ts
     Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
       applies to fn Editor.mergeAutosaves, status Explained
       reevaluation required if this path changes: yes, src/editor/merge.ts is the source of fn Editor.mergeAutosaves
+
+src/editor/ordering.ts
+  implementations:
+    EditorImpl: conforms_to Editor, on_change require shape_update
+  memories and rationales on functions of the implemented components:
+    Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
+      applies to fn Editor.mergeAutosaves, status Explained
+      reevaluation required if this path changes: no, its guard fires when src/editor/merge.ts changes, not this path
 
 src/feed/feed.ts
   functions:
@@ -380,12 +393,21 @@ src/feed/feed.ts
     rule no_feed_to_drafts
       forbid path Feed -> PrivateDraft over calls or provides
 
-Decisions in play: 2 memories or rationales, 1 rule, 0 final forbids.
+every component
+  rules:
+    rule publisher_only_story_endpoint
+      forbid provides StoryEndpoint except Publisher
+  memories and rationales:
+    Decision (rationale OneStoryEndpoint, why SingleAuthority, owner PublishingTeam): "Only the publisher serves stories, so caching, access checks, and takedowns apply in one place."
+      applies to rule publisher_only_story_endpoint
+      reevaluation required if these paths change: no, the rationale has no on_change require ReEvaluation guard
+
+Decisions in play: 3 memories or rationales, 2 rules, 0 final forbids.
 Reevaluation required if these paths change: memory MergeRefactorConstraint.
 Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to make a check pass.
 ```
 
-Before a change, `shp decisions --changed-files changed.txt` lists the decisions the whole change touches.
+Before a change, `shp decisions --changed-files changed.txt` lists the decisions the whole change touches. The list is what the model records; a decision the model does not record, or a rule clause the command cannot tie to a file, such as a `when ... has` condition, is not in it.
 
 ## shp graph
 

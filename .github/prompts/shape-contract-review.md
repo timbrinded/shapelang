@@ -23,9 +23,12 @@ fields. Do not print a prose explanation.
 6. Decide whether changed behavior is faithfully represented by current
    `shape/**/*.shape` changes or by a narrow current attestation.
 7. Check the recorded decisions. `bun shp decisions --changed-files changed.txt`
-   lists the rules, memories, rationales, and final forbids that apply to each
-   changed file, with each decision's text and owner; a file it reports as
-   unanchored is model silence, not clearance. For each rule, memory, or
+   lists the rules, memories, rationales, and final forbids recorded on the
+   declarations that name each changed file, and the rules on every
+   component, with each decision's text and owner. It is not a complete list
+   of what a change can break, and a file it reports as unanchored is model
+   silence, not clearance. Its reevaluation answer reads the model without a
+   base, so a memory the change adds is not one the gate requires. For each rule, memory, or
    rationale that applies to a changed file or symbol, read its summary there or
    with `bun shp explain <symbol>` and, when the change edited it, the base
    version with `git show` at the base named in the Scope line. Decide whether

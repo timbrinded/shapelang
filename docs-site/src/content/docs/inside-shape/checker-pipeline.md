@@ -127,6 +127,7 @@ The cache changes how much work is reused, not what the checker decides. Rules a
 | Diagnostic text and ordering | `checker/diagnostics.ts` |
 | `explain`, `graph`, `memory`, and `obligations` output | `checker/query.ts` |
 | `shp inspect` output | `checker/inspection.ts` |
+| `shp decisions` output | `checker/path-decisions.ts` |
 | Incremental reuse | `checker/incremental.ts` |
 
 Analyzer hints, AST drafts, and the authoring helpers sit outside this pipeline and never decide pass or fail; see [Helper APIs](/shapelang/inside-shape/formatter-editor-authoring/). The experiments in `src/experiments/` and `experiments/semantic-kernel/` also stay outside it; see [Rule Evaluation](/shapelang/inside-shape/rule-evaluation/#why-rules-are-direct-typescript-checks).

@@ -75,7 +75,13 @@ Trace the requested outcome end to end before simulating it. A simulation may re
 
 ## Workflow
 
-1. When the task names files, or you can name the files it will edit, and `<SHAPE_CMD> --help` lists `decisions`, run `decisions` on them first. It lists what each file must preserve: the memories, rationales, rules, and final forbids in play, with each decision's text and owner, and whether `check --changed-files` will require a reevaluation when the file changes. A file it reports as unanchored is model silence, not clearance.
+1. When the task names files, or you can name the files it will edit, and `<SHAPE_CMD> --help` lists `decisions`, run `decisions` on them first:
+
+   ```bash
+   <SHAPE_CMD> decisions src/editor/merge.ts src/editor/ordering.ts
+   ```
+
+   It lists the memories, rationales, rules, and final forbids the model records on the declarations that name each file, the rules on every component, each decision's text and owner, and whether `check --changed-files` will require a reevaluation when the file changes. It is a starting list, not a complete one: keep tracing the outcome in the steps below. A file it reports as unanchored is model silence, not clearance.
 2. Locate further candidate symbols in authored `.shape` files using task vocabulary and stable source/evidence anchors.
 3. Run focused `explain` and `graph show` queries for those symbols.
 4. Run `memory` and `obligations` only when guards, rationale, reevaluation, roles, approval, or freshness are relevant.
@@ -85,10 +91,6 @@ Trace the requested outcome end to end before simulating it. A simulation may re
 8. Trace the complete requested outcome and identify every necessary architecture-significant leg.
 9. Select `contract-simulation` only when the complete intended contract change can be expressed conservatively.
 10. Read `references/change-blocks.md`, create the temporary file outside tracked source, and run `scripts/precheck.sh`.
-
-```bash
-<SHAPE_CMD> decisions src/editor/merge.ts src/editor/ordering.ts
-```
 
 When a proposal or recommended final update names implementation behavior, carry the stable `source` anchor and matching effect `evidence` into the declaration. Do not shorten `file#symbol` to a file-only reference when the symbol is known.
 
