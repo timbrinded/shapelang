@@ -26,7 +26,7 @@ import { attachDecisions } from "./decisions.ts";
 import { requireIsoCalendarDate } from "./iso-date.ts";
 import { checkBindings, runSemanticChecks } from "./rules.ts";
 import { attestationKey } from "./rules/coverage.ts";
-import { contextKey, reevaluationKey } from "./rules/guards.ts";
+import { contextKey, enforcedByKey, reevaluationKey } from "./rules/guards.ts";
 import { normalizeRepoPath } from "./globs.ts";
 import { removeAttestations, type AttestationRemoval } from "./attestation-text.ts";
 import { moduleOriginForShapeFile } from "./symbols.ts";
@@ -64,7 +64,8 @@ export function checkShapeModules(
       ? lowerShapeModules(headFiles(baseInputs, inputs, normalizedOptions.repoRoot))
       : baseModel,
     headModel,
-    normalizedOptions.repoRoot
+    normalizedOptions.repoRoot,
+    normalizedOptions.changedFiles
   );
   const looseningEdits = loosening.flatMap((diagnostic) =>
     diagnostic.kind === "rule_loosening" ? looseningEditParts(diagnostic.edit) : []
@@ -201,11 +202,28 @@ export function summarizeBaseModel(
   reevaluationKeys: string[];
   contextKeys: string[];
   functionSources: [string, string][];
+  traitNames: string[];
+  changeEntryKeys: string[];
+  enforcedByKeys: string[];
 } {
   const model = lowerShapeModules(baseModules);
   return {
     attestationKeys: model.attestations.map(attestationKey).toSorted(),
     functionSources: authoredFunctionSources(model),
+    traitNames: [...model.traits.keys()].toSorted(compareCodepointStrings),
+    changeEntryKeys: [...new Set(model.changeEvents.map((event) => event.entryKey))].toSorted(
+      compareCodepointStrings
+    ),
+    enforcedByKeys: [
+      ...new Set(
+        [
+          ...[...model.rationales.values()].map((info) => ({ kind: "rationale" as const, info })),
+          ...[...model.memories.values()].map((info) => ({ kind: "memory" as const, info }))
+        ].flatMap(({ kind, info }) =>
+          info.enforcedBy.map((ref) => enforcedByKey(kind, info.name, ref.path, repoRoot))
+        )
+      )
+    ].toSorted(compareCodepointStrings),
     reevaluationKeys: [...model.reevaluations.values()].map(reevaluationKey).toSorted(),
     contextKeys: [
       ...[...model.rationales.keys()].map((name) => contextKey("rationale", name)),
@@ -259,7 +277,10 @@ export function normalizeCheckOptions(options: CheckOptions): NormalizedCheckOpt
             attestationFreeTexts: new Map(base.attestationFreeTexts),
             reevaluationKeys: new Set(base.reevaluationKeys),
             contextKeys: new Set(base.contextKeys),
-            functionSources: new Map(base.functionSources)
+            functionSources: new Map(base.functionSources),
+            traitNames: new Set(base.traitNames),
+            changeEntryKeys: new Set(base.changeEntryKeys),
+            enforcedByKeys: new Set(base.enforcedByKeys)
           },
     freshnessDate:
       options.freshnessDate === undefined

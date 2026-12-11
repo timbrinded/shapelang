@@ -766,6 +766,7 @@ function appendContextExplanationFields(
     lines.push("  guards:");
     lines.push(...context.guards.map((guard) => `    on_change require ${guard.requirement}`));
   }
+  appendSourceRefs(lines, "enforced_by", context.enforcedBy);
   appendSourceRefs(lines, "evidence", context.evidence);
   if ("observed" in context) {
     appendSourceRefs(lines, "observed", context.observed);
@@ -984,6 +985,9 @@ function appendContextListFields(
     lines.push(`review_by: ${context.reviewBy}`);
   }
   appendDecisionTextFields(lines, "", context);
+  if (context.enforcedBy.length > 0) {
+    lines.push(`enforced_by: ${context.enforcedBy.map(formatSourceRefInfo).join(", ")}`);
+  }
 }
 
 function isObligationDiagnostic(diagnostic: ShapeDiagnostic): diagnostic is Extract<

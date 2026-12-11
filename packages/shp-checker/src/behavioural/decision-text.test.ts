@@ -746,4 +746,30 @@ reevaluation ${name} {
       expect(unguarded).not.toContain("guard fires");
     }
   );
+
+  test(
+    lockedIntended(
+      "explain and memory list the tests that enforce a decision",
+      "docs-site/src/content/docs/concepts/design-memory.md (Tests that enforce a decision)"
+    ),
+    () => {
+      const linked = input(
+        editor(`${owned}  enforced_by test("tests/editor/out-of-order-autosaves.test.ts")\n`, "")
+      );
+      expectOrderedFragments(explainShapeModules(linked, "MergeRefactorConstraint"), [
+        '  summary: "The sync library sends autosaves out of order, so keep the sort."',
+        "  guards:",
+        "  enforced_by:",
+        '    test("tests/editor/out-of-order-autosaves.test.ts")'
+      ]);
+      expectOrderedFragments(listMemoryGuardsShapeModules(linked), [
+        'summary: "The sync library sends autosaves out of order, so keep the sort."',
+        'enforced_by: test("tests/editor/out-of-order-autosaves.test.ts")'
+      ]);
+      // Control: without the link neither listing mentions it.
+      const unlinked = input(editor(owned, ""));
+      expect(explainShapeModules(unlinked, "MergeRefactorConstraint")).not.toContain("enforced_by");
+      expect(listMemoryGuardsShapeModules(unlinked)).not.toContain("enforced_by");
+    }
+  );
 });

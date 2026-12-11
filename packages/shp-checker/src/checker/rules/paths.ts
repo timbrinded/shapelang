@@ -1,9 +1,11 @@
-// Cited-path existence: every source, evidence, and observed path the model cites
-// must name a file in the repository. The checker never reads the filesystem; callers pass
-// the repository's file list, just as they pass the changed files. Attestation
-// sources are not checked, since attesting a deletion names a removed file.
+// Cited-path existence: every source, evidence, observed, and enforced_by path
+// the model cites must name a file in the repository, and every implementation
+// `paths` glob and binding `when_changed` glob must match at least one. The
+// checker never reads the filesystem; callers pass the repository's file list,
+// just as they pass the changed files. Attestation sources are not checked,
+// since attesting a deletion names a removed file.
 import type { Model, Provenance, SemanticDiagnostic } from "../model.ts";
-import { normalizeRepoPath } from "../globs.ts";
+import { globMatcher, normalizeRepoPath } from "../globs.ts";
 import { describeProvenance } from "../provenance.ts";
 import { compareCodepointStrings, normalizeShapeSourcePath } from "../../shape-strings.ts";
 
@@ -54,6 +56,11 @@ export function checkCitedPaths(
       cite(observed.path, memory.provenance);
     }
   }
+  for (const context of [...model.rationales.values(), ...model.memories.values()]) {
+    for (const test of context.enforcedBy) {
+      cite(test.path, context.provenance);
+    }
+  }
 
   return [...citations]
     .filter(([path]) => !existing.has(path))
@@ -63,4 +70,47 @@ export function checkCitedPaths(
       filePath: provenances[0]?.filePath,
       causedBy: [...new Set(provenances.map(describeProvenance))].toSorted(compareCodepointStrings)
     }));
+}
+
+/**
+ * Reports each implementation `paths` glob and binding `when_changed` glob that
+ * matches no repository file. Such a glob governs nothing, which is how a typo
+ * or a moved directory leaves code ungoverned without any error. A typo in
+ * `require_changed` already fails, because no change can satisfy it.
+ */
+export function checkUnmatchedPathGlobs(
+  model: Model,
+  repositoryFiles: readonly string[],
+  repoRoot: string
+): SemanticDiagnostic[] {
+  const files = repositoryFiles.map((file) => normalizeRepoPath(file, repoRoot));
+  const unmatched = (
+    declarationKind: string,
+    declaration: string,
+    entries: readonly { glob: string; provenance: Provenance }[]
+  ): SemanticDiagnostic[] =>
+    entries.flatMap((entry) => {
+      const glob = normalizeRepoPath(entry.glob, repoRoot);
+      const matches = globMatcher(glob);
+      return files.some(matches)
+        ? []
+        : [
+            {
+              kind: "unmatched_path_glob" as const,
+              declarationKind,
+              declaration,
+              glob,
+              filePath: entry.provenance.filePath,
+              causedBy: [describeProvenance(entry.provenance)]
+            }
+          ];
+    });
+  return [
+    ...model.implementations.flatMap((implementation) =>
+      unmatched("implementation", implementation.name, implementation.paths)
+    ),
+    ...[...model.bindings.values()].flatMap((binding) =>
+      unmatched("binding", binding.name, binding.whenChanged)
+    )
+  ];
 }

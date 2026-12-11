@@ -50,6 +50,7 @@ export function attachDecisions(model: Model, diagnostic: SemanticDiagnostic): S
   switch (diagnostic.kind) {
     case "guarded_shape_changed":
     case "guarded_source_changed":
+    case "guarded_function_without_source":
       return {
         ...diagnostic,
         decisions: contextDecision(model, diagnostic.guardKind, diagnostic.guard)

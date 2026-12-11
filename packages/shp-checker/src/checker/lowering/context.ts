@@ -14,6 +14,7 @@ import {
   isApproverDecl,
   isConfidenceDecl,
   isDecidedOnDecl,
+  isEnforcedByDecl,
   isEvidenceLineDecl,
   isGuardForbidTransformDecl,
   isGuardsBlock,
@@ -75,6 +76,7 @@ export function lowerRationale(
     guards: [],
     forbiddenTransforms: [],
     evidence: [],
+    enforcedBy: [],
     provenance: prov
   };
 
@@ -124,6 +126,7 @@ export function lowerMemory(memory: MemoryDecl, context: LoweringContext, model:
     forbiddenTransforms: [],
     observed: [],
     evidence: [],
+    enforcedBy: [],
     provenance: prov
   };
 
@@ -172,6 +175,10 @@ export function lowerContextMember(
   }
   if (isEvidenceLineDecl(member)) {
     info.evidence.push(lowerSourceRef(member));
+    return true;
+  }
+  if (isEnforcedByDecl(member)) {
+    info.enforcedBy.push(lowerSourceRef(member));
     return true;
   }
   // Grouped blocks are the only guard-member syntax; they lower into the

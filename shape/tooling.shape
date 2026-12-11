@@ -428,7 +428,7 @@ component ShapeFormatter {
   grants Update<FormattedShape>
   fn formatShapeModule : RefactorSensitive
     source ts("packages/shp-checker/src/formatter.ts#formatShapeModule")
-    description "Produces canonical declaration and member formatting, including explicit spacing and ordered kind filters for forbidden path rules."
+    description "Produces canonical declaration and member formatting, including explicit spacing and ordered kind filters for forbidden path rules, and enforced_by tests placed after the guards of a memory or rationale."
     effects complete {
       Read<NormalizedShapeReference>
         evidence ts("packages/shp-checker/src/formatter.ts")
@@ -945,6 +945,7 @@ memory ClockReadAtCliBoundary : RefactorConstraint<fn ShpCli.isoToday> {
   guards {
     on_change require ReEvaluation<Self>
   }
+  enforced_by test("packages/shp-checker/src/behavioural/determinism.test.ts")
 }
 
 memory CriticPromptSafetyRules : RefactorConstraint<fn ShapeAuthoring.buildShapeCriticPrompt> {
@@ -1241,6 +1242,16 @@ reevaluation ForbiddenPathReservedWordRechecked {
   decided_on "2026-07-26"
   evidence test("packages/shp-checker/src/behavioural/ast-generation-behaviour.test.ts")
   evidence test("packages/shp-checker/src/checker.guard-syntax.test.ts")
+}
+
+reevaluation FormatterPlacesEnforcedBy {
+  satisfies memory FormatterCanonicalDiffs
+  outcome Confirmed
+  summary "The formatter prints each enforced_by test of a memory or rationale on its own line after the guards, so the new member has one canonical place. Ordering, indentation, nested grouping, and graph-rule forms are otherwise unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/formatter.test.ts")
+  evidence ts("packages/shp-checker/src/formatter.ts")
 }
 
 reevaluation FormatterSharedStringHelpersRechecked {

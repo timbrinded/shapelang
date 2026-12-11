@@ -14,10 +14,13 @@ export function normalizeRepoPath(path: string, repoRoot: string): string {
 }
 
 export function globMatches(glob: string, path: string): boolean {
-  const normalizedGlob = normalizeShapePath(glob);
-  const normalizedPath = normalizeShapePath(path);
-  const regex = new RegExp(`^${globToRegex(normalizedGlob)}$`);
-  return regex.test(normalizedPath);
+  return globMatcher(glob)(path);
+}
+
+/** A test for one glob, compiled once, for matching it against many paths. */
+export function globMatcher(glob: string): (path: string) => boolean {
+  const regex = new RegExp(`^${globToRegex(normalizeShapePath(glob))}$`);
+  return (path) => regex.test(normalizeShapePath(path));
 }
 
 function globToRegex(glob: string): string {

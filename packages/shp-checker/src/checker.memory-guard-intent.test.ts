@@ -14,6 +14,7 @@ describe("Shape memory guard intent scenarios", () => {
         grants Read<PolicySnapshot>
 
         fn derivePolicyDecision : ProtectedCheckOrder
+          source ts("gateway/policy.ts#derivePolicyDecision")
           effects complete {
             Read<PolicySnapshot>
           }
@@ -30,6 +31,7 @@ describe("Shape memory guard intent scenarios", () => {
 
       change ReorderPolicyChecks {
         modify fn Gateway.derivePolicyDecision
+          source ts("gateway/policy.ts#derivePolicyDecision")
           effects complete {
             Read<PolicySnapshot>
           }
@@ -51,6 +53,7 @@ describe("Shape memory guard intent scenarios", () => {
         grants Read<PolicySnapshot>
 
         fn derivePolicyDecision : ProtectedCheckOrder
+          source ts("gateway/policy.ts#derivePolicyDecision")
           effects complete {
             Read<PolicySnapshot>
           }
@@ -76,6 +79,7 @@ describe("Shape memory guard intent scenarios", () => {
 
       change ReorderPolicyChecks {
         modify fn Gateway.derivePolicyDecision
+          source ts("gateway/policy.ts#derivePolicyDecision")
           effects complete {
             Read<PolicySnapshot>
           }
@@ -322,6 +326,7 @@ describe("Shape memory guard intent scenarios", () => {
 
       change RefactorDecision {
         modify fn Gateway.derivePolicyDecision
+          source ts("gateway/policy.ts#derivePolicyDecision")
           effects complete {
             Read<PolicySnapshot>
           }

@@ -2,5 +2,6 @@ module skill_preflight_guarded
 
 change RefactorCompilation {
   modify fn ReportCompiler.compileReport
+    source ts("src/reports/compile.ts#compileReport")
     effects unknown
 }

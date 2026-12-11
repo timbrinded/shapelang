@@ -50,6 +50,7 @@ import {
   stageModelForChange,
   type ChangeTargetSnapshot,
   type ChangeTransition,
+  type KeyedChangeTransition,
   type PlannedChange
 } from "../change-planning.ts";
 import {
@@ -90,16 +91,37 @@ export function planChange(
   const stagedModel = stageModelForChange(model, {
     copyHypergraph: change.entries.some(changesRelation)
   });
-  const transitions: ChangeTransition[] = [];
+  const transitions: KeyedChangeTransition[] = [];
   for (const entry of change.entries) {
     if (!conflictingEntries.has(entry)) {
-      transitions.push(...applyChangeEntry(change, entry, context, stagedModel));
+      const entryKey = changeEntryKey(change, entry, context);
+      transitions.push(
+        ...applyChangeEntry(change, entry, context, stagedModel).map((transition) => ({
+          ...transition,
+          entryKey
+        }))
+      );
     }
   }
   return {
     stagedModel,
     events: transitions.flatMap(changeEventsForTransition)
   };
+}
+
+/**
+ * Identity of a change entry, compared against the base model: the module, the
+ * change's name, and the entry's text with whitespace collapsed. An entry
+ * carried over unchanged keeps its key when its file moves or is reformatted;
+ * an entry whose text changes gets a new one.
+ */
+export function changeEntryKey(
+  change: ChangeDecl,
+  entry: ChangeEntry,
+  context: LoweringContext
+): string {
+  const text = (entry.$cstNode?.text ?? "").replace(/\s+/g, " ").trim();
+  return JSON.stringify([context.name, change.name, text]);
 }
 
 /**
@@ -310,8 +332,8 @@ type DeclarationChangeSnapshot = {
 
 /**
  * The guard-relevant state before a declaration entry: the target itself for a
- * component, resource, or relation, and for a component also each of its
- * functions, so a guard on a function fires when a component entry rewrites
+ * component, resource, relation, rule, or implementation, and for a component
+ * also each of its functions, so a guard on a function fires when a component entry rewrites
  * or drops it.
  */
 function snapshotDeclarationChange(
@@ -557,7 +579,13 @@ function guardedDeclarationTarget(
   kind: RemoveDeclarationChange["kind"],
   resolvedName: string
 ): ShapeTarget | undefined {
-  if (kind === "component" || kind === "resource" || kind === "relation") {
+  if (
+    kind === "component" ||
+    kind === "resource" ||
+    kind === "relation" ||
+    kind === "rule" ||
+    kind === "implementation"
+  ) {
     return { kind, name: resolvedName };
   }
   return undefined;

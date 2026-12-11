@@ -53,12 +53,12 @@ resource InspectionModuleInspectImplementationsAstAnchor : GeneratedAstAnchor {
 
 resource InspectionModuleInspectMemoriesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/inspection.ts#inspectMemories")
-  fingerprint ast.semantic_subtree_v1("sha256:03f7dac9b874076e5b4d65708fd90aaafcbce6c7590687bdc3fb9a477c7d046c")
+  fingerprint ast.semantic_subtree_v1("sha256:d29f4f0c7d3b3ebf2369a8a8c32d682dd4b47a2a72ba09f8cf65393391ee6e3d")
 }
 
 resource InspectionModuleInspectRationalesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/inspection.ts#inspectRationales")
-  fingerprint ast.semantic_subtree_v1("sha256:e863b6a3252646408aa23079a7fe89f4d2e7475b48dc14315d5376fcee6258ca")
+  fingerprint ast.semantic_subtree_v1("sha256:ea17807d4f2e72c402a3f1b7c7b17e3c85ec5f50d7aac470bd0079b50c7823a4")
 }
 
 resource InspectionModuleInspectReevaluationsAstAnchor : GeneratedAstAnchor {
@@ -253,7 +253,7 @@ relation InspectionModuleInspectMemoriesGeneratedFromInspectionModuleInspectMemo
   kind generated_from
   connects InspectionModule -> InspectionModuleInspectMemoriesAstAnchor
   roles { InspectionModule as generated, InspectionModuleInspectMemoriesAstAnchor as syntax }
-  expects InspectionModuleInspectMemoriesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:03f7dac9b874076e5b4d65708fd90aaafcbce6c7590687bdc3fb9a477c7d046c")
+  expects InspectionModuleInspectMemoriesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:d29f4f0c7d3b3ebf2369a8a8c32d682dd4b47a2a72ba09f8cf65393391ee6e3d")
   summary "fn InspectionModule.inspectMemories generated from typescript function_declaration at packages/shp-checker/src/checker/inspection.ts#inspectMemories."
 }
 
@@ -261,7 +261,7 @@ relation InspectionModuleInspectRationalesGeneratedFromInspectionModuleInspectRa
   kind generated_from
   connects InspectionModule -> InspectionModuleInspectRationalesAstAnchor
   roles { InspectionModule as generated, InspectionModuleInspectRationalesAstAnchor as syntax }
-  expects InspectionModuleInspectRationalesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e863b6a3252646408aa23079a7fe89f4d2e7475b48dc14315d5376fcee6258ca")
+  expects InspectionModuleInspectRationalesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ea17807d4f2e72c402a3f1b7c7b17e3c85ec5f50d7aac470bd0079b50c7823a4")
   summary "fn InspectionModule.inspectRationales generated from typescript function_declaration at packages/shp-checker/src/checker/inspection.ts#inspectRationales."
 }
 

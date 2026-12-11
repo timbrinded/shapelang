@@ -13,12 +13,12 @@ resource ContextModuleEmitGuardFactsAstAnchor : GeneratedAstAnchor {
 
 resource ContextModuleLowerContextMemberAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/context.ts#lowerContextMember")
-  fingerprint ast.semantic_subtree_v1("sha256:10df3bfc6819415ed79c6afc5e988d5176da61c5df3d06cb1b2ea526a6733bb2")
+  fingerprint ast.semantic_subtree_v1("sha256:857581ca259873cc60a84662f9555a182dc236de5d4230fa3869469d6fffc182")
 }
 
 resource ContextModuleLowerMemoryAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/context.ts#lowerMemory")
-  fingerprint ast.semantic_subtree_v1("sha256:0364af9d0f2c4ddcdf32f370ade679608a69c2fbf7f1c3960e7735c728bd5766")
+  fingerprint ast.semantic_subtree_v1("sha256:6ac87f628c1fa1b7e82e7dea5b89b3847a9c0bac060001b0526d23590da1dcf5")
 }
 
 resource ContextModuleLowerPolicyAstAnchor : GeneratedAstAnchor {
@@ -28,7 +28,7 @@ resource ContextModuleLowerPolicyAstAnchor : GeneratedAstAnchor {
 
 resource ContextModuleLowerRationaleAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/context.ts#lowerRationale")
-  fingerprint ast.semantic_subtree_v1("sha256:0d2709a0177c6e62b01e049a10e02e231f2ec6f837bf4f2711255db9e8015dc4")
+  fingerprint ast.semantic_subtree_v1("sha256:8b0a5c47f00948dd1f94545c6f34baecfc2ab9caef7490b0bd0a18314d4e115f")
 }
 
 resource ContextModuleLowerReevaluationAstAnchor : GeneratedAstAnchor {
@@ -93,7 +93,7 @@ relation ContextModuleLowerContextMemberGeneratedFromContextModuleLowerContextMe
   kind generated_from
   connects ContextModule -> ContextModuleLowerContextMemberAstAnchor
   roles { ContextModule as generated, ContextModuleLowerContextMemberAstAnchor as syntax }
-  expects ContextModuleLowerContextMemberAstAnchor fingerprint ast.semantic_subtree_v1("sha256:10df3bfc6819415ed79c6afc5e988d5176da61c5df3d06cb1b2ea526a6733bb2")
+  expects ContextModuleLowerContextMemberAstAnchor fingerprint ast.semantic_subtree_v1("sha256:857581ca259873cc60a84662f9555a182dc236de5d4230fa3869469d6fffc182")
   summary "fn ContextModule.lowerContextMember generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/context.ts#lowerContextMember."
 }
 
@@ -101,7 +101,7 @@ relation ContextModuleLowerMemoryGeneratedFromContextModuleLowerMemoryAstAnchor 
   kind generated_from
   connects ContextModule -> ContextModuleLowerMemoryAstAnchor
   roles { ContextModule as generated, ContextModuleLowerMemoryAstAnchor as syntax }
-  expects ContextModuleLowerMemoryAstAnchor fingerprint ast.semantic_subtree_v1("sha256:0364af9d0f2c4ddcdf32f370ade679608a69c2fbf7f1c3960e7735c728bd5766")
+  expects ContextModuleLowerMemoryAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6ac87f628c1fa1b7e82e7dea5b89b3847a9c0bac060001b0526d23590da1dcf5")
   summary "fn ContextModule.lowerMemory generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/context.ts#lowerMemory."
 }
 
@@ -117,7 +117,7 @@ relation ContextModuleLowerRationaleGeneratedFromContextModuleLowerRationaleAstA
   kind generated_from
   connects ContextModule -> ContextModuleLowerRationaleAstAnchor
   roles { ContextModule as generated, ContextModuleLowerRationaleAstAnchor as syntax }
-  expects ContextModuleLowerRationaleAstAnchor fingerprint ast.semantic_subtree_v1("sha256:0d2709a0177c6e62b01e049a10e02e231f2ec6f837bf4f2711255db9e8015dc4")
+  expects ContextModuleLowerRationaleAstAnchor fingerprint ast.semantic_subtree_v1("sha256:8b0a5c47f00948dd1f94545c6f34baecfc2ab9caef7490b0bd0a18314d4e115f")
   summary "fn ContextModule.lowerRationale generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/context.ts#lowerRationale."
 }
 

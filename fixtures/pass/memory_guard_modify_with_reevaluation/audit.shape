@@ -6,6 +6,7 @@ component Gateway {
   owns PolicySnapshot
   grants Read<PolicySnapshot>
   fn derivePolicyDecision : RefactorSensitive
+    source ts("gateway/policy.ts#derivePolicyDecision")
     effects complete {
       Read<PolicySnapshot>
     }
@@ -35,6 +36,7 @@ reevaluation DecisionShapeRechecked {
 
 change RefactorDecision {
   modify fn Gateway.derivePolicyDecision
+    source ts("gateway/policy.ts#derivePolicyDecision")
     effects complete {
       Read<PolicySnapshot>
     }

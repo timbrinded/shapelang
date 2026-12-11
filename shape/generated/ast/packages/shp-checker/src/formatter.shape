@@ -58,7 +58,7 @@ resource FormatterModuleFormatComponentAstAnchor : GeneratedAstAnchor {
 
 resource FormatterModuleFormatContextMembersAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/formatter.ts#formatContextMembers")
-  fingerprint ast.semantic_subtree_v1("sha256:afb2e113c0bcd55cec38c75ae9ab394a60970d3ed5ab4ffcd212d6d267e9ea1c")
+  fingerprint ast.semantic_subtree_v1("sha256:e22a400cc9ff632886561871242533a479334bd1a03690ce3369ff10193f9fa4")
 }
 
 resource FormatterModuleFormatContextTypeRefAstAnchor : GeneratedAstAnchor {
@@ -453,7 +453,7 @@ relation FormatterModuleFormatContextMembersGeneratedFromFormatterModuleFormatCo
   kind generated_from
   connects FormatterModule -> FormatterModuleFormatContextMembersAstAnchor
   roles { FormatterModule as generated, FormatterModuleFormatContextMembersAstAnchor as syntax }
-  expects FormatterModuleFormatContextMembersAstAnchor fingerprint ast.semantic_subtree_v1("sha256:afb2e113c0bcd55cec38c75ae9ab394a60970d3ed5ab4ffcd212d6d267e9ea1c")
+  expects FormatterModuleFormatContextMembersAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e22a400cc9ff632886561871242533a479334bd1a03690ce3369ff10193f9fa4")
   summary "fn FormatterModule.formatContextMembers generated from typescript function_declaration at packages/shp-checker/src/formatter.ts#formatContextMembers."
 }
 

@@ -375,6 +375,7 @@ rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
   who {
     owner FeedTeam
   }
+  enforced_by test("src/feed/feed-hides-drafts.test.ts")
 }
 
 reevaluation DraftsStayPrivateRechecked {
@@ -425,7 +426,8 @@ reevaluation DraftsStayPrivateRechecked {
           protects: [],
           guards: [],
           forbiddenTransforms: [],
-          evidence: []
+          evidence: [],
+          enforcedBy: [{ language: "test", path: "src/feed/feed-hides-drafts.test.ts" }]
         }
       ]);
       expect(inspection.reevaluations).toEqual([

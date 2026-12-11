@@ -56,6 +56,7 @@ import {
   isConfidenceDecl,
   isConformsToDecl,
   isDecidedOnDecl,
+  isEnforcedByDecl,
   isEvidenceLineDecl,
   isExpiresDecl,
   isFingerprintDecl,
@@ -687,6 +688,8 @@ function formatContextMembers(
       lines.push(`summary ${quote(member.value)}`);
     } else if (isEvidenceLineDecl(member)) {
       lines.push(`evidence ${formatSourceRef(member.ref)}`);
+    } else if (isEnforcedByDecl(member)) {
+      lines.push(`enforced_by ${formatSourceRef(member.ref)}`);
     } else if (isProtectsBlock(member)) {
       for (const entry of member.entries) {
         protects.push(formatProtectsEntry(entry.kind, entry.value));
@@ -787,6 +790,7 @@ const RATIONALE_MEMBER_ORDER = [
   "when",
   "protects",
   "guards",
+  "enforced_by",
   "evidence"
 ];
 
@@ -800,6 +804,7 @@ const MEMORY_MEMBER_ORDER = [
   "when",
   "protects",
   "guards",
+  "enforced_by",
   "observed",
   "evidence"
 ];

@@ -47,6 +47,7 @@ export type ShapeKeywordNames =
     | "description"
     | "effect"
     | "effects"
+    | "enforced_by"
     | "evidence"
     | "except"
     | "expects"
@@ -611,6 +612,21 @@ export function isEffectTerm(item: unknown): item is EffectTerm {
     return reflection.isInstance(item, EffectTerm.$type);
 }
 
+export interface EnforcedByDecl extends langium.AstNode {
+    readonly $container: MemoryDecl | RationaleDecl;
+    readonly $type: 'EnforcedByDecl';
+    ref: SourceRef;
+}
+
+export const EnforcedByDecl = {
+    $type: 'EnforcedByDecl',
+    ref: 'ref'
+} as const;
+
+export function isEnforcedByDecl(item: unknown): item is EnforcedByDecl {
+    return reflection.isInstance(item, EnforcedByDecl.$type);
+}
+
 export interface EvidenceDecl extends langium.AstNode {
     readonly $container: EffectEntry;
     readonly $type: 'EvidenceDecl';
@@ -862,7 +878,7 @@ export function isMemoryDecl(item: unknown): item is MemoryDecl {
     return reflection.isInstance(item, MemoryDecl.$type);
 }
 
-export type MemoryMember = AppliesToDecl | ConfidenceDecl | EvidenceLineDecl | GuardsBlock | ObservedDecl | ProtectsBlock | SensitiveDecl | StatusDecl | SummaryDecl | WhenBlock | WhoBlock;
+export type MemoryMember = AppliesToDecl | ConfidenceDecl | EnforcedByDecl | EvidenceLineDecl | GuardsBlock | ObservedDecl | ProtectsBlock | SensitiveDecl | StatusDecl | SummaryDecl | WhenBlock | WhoBlock;
 
 export const MemoryMember = {
     $type: 'MemoryMember'
@@ -1102,7 +1118,7 @@ export function isRationaleDecl(item: unknown): item is RationaleDecl {
     return reflection.isInstance(item, RationaleDecl.$type);
 }
 
-export type RationaleMember = AppliesToDecl | EvidenceLineDecl | GuardsBlock | ProtectsBlock | SummaryDecl | WhenBlock | WhoBlock | WhyDecl;
+export type RationaleMember = AppliesToDecl | EnforcedByDecl | EvidenceLineDecl | GuardsBlock | ProtectsBlock | SummaryDecl | WhenBlock | WhoBlock | WhyDecl;
 
 export const RationaleMember = {
     $type: 'RationaleMember'
@@ -1650,7 +1666,7 @@ export function isSourceDecl(item: unknown): item is SourceDecl {
 }
 
 export interface SourceRef extends langium.AstNode {
-    readonly $container: EvidenceDecl | EvidenceLineDecl | ObservedDecl | SourceDecl;
+    readonly $container: EnforcedByDecl | EvidenceDecl | EvidenceLineDecl | ObservedDecl | SourceDecl;
     readonly $type: 'SourceRef';
     language: string;
     path: string;
@@ -1965,6 +1981,7 @@ export type ShapeAstType = {
     EffectPattern: EffectPattern
     EffectTerm: EffectTerm
     EffectsDecl: EffectsDecl
+    EnforcedByDecl: EnforcedByDecl
     EvidenceDecl: EvidenceDecl
     EvidenceLineDecl: EvidenceLineDecl
     ExpiresDecl: ExpiresDecl
@@ -2387,6 +2404,15 @@ export class ShapeAstReflection extends langium.AbstractAstReflection {
             properties: {
             },
             superTypes: []
+        },
+        EnforcedByDecl: {
+            name: EnforcedByDecl.$type,
+            properties: {
+                ref: {
+                    name: EnforcedByDecl.ref
+                }
+            },
+            superTypes: [MemoryMember.$type, RationaleMember.$type]
         },
         EvidenceDecl: {
             name: EvidenceDecl.$type,

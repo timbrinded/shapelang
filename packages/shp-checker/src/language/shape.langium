@@ -324,7 +324,7 @@ RationaleDecl:
     '}';
 
 RationaleMember:
-    AppliesToDecl | WhyDecl | SummaryDecl | EvidenceLineDecl | ProtectsBlock | GuardsBlock | WhoBlock | WhenBlock;
+    AppliesToDecl | WhyDecl | SummaryDecl | EvidenceLineDecl | EnforcedByDecl | ProtectsBlock | GuardsBlock | WhoBlock | WhenBlock;
 
 MemoryDecl:
     'memory' name=ID ':' contextType=ContextTypeRef
@@ -333,7 +333,7 @@ MemoryDecl:
     '}';
 
 MemoryMember:
-    AppliesToDecl | StatusDecl | ConfidenceDecl | ObservedDecl | SummaryDecl | EvidenceLineDecl | SensitiveDecl | ProtectsBlock | GuardsBlock | WhoBlock | WhenBlock;
+    AppliesToDecl | StatusDecl | ConfidenceDecl | ObservedDecl | SummaryDecl | EvidenceLineDecl | EnforcedByDecl | SensitiveDecl | ProtectsBlock | GuardsBlock | WhoBlock | WhenBlock;
 
 SensitiveDecl:
     {infer SensitiveDecl} 'sensitive';
@@ -418,6 +418,9 @@ ObservedDecl:
 
 EvidenceLineDecl:
     'evidence' ref=SourceRef;
+
+EnforcedByDecl:
+    'enforced_by' ref=SourceRef;
 
 SatisfiesDecl:
     'satisfies' kind=ContextObjectKind name=QualifiedTargetName;

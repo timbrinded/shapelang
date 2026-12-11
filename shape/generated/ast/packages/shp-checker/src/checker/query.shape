@@ -18,12 +18,12 @@ resource QueryModuleAppendContextAndGuardSectionsAstAnchor : GeneratedAstAnchor 
 
 resource QueryModuleAppendContextExplanationFieldsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/query.ts#appendContextExplanationFields")
-  fingerprint ast.semantic_subtree_v1("sha256:c65310342a3759532d66329145a9dd22415776ca29d23b69d65cccb41a658c81")
+  fingerprint ast.semantic_subtree_v1("sha256:ac5a65451177ba1a550fa879d6ab5f673d278d525a2b8cfa3a092e8280556070")
 }
 
 resource QueryModuleAppendContextListFieldsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/query.ts#appendContextListFields")
-  fingerprint ast.semantic_subtree_v1("sha256:6bccd9718e9bb92852f0e0359ab1aa831c2413113297348d4b43a3c23c34aee7")
+  fingerprint ast.semantic_subtree_v1("sha256:2ab24b7a9543aecb1cecf4432ab3c5459bb5626e18d1b992a2b0f6a3adc4d72d")
 }
 
 resource QueryModuleAppendDecisionTextFieldsAstAnchor : GeneratedAstAnchor {
@@ -349,7 +349,7 @@ relation QueryModuleAppendContextExplanationFieldsGeneratedFromQueryModuleAppend
   kind generated_from
   connects QueryModule -> QueryModuleAppendContextExplanationFieldsAstAnchor
   roles { QueryModule as generated, QueryModuleAppendContextExplanationFieldsAstAnchor as syntax }
-  expects QueryModuleAppendContextExplanationFieldsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c65310342a3759532d66329145a9dd22415776ca29d23b69d65cccb41a658c81")
+  expects QueryModuleAppendContextExplanationFieldsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ac5a65451177ba1a550fa879d6ab5f673d278d525a2b8cfa3a092e8280556070")
   summary "fn QueryModule.appendContextExplanationFields generated from typescript function_declaration at packages/shp-checker/src/checker/query.ts#appendContextExplanationFields."
 }
 
@@ -357,7 +357,7 @@ relation QueryModuleAppendContextListFieldsGeneratedFromQueryModuleAppendContext
   kind generated_from
   connects QueryModule -> QueryModuleAppendContextListFieldsAstAnchor
   roles { QueryModule as generated, QueryModuleAppendContextListFieldsAstAnchor as syntax }
-  expects QueryModuleAppendContextListFieldsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6bccd9718e9bb92852f0e0359ab1aa831c2413113297348d4b43a3c23c34aee7")
+  expects QueryModuleAppendContextListFieldsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:2ab24b7a9543aecb1cecf4432ab3c5459bb5626e18d1b992a2b0f6a3adc4d72d")
   summary "fn QueryModule.appendContextListFields generated from typescript function_declaration at packages/shp-checker/src/checker/query.ts#appendContextListFields."
 }
 

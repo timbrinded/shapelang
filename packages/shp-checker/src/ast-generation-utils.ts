@@ -32,6 +32,7 @@ const SHAPE_RESERVED_WORDS = new Set([
   "description",
   "effect",
   "effects",
+  "enforced_by",
   "evidence",
   "except",
   "expects",

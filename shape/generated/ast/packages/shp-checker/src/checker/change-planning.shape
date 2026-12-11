@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource ChangePlanningModuleChangeEventsForTransitionAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/change-planning.ts#changeEventsForTransition")
-  fingerprint ast.semantic_subtree_v1("sha256:12bf71cd7b4d5c0b14e6578a4b1953aa5e5b1f22099977745b78d238aa2cdef7")
+  fingerprint ast.semantic_subtree_v1("sha256:5397a1e9c741987ec377bf161c689aa4087c4612314e3e137c1fafa2f0f133ca")
 }
 
 resource ChangePlanningModuleCommitPlannedChangeAstAnchor : GeneratedAstAnchor {
@@ -45,7 +45,7 @@ relation ChangePlanningModuleChangeEventsForTransitionGeneratedFromChangePlannin
   kind generated_from
   connects ChangePlanningModule -> ChangePlanningModuleChangeEventsForTransitionAstAnchor
   roles { ChangePlanningModule as generated, ChangePlanningModuleChangeEventsForTransitionAstAnchor as syntax }
-  expects ChangePlanningModuleChangeEventsForTransitionAstAnchor fingerprint ast.semantic_subtree_v1("sha256:12bf71cd7b4d5c0b14e6578a4b1953aa5e5b1f22099977745b78d238aa2cdef7")
+  expects ChangePlanningModuleChangeEventsForTransitionAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5397a1e9c741987ec377bf161c689aa4087c4612314e3e137c1fafa2f0f133ca")
   summary "fn ChangePlanningModule.changeEventsForTransition generated from typescript function_declaration at packages/shp-checker/src/checker/change-planning.ts#changeEventsForTransition."
 }
 

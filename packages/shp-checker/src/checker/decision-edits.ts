@@ -24,7 +24,7 @@ import type {
   ShapeTarget,
   TraitInfo
 } from "./model.ts";
-import { compareCodepointStrings } from "../shape-strings.ts";
+import { compareCodepointStrings, normalizeShapeSourcePath } from "../shape-strings.ts";
 import { deriveFinalForbidsForResource } from "./derivations.ts";
 import { decisionsForTarget } from "./decisions.ts";
 import { displaySymbol, formatTerm, splitFunctionTarget, splitQualifiedName } from "./display.ts";
@@ -73,7 +73,12 @@ type Edited = {
  * empty declaration left under the old name does not keep a rule or trait on
  * it. Renames are compared under their head names and listed as notes.
  */
-export function findDecisionEdits(base: Model, head: Model, repoRoot: string): DecisionEditReport {
+export function findDecisionEdits(
+  base: Model,
+  head: Model,
+  repoRoot: string,
+  changedFiles: readonly string[] = []
+): DecisionEditReport {
   const report = new Report(repoRoot, head);
   const components = matchComponents(base, head);
   const structural = {
@@ -105,7 +110,13 @@ export function findDecisionEdits(base: Model, head: Model, repoRoot: string): D
   compareImplementations(base, head, renames, report);
   compareBindings(base, head, report);
   noteAddedGrants(base, head, renames, report);
-  noteAddedReevaluations(base, head, report);
+  noteAddedReevaluations(
+    base,
+    head,
+    report,
+    new Set(changedFiles.map((file) => normalizeRepoPath(file, repoRoot))),
+    repoRoot
+  );
   return report.finish();
 }
 
@@ -1071,6 +1082,12 @@ function compareContexts<Info extends RationaleInfo | MemoryInfo>(
       baseInfo.forbiddenTransforms.map((transform) => transform.label),
       headInfo.forbiddenTransforms.map((transform) => transform.label)
     );
+    // Titles after `#` are not checked, so only the test file counts.
+    list(
+      "enforcing tests",
+      baseInfo.enforcedBy.map((ref) => normalizeShapeSourcePath(ref.path)),
+      headInfo.enforcedBy.map((ref) => normalizeShapeSourcePath(ref.path))
+    );
 
     if (isMemory(baseInfo) && isMemory(headInfo)) {
       if (baseInfo.sensitive && !headInfo.sensitive) {
@@ -1262,11 +1279,32 @@ function parseGrant(grant: string): { effect: string; target: string } | undefin
   return parsed ? { effect: parsed[1] ?? "", target: parsed[2] ?? "" } : undefined;
 }
 
-function noteAddedReevaluations(base: Model, head: Model, report: Report): void {
+/**
+ * Lists each reevaluation the change adds or rewrites, and each such
+ * reevaluation's evidence file that the change also edits: a reevaluation that
+ * cites a test it rewrote is worth a closer look, but an honest reversal does
+ * the same, so it is only a note.
+ */
+function noteAddedReevaluations(
+  base: Model,
+  head: Model,
+  report: Report,
+  changed: ReadonlySet<string>,
+  repoRoot: string
+): void {
   const baseKeys = new Set([...base.reevaluations.values()].map(reevaluationKey));
   for (const [, reevaluation] of authoredEntries(head.reevaluations, head)) {
-    if (!baseKeys.has(reevaluationKey(reevaluation))) {
-      report.note(formatReevaluation(reevaluation));
+    if (baseKeys.has(reevaluationKey(reevaluation))) {
+      continue;
+    }
+    report.note(formatReevaluation(reevaluation));
+    for (const ref of reevaluation.evidence) {
+      const path = normalizeRepoPath(normalizeShapeSourcePath(ref.path), repoRoot);
+      if (changed.has(path)) {
+        report.note(
+          `reevaluation ${displaySymbol(reevaluation.name)} cites ${path}, which this change also edits`
+        );
+      }
     }
   }
 }

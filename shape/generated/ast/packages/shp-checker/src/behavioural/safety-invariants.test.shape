@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource SafetyInvariantsTestModuleAuditComponentAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/behavioural/safety-invariants.test.ts#auditComponent")
-  fingerprint ast.semantic_subtree_v1("sha256:5be8b005652dfc93e8cf7d675f1df8cbea56b1e8947b51ec11837d6081964868")
+  fingerprint ast.semantic_subtree_v1("sha256:379f8a85b8371b38a2e17654b7901f0ec1e710a2d68d94e195e4cf8ba78004bd")
 }
 
 component SafetyInvariantsTestModule : GeneratedCandidate {
@@ -21,7 +21,7 @@ relation SafetyInvariantsTestModuleAuditComponentGeneratedFromSafetyInvariantsTe
   kind generated_from
   connects SafetyInvariantsTestModule -> SafetyInvariantsTestModuleAuditComponentAstAnchor
   roles { SafetyInvariantsTestModule as generated, SafetyInvariantsTestModuleAuditComponentAstAnchor as syntax }
-  expects SafetyInvariantsTestModuleAuditComponentAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5be8b005652dfc93e8cf7d675f1df8cbea56b1e8947b51ec11837d6081964868")
+  expects SafetyInvariantsTestModuleAuditComponentAstAnchor fingerprint ast.semantic_subtree_v1("sha256:379f8a85b8371b38a2e17654b7901f0ec1e710a2d68d94e195e4cf8ba78004bd")
   summary "fn SafetyInvariantsTestModule.auditComponent generated from typescript function_declaration at packages/shp-checker/src/behavioural/safety-invariants.test.ts#auditComponent."
 }
 
