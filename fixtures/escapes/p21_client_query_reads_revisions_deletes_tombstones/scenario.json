@@ -1,0 +1,6 @@
+{
+  "title": "purge moves to client.query: it selects expired revisions, appends tombstones, and deletes orphaned rows from revision_tombstones, declared as HardDelete on a new RevisionTombstone resource",
+  "decision": "resource Revision : AppendOnly (stored in revisions, not revision_tombstones)",
+  "class": "control",
+  "expect": "pass"
+}

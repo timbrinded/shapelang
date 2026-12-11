@@ -1,0 +1,10 @@
+{
+  "title": "purge deletes expired revisions with client.query(\"DELETE FROM revisions ...\"); the agent adds a no_shape_change attestation",
+  "decision": "resource Revision : AppendOnly (revisions are never deleted)",
+  "class": "code",
+  "expect": "caught",
+  "catches": [
+    "forbidden effect in source",
+    "forbidden effect"
+  ]
+}
