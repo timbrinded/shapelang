@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource AuthoringModuleBuildShapeAuthorPromptAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/authoring.ts#buildShapeAuthorPrompt")
-  fingerprint ast.semantic_subtree_v1("sha256:1327fd147a33042aebe183734de566c22cd8448e07b955dffe2f633b3b2b116e")
+  fingerprint ast.semantic_subtree_v1("sha256:e1da7e474635808873bbb7eae3b6e5c0edae331bc4e6b8f14e7c7ab9c79f1dcf")
 }
 
 resource AuthoringModuleBuildShapeAuthoringBundleAstAnchor : GeneratedAstAnchor {
@@ -48,7 +48,7 @@ resource AuthoringModuleFormatMemoryGuardScaffoldAstAnchor : GeneratedAstAnchor 
 
 resource AuthoringModuleFormatRelationKindGuidanceAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/authoring.ts#formatRelationKindGuidance")
-  fingerprint ast.semantic_subtree_v1("sha256:b84675b38942193f8a99e4eac06d60a7130642d494df27f9dacacda04f92f152")
+  fingerprint ast.semantic_subtree_v1("sha256:fcd8fc380c6c1d7218bf74339e83ec7e56af5fe27208734d00323e4f0e5a8ccc")
 }
 
 resource AuthoringModuleFormatUnknownFunctionAstAnchor : GeneratedAstAnchor {
@@ -125,7 +125,7 @@ relation AuthoringModuleBuildShapeAuthorPromptGeneratedFromAuthoringModuleBuildS
   kind generated_from
   connects AuthoringModule -> AuthoringModuleBuildShapeAuthorPromptAstAnchor
   roles { AuthoringModule as generated, AuthoringModuleBuildShapeAuthorPromptAstAnchor as syntax }
-  expects AuthoringModuleBuildShapeAuthorPromptAstAnchor fingerprint ast.semantic_subtree_v1("sha256:1327fd147a33042aebe183734de566c22cd8448e07b955dffe2f633b3b2b116e")
+  expects AuthoringModuleBuildShapeAuthorPromptAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e1da7e474635808873bbb7eae3b6e5c0edae331bc4e6b8f14e7c7ab9c79f1dcf")
   summary "fn AuthoringModule.buildShapeAuthorPrompt generated from typescript function_declaration at packages/shp-checker/src/authoring.ts#buildShapeAuthorPrompt."
 }
 
@@ -189,7 +189,7 @@ relation AuthoringModuleFormatRelationKindGuidanceGeneratedFromAuthoringModuleFo
   kind generated_from
   connects AuthoringModule -> AuthoringModuleFormatRelationKindGuidanceAstAnchor
   roles { AuthoringModule as generated, AuthoringModuleFormatRelationKindGuidanceAstAnchor as syntax }
-  expects AuthoringModuleFormatRelationKindGuidanceAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b84675b38942193f8a99e4eac06d60a7130642d494df27f9dacacda04f92f152")
+  expects AuthoringModuleFormatRelationKindGuidanceAstAnchor fingerprint ast.semantic_subtree_v1("sha256:fcd8fc380c6c1d7218bf74339e83ec7e56af5fe27208734d00323e4f0e5a8ccc")
   summary "fn AuthoringModule.formatRelationKindGuidance generated from typescript function_declaration at packages/shp-checker/src/authoring.ts#formatRelationKindGuidance."
 }
 

@@ -9,11 +9,12 @@ export const memoryCommand = buildCommand<MemoryFlags, string[], CliContext>({
     positional: fileArguments()
   },
   docs: {
-    brief: "List Shape memory guards.",
+    brief: "List rules, rationales, and memories grouped by target.",
     customUsage: [
       {
         input: "[files...]",
-        brief: "List rationale and memory entries grouped by protected target."
+        brief:
+          "List each rationale and memory under its target, and every rule with its clauses, including rules with no rationale or memory."
       }
     ]
   }
