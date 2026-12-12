@@ -1079,6 +1079,15 @@ reevaluation AuthorPromptPreludeRechecked {
   evidence test("packages/shp-checker/src/authoring.test.ts")
 }
 
+reevaluation AuthorPromptReevaluationScopeRechecked {
+  satisfies memory AuthorPromptSafetyRules
+  outcome Confirmed
+  summary "The author prompt now asks for a reevaluation only when the change keeps the guarding memory or rationale's summary, leaves a dropped decision to its owner, and limits custom relation kinds to links that are not dependencies. Its lines requiring stable symbol or file-only references without line suffixes, destructive effects such as HardDelete written out, and no rationale or memory waiver of final forbids are unchanged, and the authoring test still asserts each of them."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-11"
+  evidence test("packages/shp-checker/src/authoring.test.ts")
+}
+
 reevaluation AuthorPromptStableReferencesRechecked {
   satisfies memory AuthorPromptSafetyRules
   outcome Confirmed
@@ -1094,6 +1103,15 @@ reevaluation AuthoringDraftSafetyRechecked {
   summary "Draft generation still keeps uncertain effects explicit after the authoring prompt helper changes."
   reviewer ShapeMaintainers
   decided_on "2026-05-20"
+  evidence test("packages/shp-checker/src/authoring.test.ts")
+}
+
+reevaluation AuthoringDraftUnknownsKeptByPromptWording {
+  satisfies memory AuthoringUnknownSafety
+  outcome Confirmed
+  summary "This change rewords only the author prompt's reevaluation and relation-kind lines in authoring.ts. generateShapeUpdateDraft is untouched and still writes effects unknown for every changed file, never an empty effects complete block, as the draft and bundle tests assert."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-11"
   evidence test("packages/shp-checker/src/authoring.test.ts")
 }
 
@@ -1209,6 +1227,17 @@ reevaluation CriticPromptPrDiffWorkflowRechecked {
   decided_on "2026-07-27"
   evidence md("docs-site/src/content/docs/guides/authoring.md")
   evidence test("packages/shp-checker/src/authoring.test.ts")
+}
+
+reevaluation CriticPromptReevaluationSummaryRechecked {
+  satisfies memory CriticPromptSafetyRules
+  outcome Confirmed
+  summary "The critic checklist adds a question on whether each reevaluation says how the change keeps the summary it satisfies, and now accepts a custom relation kind only for a link that is not a dependency. Its questions on numbered references, destructive effects, unmarked unknowns, guarded targets touched without reevaluation, and attempts to justify a final forbidden effect are unchanged, so it still flags each of them. The authoring and critic tests assert the reference and guarded-target questions; the destructive-effect, unknowns and final-forbid questions are confirmed by reading buildShapeCriticPrompt, since no test asserts them."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-11"
+  evidence test("packages/shp-checker/src/authoring.test.ts")
+  evidence test("packages/shp-checker/src/critic.test.ts")
+  evidence ts("packages/shp-checker/src/critic.ts#buildShapeCriticPrompt")
 }
 
 reevaluation DefaultShapeDiscoveryKeptByChangedFileUnquoting {

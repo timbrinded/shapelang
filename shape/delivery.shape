@@ -334,6 +334,8 @@ component CiPipeline {
     source mjs(".github/scripts/run-claude-skill.mjs#buildReviewPrompt")
     description "Source-to-model drift review: the review skill of the unified Claude skill runner; the prompt lists the decisions that apply to each changed file with shp decisions --changed-files, checks changed code against the base version of each recorded decision, classes each finding as decision_violation or stale_description, counts each forbidden effect in source from check --check-source-effects as a decision_violation, reviews an edit to a test that a decision lists in enforced_by like an edit to the guarded code rather than as a tests-only change, and quotes the visible Rule loosening section of the pull request body so a decision change the owner approved there is not reported; the model call is delegated to anthropics/claude-code-action with a draft-07-compatible structured-output schema, and any finding or drift status fails the job."
     effects complete {
+      Read<ChangeBaseRevision>
+        evidence md(".github/prompts/shape-contract-review.md")
       Read<ChangedFileList>
         evidence yaml(".github/workflows/shape.yml")
       Read<CiWorkflow>
@@ -1246,4 +1248,169 @@ reevaluation WindowsNativeParserPackagingRechecked {
   evidence sh("scripts/build-release-assets.sh")
   evidence ts("scripts/prepare-tree-sitter-parser-assets.ts")
   evidence yaml(".github/workflows/shape.yml")
+}
+
+attest no_shape_change {
+  source md(".github/prompts/shape-guard.md")
+  reason "The guard prompt now runs the Rule Loosening job's full check, adds forbidden effect in source to the candidate findings, and accepts a Rule loosening line as support only when it links to the owner's request. runShapeGuardReview still checks loosening against the scope base, quotes the same body section and fails only on high-impact suspicious findings."
+}
+
+attest no_shape_change {
+  source md(".github/prompts/shape-index.md")
+  reason "The audit prompt now leaves out only shape/generated/ast/ instead of all of shape/generated/ when it inspects the authored model. runShapeIndexAudit reads the same prompt, model and schema as before."
+}
+
+attest no_shape_change {
+  source md(".github/prompts/shape-skills-release.md")
+  reason "The skills release prompt adds decision-authority to the shape-index checks, matching skills-release-config.mjs. evaluateReleaseSkills and checkReleaseVersion read this prompt for the same report and version pins."
+}
+
+attest no_shape_change {
+  source mjs(".github/scripts/check-loosening-rationale.mjs")
+  reason "Only the looseningEdits doc comment changes, to say that edits are matched by name so one reason line covers every edit naming the same declaration. The parsing code that runRuleLooseningCheck relies on is unchanged."
+}
+
+attest no_shape_change {
+  source mjs(".github/scripts/skills-release-config.mjs")
+  reason "Adds decision-authority to the shape-index entry of RELEASE_SKILL_STATIC_CHECKS. evaluateReleaseSkills already runs whatever static checks this file configures, so its effects and description still hold."
+}
+
+attest no_shape_change {
+  source yaml(".github/workflows/shape-loosening.yml")
+  reason "Only the header comment changes: it now names resource storage among the loosened declarations and points to CONTRIBUTING.md for the list of decision edits. The job's trigger, steps and failure rule are unchanged."
+}
+
+attest no_shape_change {
+  source yaml(".github/workflows/shape.yml")
+  reason "The Claude contract review's prepare step now appends bun shp decisions --changed-files output to shape-claude-context.txt. runShapeContractReview already reads the decisions for each changed file and the semantic diagnostics through this workflow, and the other jobs are untouched."
+}
+
+attest no_shape_change {
+  source ts("packages/shp-checker/src/authoring.ts")
+  reason "The author prompt now asks for a reevaluation only when the change keeps the guarding memory or rationale's summary, otherwise for a comment leaving the decision to its owner, and limits custom relation kinds to links that are not dependencies. buildShapeAuthorPrompt and generateShapeUpdateDraft keep their inputs, outputs and effects."
+}
+
+attest no_shape_change {
+  source ts("packages/shp-checker/src/critic.ts")
+  reason "The critic checklist rewords its relation-kind question and adds one asking whether each reevaluation says how the change keeps the summary it satisfies. buildShapeCriticPrompt and formatShapeCriticAdvisories keep their inputs, outputs and effects."
+}
+
+attest no_shape_change {
+  source ts("packages/shp-cli/src/commands/memory/command.ts")
+  reason "Only the memory command's help text changes, to say that it also lists every rule with its clauses, which the command already prints on this branch. Its flags, dispatch and output are unchanged."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-contract-guard/SKILL.md")
+  reason "The guard skill now runs the full pull-request gate, adding --check-source-effects once the CLI lists it, scores decisions written under shape/generated/ast/ while the pinned release still applies them, and says how to fall back when shp lacks decisions. The release evaluation and skill validation read it as the guard skill as before."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-contract-guard/references/examples.md")
+  reason "The high-impact example now has Revision losing AppendOnly and shows that a rationale added by the same change is generic support until the owner's approval is recorded; the relocation example moves a rule within module history. Only example text changes, and the release evaluation and skill validation read the file as before."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-contract-guard/references/signals.md")
+  reason "Adds who may approve loosening a recorded decision, a list of edits that replace or bypass a decision, and pinned-release fallbacks for custom-kind relations and explain summaries. The guard skill's classification flow and the claims that cite this reference do not change."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-contract-preflight/SKILL.md")
+  reason "The preflight skill now detects the pinned release from --help, adds fallbacks for the Decision line and explain, plans the Rule loosening line when the owner asked for an edit, and extends loosens_contract to custom-kind relations and shared storage. Its answer set and the precheck.sh helper it calls are the same, so the release claims that cite it hold."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-contract-preflight/references/change-blocks.md")
+  reason "The change-block reference now says a component entry conflicts with a function entry on the same component, a conflict inside one proposal is merged rather than reported as a block, and a component entry fires the guards of the functions it rewrites. It documents checker behaviour; the helper and the claims that cite this file are unchanged."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-contract-preflight/references/examples.md")
+  reason "The preflight examples move to the writing app's Editor.mergeAutosaves with shp decisions output and the guard's Required lines, and add a plan that narrows no_feed_to_drafts and a misspelled modify target. The release evaluation and skill validation read this file as preflight examples, as before."
+}
+
+attest no_shape_change {
+  source sh("plugins/shapelang/skills/shape-contract-preflight/scripts/precheck.sh")
+  reason "Only the usage text changes: it now says the pinned v0.10.0 answers proceed for a proposal that edits a decision inside a change block. The helper's baseline check, proposal check and answers are unchanged."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-index/SKILL.md")
+  reason "The index skill gains a Decision Authority section, asks for an owned rationale on each rule and protected resource and an enforced_by test where one exists, and finishes with --check-cited-paths and a --check-loosening comparison against the baseline. Its new decision-authority release check runs through the configured static checks that evaluateReleaseSkills already describes."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-index/references/current-cli-authoring.md")
+  reason "The authoring reference adds patterns for final-forbid protections, storage tables and their owned rationales, moves its examples to the writing app's history and editor modules, and ends with the baseline loosening check. It remains a reference that the release evaluation and skill validation read."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-lang/SKILL.md")
+  reason "The shape-lang skill now reads shp --help to detect the pinned release, adds authoring invariants for final forbids, storage, rule reasons, duplicate functions, change entries and generated files, and finishes with --check-cited-paths and --check-loosening. It keeps the Shape v0.10.0 pin that checkReleaseVersion reads, and the release evaluation and skill validation read it as before."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-lang/references/antipatterns.md")
+  reason "Adds antipatterns for a plain forbid, a resource trait on a component or function, a function outside its implementation, a reused prelude trait name, duplicate functions or change entries, and decisions in generated files, and says to fix a final-forbid error in the code. No tool or job reads it differently."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-lang/references/cli-workflows.md")
+  reason "The CLI workflow reference marks --check-source-effects, decision edits and the newer explain output as not in the pinned release yet, lists each decision edit --check-loosening reports, and replaces the guarded-refactor commands with decisions, explain and a base-ref check. The skill validation still checks its command examples against current CLI help."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-lang/references/drift-review.md")
+  reason "Drift review now runs the combined check with --base-ref, adds --check-source-effects once the CLI lists it, and says what a run without a base leaves unchecked. The drift-review mode and the claims citing this reference are the same."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-lang/references/examples.md")
+  reason "The first good example now uses Revision with its storage table instead of AuditEvent and says why storage matters to --check-source-effects. It is still a canonical snippet file read by the release evaluation and skill validation."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-lang/references/make-shape-protocol.md")
+  reason "The authoring protocol now finishes with the pull-request gate, uses no_feed_to_drafts with its rationale as the path-rule example, and adds review questions on final forbids, owners, function placement, change entries and generated files. The protocol's role in author mode is unchanged."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-lang/references/memory-guards.md")
+  reason "Adds a Rule and Resource Reasons section, says when a reevaluation counts as written for this change, and lists which edits fire a guard, including enforced_by tests and component change entries. It describes existing checker behaviour and stays a reference the release claims read."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-lang/references/teaching-guide.md")
+  reason "The teaching guide adds decision authority, guard triggers and effect-completed paths to its concepts, a decisions demonstration on the decision-authority fixture, and counter-teaching on editing decisions and plain forbids. Teach mode still loads it in the same place."
+}
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-review/SKILL.md")
+  reason "The review skill now runs the pull-request gate when the base is known, treats a weakened enforced_by test as a finding, separates stale descriptions from broken decisions, and has a decision comment quote the base summary and owner. Its JSON output fields and the claims that read the skill are unchanged."
+}
+
+attest no_shape_change {
+  source html("plugins/shapelang/skills/unix-system-visualiser/assets/index.template.html")
+  reason "The details heading now reads SHAPE DECISIONS + EVIDENCE instead of SHAPE MEMORY + EVIDENCE, because the panel lists rationales too. The template's structure and element ids are unchanged."
+}
+
+attest no_shape_change {
+  source mjs("plugins/shapelang/skills/unix-system-visualiser/assets/renderer/details.mjs")
+  reason "The details panel now lists each rationale before the memories of a tile, with owner and enforced_by notes, through one shared decision entry. It renders only what the atlas model supplies and reads no new input."
+}
+
+attest no_shape_change {
+  source css("plugins/shapelang/skills/unix-system-visualiser/assets/styles.css")
+  reason "Renames the .detail-item.memory rule to .detail-item.decision, which now marks rationales as well as memories, with the same colours. Only the selector name changes."
+}
+
+attest no_shape_change {
+  source mjs("plugins/shapelang/skills/unix-system-visualiser/lib/atlas-model.mjs")
+  reason "The atlas model now attaches each authored rationale in the shp inspect JSON to its target node, treats a missing rationales collection as empty for shp 0.10.0, and skips rationales whose target is a generated declaration. It still reads only the inspection JSON."
+}
+
+attest no_shape_change {
+  source mjs("plugins/shapelang/skills/unix-system-visualiser/scripts/generate.test.mjs")
+  reason "Adds two tests: a rationale attaches to the declaration it targets, and one targeting a generated function is left out. The skill validation reads this test file as before."
 }
