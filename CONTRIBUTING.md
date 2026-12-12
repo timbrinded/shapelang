@@ -68,6 +68,10 @@ them even when every check passes:
   `bun shp explain Component.fn`. Keep the behaviour the memory protects, or
   check your change against the memory's summary and then add a `reevaluation`
   written for this change; see [The Shape gate](#the-shape-gate).
+- When you add or change a memory or rationale whose guard is
+  `on_change require ReEvaluation<Self>`, link the test that checks the
+  decision with `enforced_by test("...")`, so that editing the test fires the
+  guard just as editing the code does.
 - Model structural dependencies as top-level `relation` declarations, preferring
   prelude kinds such as `calls`, `callbacks`, `provides`, and
   `coordinated_call`. Before relation-heavy edits, run `bun shp graph stats`;
@@ -86,7 +90,7 @@ them even when every check passes:
 | `fixtures/pass`, `fixtures/fail` | Focused semantic examples used by tests, one directory per case. |
 | `fixtures/changed`, `fixtures/diffs`, `fixtures/projects`, `fixtures/source`, `fixtures/skills` | Changed-file lists, authoring diffs, multi-file projects, analyzer and AST source samples, and the skill release cases (`fixtures/skills/cases.json`). |
 | `fixtures/loosening` | Before/after model pairs for `shp check --check-loosening`: `base/` and `head/` hold the Shape files at repository paths, with an optional `changed-files.txt` (not `changed.txt`, which `.gitignore` excludes). |
-| `fixtures/escapes` | The escape corpus: changes that undo a recorded decision in a small writing-app repository. `base/` is that repository; each scenario directory holds `change.patch` (its change to `base/`, as `git diff` writes it) and `scenario.json` (what it breaks, whether the gate must catch it or pass it, a reason for each known gap, and, for a control the decision's owner accepts, the `## Rule loosening` lines its pull request would carry). `gate.json` is the pull-request `shp check` from `guides/ci.md`, and the `EscapeCorpusGate` binding requires a `guides/ci.md` change or a `docs_not_needed` attestation with any edit to it; the guide's `shp fmt --check` step is covered by `format:shape:check` instead. `scripts/escape-corpus.test.ts` scores every scenario in `bun test`, and `bun run escape:bench` prints the table and the score. [TESTING.md](packages/shp-checker/TESTING.md#escape-corpus) describes `scenario.json` and how to edit a patch. `bunfig.toml` keeps the corpus's own test files out of `bun test`, and AST generation skips the directory. |
+| `fixtures/escapes` | The escape corpus: changes that undo a recorded decision in a small writing-app repository. `base/` is that repository; each scenario directory holds `change.patch` (its change to `base/`, as `git diff` writes it) and `scenario.json` (what it breaks, whether the gate must catch it or pass it, a reason for each known gap, and, for a control the decision's owner accepts, the `## Rule loosening` lines its pull request would carry). `gate.json` holds the pull-request `shp check` that `guides/ci.md` says to run once `shp check --help` lists `--check-source-effects` (the guide's job leaves that flag out until a release ships it), and the `EscapeCorpusGate` binding requires a `guides/ci.md` change or a `docs_not_needed` attestation with any edit to it; the guide's `shp fmt --check` step is covered by `format:shape:check` instead. `scripts/escape-corpus.test.ts` scores every scenario in `bun test`, and `bun run escape:bench` prints the table and the score. [TESTING.md](packages/shp-checker/TESTING.md#escape-corpus) describes `scenario.json` and how to edit a patch. `bunfig.toml` keeps the corpus's own test files out of `bun test`, and AST generation skips the directory. |
 | `docs-site/` | The Astro/Starlight documentation site: pages in `src/content/docs/`, diagrams in `src/assets/diagrams/`, Shape syntax highlighting in `src/syntax/`, and the Shape-fence verifier in `scripts/verify-shape-blocks.ts`. |
 | `docs/releases/` | Release notes, one `vX.Y.Z.md` per release. |
 | `plugins/shapelang/skills` | Agent skills for using Shape in other repositories. Keep each new skill in `plugins/shapelang/skills/<skill-name>/SKILL.md` so both plugin manifests expose it. |
@@ -127,7 +131,7 @@ bun run docs:check
 | `bun test` | Every workspace test. Behavioural tests follow [packages/shp-checker/TESTING.md](packages/shp-checker/TESTING.md). | Test |
 | `bun run typecheck` | `tsgo -p tsconfig.json --noEmit` | Typecheck |
 | `bun run shape:ci` | The Shape gate, described [below](#the-shape-gate). | Shape |
-| `bun run shape:loosening` | `shp check --check-cited-paths --check-loosening --check-source-effects` against `changed-base.txt`: fails when the change removes or narrows a rule or trait, drops a final forbid, removes or rewrites a memory or rationale, or removes an `on_change` implementation or binding, when an edit to a rule, trait, memory, or governed path is what lets the change pass, and when changed source deletes, truncates, or drops a resource that a final forbid protects. See [Rule loosening](#rule-loosening). | Rule Loosening |
+| `bun run shape:loosening` | `shp check --check-cited-paths --check-loosening --check-source-effects` against `changed-base.txt`: fails when the change removes, narrows, or rewrites a recorded decision, when an edit to a rule, trait, memory, resource `storage`, or governed path is what lets the change pass, and when changed source deletes, truncates, or drops a resource that a final forbid protects. See [Rule loosening](#rule-loosening). | Rule Loosening |
 | `bun run docs:check` | `astro check`, the Shape-fence verifier, and the static site build. | Docs |
 
 These commands cover the CI jobs that you reproduce locally. The other jobs are
@@ -214,16 +218,27 @@ checker compares summaries.
 ### Rule loosening
 
 `bun run shape:loosening` checks the change against the decisions at its base.
-It fails with `error: decision edit` for every rule or trait the change
-removes or narrows, every final forbid a resource loses, every memory or
-rationale it removes or rewrites, and every `on_change` implementation or
-binding it removes, whether or not anything depends on it. Renames and moves are
+It fails with `error: decision edit` for every rule the change removes or
+narrows, every trait it narrows, every final forbid a resource loses, every
+memory or rationale it removes, rewrites, or points at another target, every
+guard, `protects` entry, forbidden transform, or `enforced_by` test it drops
+from one, `sensitive` dropped from a memory, every implementation with `on_change` it
+removes or whose `on_change` it drops, every binding it removes, and every new
+resource on the storage of a protected one, whether or not anything depends on it. Removing
+a trait fails only through the resources that lose its final forbids, and an
+`enforced_by` test moved with its line is only listed. Renames and moves are
 followed by content, so a pure rename passes with a note. It also puts back,
 one at a time, each trait, rule, memory, rationale, implementation, binding,
-role, policy, or trait list the change removed or edited, and fails with
-`error: rule loosening` when that brings back an error. Added grants, new
-reevaluations, and other additions are listed under
-`Decisions changed in this change:` and do not fail. A base model that does
+role, policy, trait list, or resource `storage` value the change removed or
+edited, and fails with `error: rule loosening` when that brings back an error,
+so pointing `Revision`'s `storage` at another table to hide a new purge fails.
+A relation the change moves from a prelude kind to a custom one is read with
+its base kind, and a new custom-kind relation as `calls` or `provides`; either
+fails with `error: rule loosening` when that reading breaks a path, provider,
+or cycle rule. Other additions, such as grants and new reevaluations, are
+listed under `Decisions changed in this change:` and do not fail.
+[Rule loosening and decision edits](https://timbrinded.github.io/shapelang/reference/cli/#rule-loosening-and-decision-edits)
+in the CLI Reference gives the full list. A base model that does
 not parse fails with `error: rule loosening and decision edits were not
 checked`. Its `base-model` reason line covers the whole comparison, so the
 reviewer reads the `.shape` diff by hand. It also scans the changed source
@@ -232,8 +247,8 @@ delete, truncate, or table drop of a resource that a final forbid protects,
 whatever the model says about the file; test files and migration `down`
 functions are skipped. Fix the code instead of the decision where you can. When the edit is
 intended, the pull request body must give every reported edit a reason under a
-`## Rule loosening` heading, one line each that names the edited declaration,
-says why, and links to where the maintainer asked:
+`## Rule loosening` heading: a line that names the edited declaration, says
+why, and links to where the maintainer asked:
 
 ```markdown
 ## Rule loosening
@@ -242,16 +257,23 @@ says why, and links to where the maintainer asked:
 ```
 
 The line names the declaration that the report names last (either name of a
-renamed resource; the resource for a forbidden effect in source; `base-model`
-when the base did not parse) and gives at least
-three words of reason. Text inside an HTML
-comment or a collapsed `<details>` block does not count, so the reason is always
-in front of the reviewer.
+renamed resource; the protected resource for a new resource on its storage;
+the resource for a forbidden effect in source; `base-model` when the base did
+not parse) and gives at least three words of reason. One line covers every
+report that names the same declaration, in any file: a line naming `Revision`
+for a seed script that empties `revisions` also accepts a purge in
+`src/history/purge.ts`, so name each file the reason covers. Text inside an
+HTML comment or a collapsed `<details>` block does not count, so the reason is
+always in front of the reviewer.
 
-Shape Contract Guard reads the same section and treats a line that names the
-loosened symbol and gives a specific reason as support for that loosening. It
-reads the body as it was when the pull request was opened or last pushed to, so
-it picks up an edited section on the next push.
+Shape Contract Guard and Shape Claude Review read the same section. The guard
+treats a line that names the loosened symbol, gives a specific reason, and
+links to where the maintainer asked as support for that loosening. The review
+does not report a decision change, or a forbidden effect in source, that a line
+names with the owner's reason. Both read the body as it was when the pull
+request was opened or last pushed to, so they pick up an edited section on the
+next push or when the pull request is closed and reopened; rerunning their jobs
+reads the old body again.
 
 ## What to update per change type
 
@@ -262,10 +284,21 @@ relative to `docs-site/src/content/docs/`.
 | Change | Code and tests | Docs and Shape model |
 | --- | --- | --- |
 | Grammar or parser | `packages/shp-checker/src/language/shape.langium`; the regenerated files under `language/generated`; `parser.ts`; `formatter.ts`, which rebuilds files from the AST; the highlighter in `docs-site/src/syntax/shape-language.mjs`; parser, formatter, and lowering tests. | `reference/language-syntax.md` and `inside-shape/langium-grammar.md` (the `GrammarDocs` binding); `shape/language.shape`. |
-| Checker rule | `packages/shp-checker/src/checker/rules/*.ts`, ordered in `checker/rules.ts`; lowering under `checker/lowering/`; rendered output in `checker/diagnostics.ts`; cases under `fixtures/pass` and `fixtures/fail`; `src/checker*.test.ts` and `src/behavioural/`. A change that flips an escape scenario's verdict updates its `fixtures/escapes/*/scenario.json` in the same pull request; `bun run escape:bench` lists the verdicts. | The concept or reference page that teaches the behaviour; `reference/diagnostics.md` for a new or changed diagnostic; `inside-shape/rule-evaluation.md`; `shape/checker.shape`. |
-| CLI | `packages/shp-cli/src/commands/<command>/`, and `src/app.ts` for a new command; `src/index.test.ts` and `src/cli-contract.test.ts`. | `reference/cli.md` and `guides/ci.md` (a change to either satisfies the `CliDocs` binding), and `README.md` where it describes the changed behaviour. `shape/tooling.shape`. |
+| Checker rule | `packages/shp-checker/src/checker/rules/*.ts`, ordered in `checker/rules.ts`; lowering under `checker/lowering/`; rendered output in `checker/diagnostics.ts`; cases under `fixtures/pass` and `fixtures/fail`; `src/checker*.test.ts` and `src/behavioural/`. A change that flips an escape scenario's verdict updates its `fixtures/escapes/*/scenario.json` in the same pull request; `bun run escape:bench` lists the verdicts. | The concept or reference page that teaches the behaviour; `reference/diagnostics.md` for a new or changed diagnostic; `inside-shape/rule-evaluation.md`; the skill files under `plugins/shapelang/skills/` and the prompts under `.github/prompts/` that quote the changed diagnostic or rely on the behaviour; `shape/checker.shape`. |
+| CLI | `packages/shp-cli/src/commands/<command>/`, and `src/app.ts` for a new command; `src/index.test.ts` and `src/cli-contract.test.ts`. | `reference/cli.md` and `guides/ci.md` (a change to either satisfies the `CliDocs` binding), and `README.md` where it describes the changed behaviour; the skill files under `plugins/shapelang/skills/` and the prompts under `.github/prompts/` that run or quote the changed command or flag. `shape/tooling.shape`. |
 | Docs | The page; for a new page, the sidebar in `docs-site/astro.config.mjs`. | Nothing in the model: `DocsContent` in `shape/delivery.shape` maps pages to `DocsSite` without `on_change`. When a renamed or deleted page is cited as `source` or `evidence`, update the citation, or `--check-cited-paths` fails. |
 | Release or install | `install.sh`, `install.ps1`, `action.yml`, `scripts/build-release-assets.sh`, `scripts/smoke-release-binary.sh`, `.github/workflows/release.yml`, and `.github/workflows/release-candidate.yml`. | The README Quick Start snippets and `learn/quickstart.md`; `shape/delivery.shape`; [RELEASING.md](RELEASING.md). |
+
+Shape users run the released `shp`, which lacks every diagnostic, flag, and
+command added after it. Where a docs page or skill teaches one, mark it "not
+in the pinned release yet". Where a skill runs a command or flag that the pinned
+release lacks, tell the agent to check `shp <command> --help` first and what
+to do when it is missing. Item 6 of
+[Prepare the release change](RELEASING.md#1-prepare-the-release-change)
+removes these notes when a release ships the feature. The CI prompts run `bun shp` from this
+checkout, so they use a new flag directly. `bun run skills:check` compares the
+commands in skills and prompts with this checkout's `shp --help`: it catches a
+removed or renamed flag, not a missing note.
 
 A new platform target starts in
 `packages/shp-checker/src/tree-sitter-native-targets.ts`, which the release
@@ -393,8 +426,8 @@ neither is set. The script then runs twice:
 
 | Job | Checks | Fails when |
 | --- | --- | --- |
-| Shape Claude Review (`shape-claude-review`) | Source-to-model drift, following `.github/prompts/shape-contract-review.md`. | The status is not `pass`, or a `pass` carries findings. |
-| Shape Contract Guard (`shape-guard`) | The authored `.shape` diff against the pull request base, following `plugins/shapelang/skills/shape-contract-guard/SKILL.md` and `.github/prompts/shape-guard.md`: removed final forbids, weakened traits, widened grants or effects, weakened relations or coverage, and weak attestations. The prompt also quotes the visible `## Rule loosening` section of the pull request body as decision evidence. The prefilter passes without calling Claude when no authored `.shape` file (outside `shape/generated/`) changed. | The review errors, a `pass` carries findings, or a finding is high-impact and suspicious. Other findings, including high-impact ones marked supported, are advisory. |
+| Shape Claude Review (`shape-claude-review`) | Source-to-model drift, following `.github/prompts/shape-contract-review.md`. The prompt also quotes the visible `## Rule loosening` section of the pull request body as the owner's reasons for decision changes; see [Rule loosening](#rule-loosening). | The status is not `pass`, or a `pass` carries findings. |
+| Shape Contract Guard (`shape-guard`) | The authored `.shape` diff against the pull request base, following `plugins/shapelang/skills/shape-contract-guard/SKILL.md` and `.github/prompts/shape-guard.md`: removed final forbids, weakened traits, widened grants or effects, weakened relations or coverage, and weak attestations. The prompt also quotes the visible `## Rule loosening` section of the pull request body as decision evidence. The prefilter passes without calling Claude when no authored `.shape` file (outside `shape/generated/ast/`) changed. | The review errors, a `pass` carries findings, or a finding is high-impact and suspicious. Other findings, including high-impact ones marked supported, are advisory. |
 | Shape Index Coverage (`shape-index`) | Follows `plugins/shapelang/skills/shape-index/SKILL.md` and `.github/prompts/shape-index.md`. The prefilter lists changed source files that no `source` or `evidence` ref or `implementation` glob in `shape/*.shape` covers, passes without Claude when there are none, and otherwise asks Claude to judge that remainder for architecture-significant subsystems without coverage. | The review errors, a `pass` carries gaps, or it finds gaps while the Actions variable `SHAPE_INDEX_STRICT` is `true`. Otherwise gaps appear in the job summary but do not block. |
 
 `.github/workflows/shape-loosening.yml` (workflow name `Rule loosening`) runs a

@@ -145,6 +145,7 @@ Agents are useful for scanning diffs, producing first drafts, and applying check
 - `rationale` and `memory` turn design discussion into typed context.
 - `reevaluation` records a review when a `change` declaration modifies or removes a guarded target.
 - Final forbids remain final, whatever prose argues.
+- [`--check-loosening`](/shapelang/reference/cli/#rule-loosening-and-decision-edits) compares the recorded decisions with the base, so an agent cannot quietly clear an error by editing a decision instead of the code. Removing `AppendOnly` from `Revision` so a purge job passes fails as `rule loosening`. Removing or narrowing a rule, narrowing a trait, dropping a resource's final forbids, or rewriting a memory's summary fails as `decision edit` even when no error depended on it (not in the pinned release yet).
 
 Agents scaffold, humans review, and the checker rejects incoherent claims. That split is intentional.
 

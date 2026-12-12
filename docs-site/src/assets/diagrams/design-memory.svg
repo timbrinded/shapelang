@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 608" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 800" role="img" aria-labelledby="t d">
   <title id="t">Design memory: required context and guards</title>
-  <desc id="d">A shape trait requires a matching rationale or memory on every run, and separately a guard on that memory makes a change to the target require a valid reevaluation; neither clears a final forbid.</desc>
+  <desc id="d">A shape trait requires a matching rationale or memory on every run, and separately a guard on that memory requires a valid reevaluation (for a file edit, one written for that change) when a change entry modifies the target, when the target's source file changes, or when a test the memory lists in enforced_by changes; editing the Shape declaration in place fires nothing, and neither lane clears a final forbid.</desc>
   <style>
     .paper{fill:#f6f4ee}.grid{stroke:#e6e1d4}.gridM{stroke:#dbd4c4}
     .ink{fill:#1d2b34}.inkS{stroke:#1d2b34}.mute{fill:#5d6c74}.muteS{stroke:#8a959a}
@@ -29,85 +29,122 @@
   </defs>
 
   <!-- plate -->
-  <rect width="960" height="608" class="paper"/>
-  <rect width="960" height="608" fill="url(#g)"/>
-  <rect width="960" height="608" fill="url(#gM)"/>
-  <rect x="10.5" y="10.5" width="939" height="587" fill="none" class="inkS" stroke-width="1"/>
-  <rect x="14.5" y="14.5" width="931" height="579" fill="none" class="rule" stroke-width=".6"/>
+  <rect width="960" height="800" class="paper"/>
+  <rect width="960" height="800" fill="url(#g)"/>
+  <rect width="960" height="800" fill="url(#gM)"/>
+  <rect x="10.5" y="10.5" width="939" height="779" fill="none" class="inkS" stroke-width="1"/>
+  <rect x="14.5" y="14.5" width="931" height="771" fill="none" class="rule" stroke-width=".6"/>
 
   <!-- lane 1: required context -->
   <text x="40" y="52" class="mono blue" font-size="11" letter-spacing="1.6">REQUIRED CONTEXT · EVERY RUN</text>
   <text x="40" y="76" class="sans ink" font-size="19" font-weight="650">A shape trait requires matching context</text>
 
-  <rect x="40" y="96" width="432" height="40" class="card" stroke-width="1.2"/>
-  <text x="56" y="121" class="mono ink" font-size="12.5">fn Editor.mergeAutosaves : <tspan class="blue">RefactorSensitive</tspan></text>
+  <rect x="40" y="96" width="432" height="56" class="card" stroke-width="1.2"/>
+  <g class="mono ink" font-size="12.5">
+    <text x="56" y="120">fn Editor.mergeAutosaves : <tspan class="blue">RefactorSensitive</tspan></text>
+    <text x="72" y="142">source ts("src/editor/merge.ts#mergeAutosaves")</text>
+  </g>
 
-  <path d="M96 136V172" class="blueS" stroke-width="1.4" marker-end="url(#aB)"/>
-  <text x="108" y="159" class="mono blue" font-size="11.5">requires</text>
+  <path d="M96 152V188" class="blueS" stroke-width="1.4" marker-end="url(#aB)"/>
+  <text x="108" y="175" class="mono blue" font-size="11.5">requires</text>
 
-  <path d="M472 116H630" class="failS" stroke-width="1.4"/>
-  <text x="486" y="107" class="mono fail" font-size="11.5">no matching memory</text>
-  <circle cx="640" cy="116" r="10" fill="none" class="failS" stroke-width="1.6"/>
-  <path d="M635 111l10 10M645 111l-10 10" class="failS" stroke-width="1.6"/>
-  <text x="660" y="120" class="mono fail" font-size="12.5">error: missing required context</text>
+  <path d="M472 124H630" class="failS" stroke-width="1.4"/>
+  <text x="486" y="115" class="mono fail" font-size="11.5">no matching memory</text>
+  <circle cx="640" cy="124" r="10" fill="none" class="failS" stroke-width="1.6"/>
+  <path d="M635 119l10 10M645 119l-10 10" class="failS" stroke-width="1.6"/>
+  <text x="660" y="128" class="mono fail" font-size="12.5">error: missing required context</text>
 
   <!-- shared memory -->
-  <rect x="40" y="176" width="720" height="112" class="card" stroke-width="1.4"/>
-  <rect x="40.7" y="234" width="718.6" height="24" class="band"/>
+  <rect x="40" y="192" width="720" height="136" class="card" stroke-width="1.4"/>
+  <rect x="40.7" y="250" width="718.6" height="24" class="band"/>
   <g class="mono ink" font-size="12">
-    <text x="56" y="204">memory MergeRefactorConstraint : <tspan class="blue">RefactorConstraint&lt;fn Editor.mergeAutosaves&gt;</tspan> {</text>
-    <text x="72" y="226">applies_to fn Editor.mergeAutosaves</text>
-    <text x="72" y="250">guards { <tspan class="blue">on_change require ReEvaluation&lt;Self&gt;</tspan> }</text>
-    <text x="56" y="274">}</text>
+    <text x="56" y="220">memory MergeRefactorConstraint : <tspan class="blue">RefactorConstraint&lt;fn Editor.mergeAutosaves&gt;</tspan> {</text>
+    <text x="72" y="242">applies_to fn Editor.mergeAutosaves</text>
+    <text x="72" y="266">guards { <tspan class="blue">on_change require ReEvaluation&lt;Self&gt;</tspan> }</text>
+    <text x="72" y="290">enforced_by test("tests/editor/out-of-order-autosaves.test.ts")</text>
+    <text x="56" y="312">}</text>
   </g>
   <g class="mono mute" font-size="11.5">
-    <text x="784" y="226">one memory,</text>
-    <text x="784" y="242">both lanes</text>
+    <text x="784" y="250">one memory,</text>
+    <text x="784" y="266">both lanes</text>
   </g>
 
   <!-- lane 2: guard -->
-  <text x="40" y="324" class="mono blue" font-size="11" letter-spacing="1.6">GUARD · WHEN A CHANGE BLOCK TOUCHES THE TARGET</text>
-  <text x="40" y="348" class="sans ink" font-size="19" font-weight="650">A guarded change requires a reevaluation</text>
+  <text x="40" y="368" class="mono blue" font-size="11" letter-spacing="1.6">GUARD · WHEN THE TARGET OR ITS CODE CHANGES</text>
+  <text x="40" y="392" class="sans ink" font-size="19" font-weight="650">A guarded change requires a reevaluation</text>
 
-  <rect x="40" y="368" width="480" height="100" class="card" stroke-width="1.2"/>
+  <!-- trigger: change entry -->
+  <rect x="40" y="412" width="464" height="120" class="card" stroke-width="1.2"/>
   <g class="mono ink" font-size="12">
-    <text x="56" y="392">change RefactorMerge {</text>
-    <text x="72" y="412">modify fn Editor.mergeAutosaves : <tspan class="blue">RefactorSensitive</tspan></text>
-    <text x="88" y="432">effects complete { Read&lt;Autosave&gt; }</text>
-    <text x="56" y="452">}</text>
+    <text x="56" y="436">change RefactorMerge {</text>
+    <text x="72" y="456">modify fn Editor.mergeAutosaves : <tspan class="blue">RefactorSensitive</tspan></text>
+    <text x="88" y="476">source ts("src/editor/merge.ts#mergeAutosaves")</text>
+    <text x="88" y="496">effects complete { Read&lt;Autosave&gt; }</text>
+    <text x="56" y="516">}</text>
   </g>
-  <text x="40" y="492" class="mono mute" font-size="11.5">editing the fn in place creates no change event</text>
 
-  <path d="M480 368V262" class="blueS" stroke-width="1.4" marker-end="url(#aB)"/>
-  <text x="492" y="314" class="mono blue" font-size="11.5">modifies the guarded target</text>
-
-  <path d="M736 258V364" class="blueS" stroke-width="1.4" marker-end="url(#aB)"/>
-  <text x="748" y="314" class="mono blue" font-size="11.5">requires</text>
-
-  <rect x="552" y="368" width="368" height="116" class="card warnS" stroke-width="1.4" stroke-dasharray="5 3"/>
-  <g class="mono ink" font-size="12">
-    <text x="568" y="392">reevaluation MergeRechecked {</text>
-    <text x="584" y="412">satisfies memory MergeRefactorConstraint</text>
-    <text x="568" y="468">}</text>
+  <!-- triggers: changed files -->
+  <rect x="40" y="556" width="464" height="44" class="card" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="40" y="616" width="464" height="44" class="card" stroke-width="1" stroke-dasharray="3 2"/>
+  <g class="mono mute" font-size="11">
+    <text x="56" y="573">changed.txt · the fn's source file</text>
+    <text x="56" y="633">changed.txt · a test listed in enforced_by</text>
+  </g>
+  <g class="mono ink" font-size="12.5">
+    <text x="56" y="592">src/editor/merge.ts</text>
+    <text x="56" y="652">tests/editor/out-of-order-autosaves.test.ts</text>
   </g>
   <g class="mono mute" font-size="11.5">
-    <text x="584" y="432">// + outcome, summary, evidence,</text>
-    <text x="584" y="448">// reviewer, decided_on</text>
+    <text x="40" y="680">enforced_by is not in the pinned release yet</text>
+    <text x="40" y="704">editing the guarded Shape declaration in place fires nothing</text>
   </g>
 
-  <path d="M600 484V512" class="failS" stroke-width="1.4"/>
-  <text x="614" y="502" class="mono fail" font-size="11.5">missing or invalid</text>
-  <circle cx="600" cy="522" r="10" fill="none" class="failS" stroke-width="1.6"/>
-  <path d="M595 517l10 10M605 517l-10 10" class="failS" stroke-width="1.6"/>
-  <text x="620" y="526" class="mono fail" font-size="12.5">error: guarded shape changed</text>
+  <!-- each trigger fires the guard -->
+  <g class="blueS" stroke-width="1.4" fill="none">
+    <path d="M504 472H552"/>
+    <path d="M504 578H552"/>
+    <path d="M504 638H552V278" marker-end="url(#aB)"/>
+  </g>
+  <circle cx="552" cy="472" r="2.5" class="blue"/>
+  <circle cx="552" cy="578" r="2.5" class="blue"/>
+  <text x="564" y="356" class="mono blue" font-size="11.5">each fires the guard</text>
+
+  <path d="M736 274V408" class="blueS" stroke-width="1.4" marker-end="url(#aB)"/>
+  <text x="748" y="356" class="mono blue" font-size="11.5">requires</text>
+
+  <rect x="584" y="412" width="336" height="116" class="card warnS" stroke-width="1.4" stroke-dasharray="5 3"/>
+  <g class="mono ink" font-size="12">
+    <text x="600" y="436">reevaluation MergeRechecked {</text>
+    <text x="616" y="456">satisfies memory MergeRefactorConstraint</text>
+    <text x="600" y="512">}</text>
+  </g>
+  <g class="mono mute" font-size="11.5">
+    <text x="616" y="476">// + outcome, summary, evidence,</text>
+    <text x="616" y="492">// reviewer, decided_on</text>
+  </g>
+
+  <path d="M600 528V552" class="failS" stroke-width="1.4"/>
+  <text x="614" y="546" class="mono fail" font-size="11.5">missing or invalid</text>
+  <circle cx="600" cy="562" r="10" fill="none" class="failS" stroke-width="1.6"/>
+  <path d="M595 557l10 10M605 557l-10 10" class="failS" stroke-width="1.6"/>
+  <g class="mono fail" font-size="12.5">
+    <text x="620" y="566">error: guarded shape changed</text>
+    <text x="620" y="604">error: guarded source changed</text>
+  </g>
+  <g class="mono mute" font-size="11">
+    <text x="620" y="582">for the change entry</text>
+    <text x="620" y="620">for a source or test edit</text>
+    <text x="620" y="636">needs a reevaluation written</text>
+    <text x="620" y="652">for this change</text>
+  </g>
 
   <!-- final forbid footer -->
-  <rect x="40.5" y="548.5" width="400" height="34" fill="url(#h)"/>
-  <rect x="40.5" y="548.5" width="400" height="34" fill="none" class="failS" stroke-width="1.2"/>
-  <text x="56" y="570" class="mono fail" font-size="12">neither lane clears a forbid final effect</text>
+  <rect x="40.5" y="740.5" width="400" height="34" fill="url(#h)"/>
+  <rect x="40.5" y="740.5" width="400" height="34" fill="none" class="failS" stroke-width="1.2"/>
+  <text x="56" y="762" class="mono fail" font-size="12">neither lane clears a forbid final effect</text>
 
   <!-- title block -->
-  <g transform="translate(700 548)">
+  <g transform="translate(700 740)">
     <rect x=".5" y=".5" width="235" height="34" fill="none" class="inkS" stroke-width="1"/>
     <path d="M40 .5V34.5" class="inkS" stroke-width="1"/>
     <rect x="9" y="6" width="23" height="23" rx="5" class="markBg"/>
