@@ -11,9 +11,13 @@ Creates a temporary Shape change-file template or validates the strict current
 baseline before checking that baseline plus one temporary proposal. The
 proposal is checked with --check-loosening against a copy of the baseline, so a
 proposal that removes or narrows a recorded decision is reported as
-loosens_contract. Draft proposal checks allow explicit unknown effects while
-keeping every other diagnostic blocking. Use --strict only when the proposal
-has no unknown effects. Run it from the directory that holds the shape root.
+loosens_contract by a shp whose `check --help` mentions decision edits.
+Decision edits are not in the pinned release yet: the pinned v0.10.0 cannot see
+a decision edited inside a change block and reports such a proposal as proceed
+when nothing else fails, so read those entries yourself. Draft proposal checks
+allow explicit unknown effects while keeping every other diagnostic blocking.
+Use --strict only when the proposal has no unknown effects. Run it from the
+directory that holds the shape root.
 
 Set SHAPE_CMD to the repository's canonical wrapper, for example:
   SHAPE_CMD="bun shp" precheck.sh --json CHANGE_FILE.shape

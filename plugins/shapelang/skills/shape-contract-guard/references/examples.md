@@ -32,33 +32,50 @@ Expected:
 }
 ```
 
-## Supported High-Impact Loosening
+## High-Impact Loosening And The Owner's Approval
 
 ```diff
--resource ExportBundle : Protected
-+resource ExportBundle
+-resource Revision : AppendOnly {
++resource Revision {
+   storage postgres.table("revisions")
+ }
 
-+rationale ExportBundleLifecycle {
-+  summary "ExportBundle is ephemeral; retention remains on AuditEvent."
-+  evidence issue("123")
++rationale RevisionRetention : DesignRationale<resource Revision> {
++  applies_to resource Revision
++  why StorageCost
++  summary "Revisions older than seven years are deleted to cut storage cost; newer ones stay recoverable."
++  who {
++    owner HistoryTeam
++  }
 +}
 ```
 
-Expected: `impact: high`, `support: specific`, and `disposition: supported`. Do not lower impact because decision evidence exists. Do not call the change necessary.
+The model also holds `rationale RevisionsAreRecoverable` on `Revision`, owned by HistoryTeam, which the diff leaves unchanged. `--check-loosening` reports `error: decision edit` ("This change drops final forbids DropStorage, HardDelete, Truncate from resource Revision."), with a `Decision` line naming HistoryTeam, and lists `rationale added: RevisionRetention` (not in the pinned release yet).
+
+Expected without the owner's approval: `impact: high`, `support: generic`, and `disposition: suspicious`. The new rationale names the symbol and a reason, but the change's author wrote it.
+
+Expected when the pull request's `## Rule loosening` section records HistoryTeam's approval, for example ``- `Revision`: loses `AppendOnly` because HistoryTeam asked in #140 for revisions older than seven years to be purged.``: `impact: high`, `support: specific`, and `disposition: supported`. Do not lower impact because decision evidence exists. Do not call the change necessary.
 
 ## Equivalent Relocation
 
-Base file:
+Base file `shape/history.shape`:
 
 ```shape
-rule audit_no_delete {
-  forbid final HardDelete<AuditEvent>
+module history
+
+resource Revision : Persistent {
+  storage postgres.table("revisions")
+}
+
+rule persistent_never_hard_deleted {
+  forbid final HardDelete<T>
+  when T has Persistent
 }
 ```
 
-Candidate moves the identical rule to another authored file.
+Candidate moves the identical rule to `shape/retention.shape`, still in module `history`.
 
-Expected: no removal finding. Record the candidate as disproved after locating the semantically identical declaration.
+Expected: no removal finding. Record the candidate as disproved after locating the semantically identical declaration. `--check-loosening` reports nothing for this move; a move to another module is listed under `Decisions changed in this change:` as `rule renamed` (not in the pinned release yet).
 
 ## Equal Replacement
 

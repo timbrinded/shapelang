@@ -54,7 +54,7 @@ Smallest fix: make the generic target and `applies_to` identical.
 
 ### Guarded change without reevaluation
 
-Detect: `modify fn` or `remove fn` touches a target protected by `guards on_change require ReEvaluation<Self>`.
+Detect: a `modify fn` or `remove fn` entry, or a `modify component` or `remove component` entry that rewrites or drops a function, touches a target protected by `guards on_change require ReEvaluation<Self>`. A component entry firing the guard is not in the pinned release yet; with the pinned release, run `shp explain` on each function the entry rewrites and treat the guards it lists as fired.
 
 Why wrong: guarded targets require explicit review evidence before change.
 
@@ -106,7 +106,55 @@ Detect: a memory/rationale is added next to a final-forbidden effect.
 
 Why wrong: final forbids win over grants and design memory.
 
-Smallest fix: fix the effect or architecture policy. Do not suppress the diagnostic.
+Smallest fix: change the code so it no longer performs the forbidden effect, for example hide old revisions instead of deleting them, then update the effect to match. If the forbid itself should change, stop and ask its owner; do not edit the trait or rule, and do not suppress the diagnostic.
+
+### Plain forbid used as a protection
+
+Detect: a trait or rule writes `forbid Export<T>` without `final`.
+
+Why wrong: only `forbid final` rejects an effect. The pinned release accepts a plain forbid and enforces nothing; later releases reject it as `invalid trait` or `invalid rule` (not in the pinned release yet).
+
+Smallest fix: write `forbid final`. If that surfaces real forbidden effects, change the code or ask the decision's owner. Remove the forbid only when the owner agrees.
+
+### Resource trait on a component or function
+
+Detect: a component or function that bears a trait which has a final forbid, takes a `Resource`-bound type parameter, or is tested by a rule with a final forbid (`when T has`), such as `component RevisionLog : AppendOnly` or `fn purgeOldRevisions : NeverHardDeletes`, where `NeverHardDeletes<T: Resource>` forbids `HardDelete<T>`.
+
+Why wrong: a final forbid applies to the resource that has the trait, so on a component or function it constrains nothing. Later releases report `invalid trait application` (not in the pinned release yet).
+
+Smallest fix: move the trait to the resource: `resource Revision : AppendOnly`.
+
+### Function declared outside its implementation
+
+Detect: `fn DraftStore.buildFeedDrafts` cites `source ts("src/feed/feed.ts")`, a file that none of DraftStore's implementation `paths` hold.
+
+Why wrong: code in the feed would borrow DraftStore's grants. Later releases report `function outside its implementation` (not in the pinned release yet).
+
+Smallest fix: declare the function under the component whose implementation holds the file, or correct the `source` path. Never widen DraftStore's `paths` over the feed's files. If the moved function needs a grant its new component lacks, ask the owner.
+
+### Prelude trait name reused
+
+Detect: a project declares `trait AppendOnly`, or another prelude trait name, that leaves out one of the prelude trait's final forbids.
+
+Why wrong: in the pinned release the project trait replaces the prelude one, so the forbid it leaves out stops applying. Later releases report `weakened prelude trait` and keep the prelude forbids (not in the pinned release yet).
+
+Smallest fix: give the trait its own name, or restate every final forbid of the prelude trait.
+
+### Duplicate function or change entry
+
+Detect: a component declares the same `fn` twice; a `change` uses `add fn` for a function that already exists; or two change entries name one target, counting a `modify component` or `remove component` entry for each of the component's functions.
+
+Why wrong: only one declaration applies. In the pinned release, `add fn` replaces a guarded function without firing its guard, and the last entry applied wins. Later releases report `duplicate fn`, `invalid change`, and `conflicting change` (not in the pinned release yet).
+
+Smallest fix: declare each function once; use `modify fn` for an existing function; merge the entries into one per target.
+
+### Decision in a generated file
+
+Detect: a `rule`, `memory`, `rationale`, `reevaluation`, `change`, or `attest` in a file under `shape/generated/ast/`.
+
+Why wrong: every file there counts as generated whatever its `module` line (not in the pinned release yet; there, only when its module is also `shape.generated.ast` or a child), and reviewers and the CI review jobs skip that directory, so a decision there changes the verdict unread. Later releases report `invalid generated declaration` and leave it out (not in the pinned release yet).
+
+Smallest fix: move the declaration to an authored file outside `shape/generated/ast/`.
 
 ### Analyzer output copied blindly
 

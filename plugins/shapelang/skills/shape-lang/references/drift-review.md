@@ -6,11 +6,22 @@ Use this reference for `shape-lang` mode `drift-review`. Review changed source b
 
 1. Read the exact changed-file set and changed source diff.
 2. Inspect authored `.shape` files recursively under the repository's Shape root.
-3. Run the current combined check when changed files are available:
+3. Run the current combined check when changed files are available, against
+   the base the list was diffed against:
 
    ```bash
-   <SHAPE_CMD> check --changed-files changed.txt
+   <SHAPE_CMD> check --changed-files changed.txt --base-ref <base>
    ```
+
+   With the base, only attestations written for this change count, and a guard
+   still fires on the `source` and `enforced_by` paths the base recorded when the
+   change drops those lines (not in the pinned release yet). Add
+   `--check-source-effects` once `<SHAPE_CMD> check --help` lists it (not in the
+   pinned release yet); it reports changed code that deletes, truncates, or
+   drops a table a final forbid protects, such as a new `db.deleteFrom("revisions")`,
+   whatever the model says. Without a base, run
+   `<SHAPE_CMD> check --changed-files changed.txt` and say in the summary that
+   attestations and guards were not compared with the base.
 
 4. Run `obligations`, `memory`, focused `explain`, or `analyze` only when the evidence requires them.
 5. Confirm material source behavior and compare it with current authored components, resources, effects, relations, implementations, bindings, permissions, trust boundaries, guards, and runtime architecture defaults.
