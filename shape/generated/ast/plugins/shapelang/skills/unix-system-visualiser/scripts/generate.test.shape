@@ -16,6 +16,11 @@ resource GenerateTestModuleInspectionFixtureAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:8bbd885d7dba4d2a550801c8bbc1a4be04c798fd8f9cf2a9e1388d10a7334b02")
 }
 
+resource GenerateTestModuleRationaleFixtureAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("plugins/shapelang/skills/unix-system-visualiser/scripts/generate.test.mjs#rationaleFixture")
+  fingerprint ast.semantic_subtree_v1("sha256:c45734109889001f2b52d530578c18ebe298b1d60c964b04fcc57fed54514e34")
+}
+
 resource GenerateTestModuleRunVisualiserAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("plugins/shapelang/skills/unix-system-visualiser/scripts/generate.test.mjs#runVisualiser")
   fingerprint ast.semantic_subtree_v1("sha256:6ead870fff498d39ce7572cec0a1553ef01fe568e21c014be877abf768643596")
@@ -27,6 +32,9 @@ component GenerateTestModule : GeneratedCandidate {
     effects unknown
   fn inspectionFixture
     source js("plugins/shapelang/skills/unix-system-visualiser/scripts/generate.test.mjs#inspectionFixture")
+    effects unknown
+  fn rationaleFixture
+    source js("plugins/shapelang/skills/unix-system-visualiser/scripts/generate.test.mjs#rationaleFixture")
     effects unknown
   fn runVisualiser
     source js("plugins/shapelang/skills/unix-system-visualiser/scripts/generate.test.mjs#runVisualiser")
@@ -47,6 +55,14 @@ relation GenerateTestModuleInspectionFixtureGeneratedFromGenerateTestModuleInspe
   roles { GenerateTestModule as generated, GenerateTestModuleInspectionFixtureAstAnchor as syntax }
   expects GenerateTestModuleInspectionFixtureAstAnchor fingerprint ast.semantic_subtree_v1("sha256:8bbd885d7dba4d2a550801c8bbc1a4be04c798fd8f9cf2a9e1388d10a7334b02")
   summary "fn GenerateTestModule.inspectionFixture generated from javascript function_declaration at plugins/shapelang/skills/unix-system-visualiser/scripts/generate.test.mjs#inspectionFixture."
+}
+
+relation GenerateTestModuleRationaleFixtureGeneratedFromGenerateTestModuleRationaleFixtureAstAnchor {
+  kind generated_from
+  connects GenerateTestModule -> GenerateTestModuleRationaleFixtureAstAnchor
+  roles { GenerateTestModule as generated, GenerateTestModuleRationaleFixtureAstAnchor as syntax }
+  expects GenerateTestModuleRationaleFixtureAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c45734109889001f2b52d530578c18ebe298b1d60c964b04fcc57fed54514e34")
+  summary "fn GenerateTestModule.rationaleFixture generated from javascript function_declaration at plugins/shapelang/skills/unix-system-visualiser/scripts/generate.test.mjs#rationaleFixture."
 }
 
 relation GenerateTestModuleRunVisualiserGeneratedFromGenerateTestModuleRunVisualiserAstAnchor {

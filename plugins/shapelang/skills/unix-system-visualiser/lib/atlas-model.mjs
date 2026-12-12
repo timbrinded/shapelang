@@ -20,8 +20,13 @@ export function buildAtlasModel(model) {
   }
 
   const declarations = new Map();
+  const generatedDeclarationIds = new Set();
   for (const [type, collection] of COLLECTIONS) {
-    for (const declaration of authored(model[collection])) {
+    for (const declaration of model[collection]) {
+      if (declaration.origin === "generated_ast") {
+        generatedDeclarationIds.add(declaration.id);
+        continue;
+      }
       if (declarations.has(declaration.id)) {
         throw new Error(`Shape inspection contains duplicate declaration id ${declaration.id}`);
       }
@@ -41,7 +46,7 @@ export function buildAtlasModel(model) {
     if (nodeById.has(node.id)) {
       throw new Error(`Atlas model contains duplicate node id ${node.id}`);
     }
-    const completeNode = { ...node, childIds: [], memories: [] };
+    const completeNode = { ...node, childIds: [], memories: [], rationales: [] };
     nodes.push(completeNode);
     nodeById.set(completeNode.id, completeNode);
     if (completeNode.modelId) {
@@ -291,6 +296,16 @@ export function buildAtlasModel(model) {
   for (const memory of authored(model.memories)) {
     const target = requireDeclarationNode(memory.target.id, `${memory.id}.target`);
     target.memories.push(memory);
+  }
+
+  // shp 0.10.0 does not export rationales; treat the missing collection as empty.
+  for (const rationale of authored(model.rationales ?? [])) {
+    // The atlas leaves out generated declarations, so it leaves out rationales that target them.
+    if (generatedDeclarationIds.has(rationale.target.id)) {
+      continue;
+    }
+    const target = requireDeclarationNode(rationale.target.id, `${rationale.id}.target`);
+    target.rationales.push(rationale);
   }
 
   for (const node of nodes) {

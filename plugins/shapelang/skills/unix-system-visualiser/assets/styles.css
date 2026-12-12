@@ -645,7 +645,7 @@ a:focus-visible {
   background: rgba(210, 243, 247, 0.46);
 }
 
-.detail-item.memory {
+.detail-item.decision {
   border-left-color: #d95ce9;
   background: rgba(249, 224, 252, 0.58);
 }
