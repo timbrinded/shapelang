@@ -14,7 +14,7 @@ fields. Do not print a prose explanation.
 5. Run or inspect the Shape checks. `<base>` is the commit in
    `changed-base.txt`, the base that `changed.txt` was diffed against. Without
    it, a memory the change adds reads as an existing guard:
-   - `bun shp check --changed-files changed.txt --base-ref <base> --check-source-effects`
+   - `bun shp check --changed-files changed.txt --base-ref <base> --check-loosening --check-source-effects`
    - `bun shp decisions --changed-files changed.txt`
    - `bun shp obligations`
    - `bun shp memory`
@@ -31,7 +31,11 @@ fields. Do not print a prose explanation.
    base, so a memory the change adds is not one the gate requires. For each rule, memory, or
    rationale that applies to a changed file or symbol, read its summary there or
    with `bun shp explain <symbol>` and, when the change edited it, the base
-   version with `git show` at the base named in the Scope line. Decide whether
+   version. A `decision edit` report from step 5 prints the base version, a
+   `rule loosening` report names the base declaration and the error its edit
+   silenced, and the lines under `Decisions changed in this change:`
+   name a decision the change renamed or moved; otherwise read it with
+   `git show <base>:<path>`. Decide whether
    the changed code still keeps the base decision. A recorded decision outranks the code: when the code
    breaks it, the code is what is wrong, even if the change also edited the
    model to match. The exception is a decision change that the pull request's

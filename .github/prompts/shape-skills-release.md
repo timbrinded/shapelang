@@ -35,7 +35,7 @@ Evaluate exactly these checks:
 - `shape-contract-guard`: `impact-support-separation`,
   `semantic-normalization`, `source-boundary`, `structured-output`.
 - `shape-index`: `explicit-only`, `clean-baseline`,
-  `no-invariant-quota`, `ast-navigation`.
+  `no-invariant-quota`, `ast-navigation`, `decision-authority`.
 - `shape-review`: `code-first`, `all-incident-relations`,
   `false-positive-challenge`, `drift-separation`, `decision-authority`.
 - `unix-system-visualiser`: `semantic-inspection`, `ignored-output-safety`,

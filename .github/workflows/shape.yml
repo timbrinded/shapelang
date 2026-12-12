@@ -219,6 +219,10 @@ jobs:
               status=$?
               echo
               echo "shape_ci_exit=$status"
+              echo
+              echo "## bun shp decisions --changed-files changed.txt"
+              bun shp decisions --changed-files changed.txt
+              echo "shp_decisions_exit=$?"
             } > shape-claude-context.txt 2>&1
         env:
           API_TIMEOUT_MS: 18000
