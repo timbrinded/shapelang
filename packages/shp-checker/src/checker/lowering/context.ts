@@ -41,6 +41,7 @@ import type {
 } from "../model.ts";
 import type { ContextKind } from "../../prelude.ts";
 import { declKey } from "../display.ts";
+import { isIsoCalendarDate } from "../iso-date.ts";
 import { requiresReevaluation } from "../derivations.ts";
 import { describeProvenance, provenance } from "../provenance.ts";
 import { resolveContextObjectName, resolveDeclReference } from "../symbols.ts";
@@ -204,6 +205,25 @@ export function lowerContextMember(
   if (isWhenBlock(member)) {
     if (member.date) {
       info.reviewBy = unquoteShapeString(member.date.value);
+      // A date the freshness check cannot read would never fall due, so it is
+      // rejected on every run rather than only when freshness is checked.
+      if (!isIsoCalendarDate(info.reviewBy)) {
+        model.diagnostics.push({
+          kind: "invalid_review_by",
+          guardKind: kind,
+          guard: info.name,
+          value: info.reviewBy,
+          filePath: context.filePath,
+          causedBy: [
+            describeProvenance(
+              provenance(
+                context.filePath,
+                `${kind} ${info.name} review_by ${JSON.stringify(info.reviewBy)}`
+              )
+            )
+          ]
+        });
+      }
     }
     return true;
   }

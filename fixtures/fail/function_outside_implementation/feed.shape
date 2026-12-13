@@ -1,0 +1,50 @@
+module feed
+
+resource PrivateDraft
+
+component DraftStore {
+  owns PrivateDraft
+  grants Read<PrivateDraft>
+  fn buildFeedDrafts
+    source ts("src/feed/feed.ts#buildFeed")
+    effects complete {
+      Read<PrivateDraft>
+        evidence ts("src/feed/feed.ts#buildFeed")
+    }
+  fn loadDrafts
+    source ts("src/drafts/store.ts#loadDrafts")
+    effects complete {
+      Read<PrivateDraft>
+        evidence ts("src/drafts/store.ts#loadDrafts")
+    }
+}
+
+component Feed {
+  fn buildFeed
+    source ts("src/feed/feed.ts#buildFeed")
+    effects complete {
+    }
+}
+
+component Recommender {
+  fn recommend
+    source ts("src/feed/recommender.ts#recommend")
+    effects complete {
+    }
+}
+
+implementation DraftStoreImpl {
+  paths {
+    "src/drafts/**/*.ts"
+  }
+  conforms_to DraftStore
+  on_change require shape_update
+}
+
+implementation FeedImpl {
+  paths {
+    "src/feed/**/*.ts"
+  }
+  conforms_to Feed
+  on_change require shape_update
+}

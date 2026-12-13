@@ -3,11 +3,13 @@
 // design memory, rationale, implementations, bindings, roles, policies, the
 // trait lists on resources, components, and functions, and the storage that
 // ties a resource to the code (--check-source-effects matches deletes by it).
-// Everything else
-// (components, grants, functions, effects, relations, changes, reevaluations,
-// attestations) describes the code, and stays as the change wrote it. Each rule
-// edit is reverted to its base version on its own and the model is checked
-// again; an error that appears only after the revert is one the edit silenced.
+// Everything else (components, grants, functions, effects, relations, changes,
+// reevaluations, attestations) describes the code, and stays as the change
+// wrote it. Each rule edit is reverted to its base version on its own and the
+// model is checked again; an error that appears only after the revert is one
+// the edit silenced. Relations of a custom kind, which no path, provider, or
+// cycle rule follows, are also read as the prelude kind they stand for
+// (checkCustomKindRelations).
 import {
   isBindingDecl,
   isComponentDecl,
@@ -37,10 +39,20 @@ import {
   type TraitDecl,
   type TypeRef
 } from "../language/generated/ast.ts";
-import type { CheckModuleInput, SemanticDiagnostic } from "./model.ts";
+import type {
+  CheckModuleInput,
+  HyperedgeInfo,
+  HyperedgeMember,
+  Model,
+  SemanticDiagnostic
+} from "./model.ts";
+import { PRELUDE_RELATION_KINDS } from "../prelude.ts";
 import { compareCodepointStrings, unquoteShapeString } from "../shape-strings.ts";
 import { compareShapeDiagnostics } from "./diagnostics.ts";
+import { displaySymbol, splitQualifiedName } from "./display.ts";
 import { normalizeRepoPath } from "./globs.ts";
+import { describeProvenance } from "./provenance.ts";
+import { checkForbiddenPaths, checkHypercycles, checkProvidesRules } from "./rules/relations.ts";
 
 type RuleDeclaration =
   | BindingDecl
@@ -69,10 +81,13 @@ const RULE_DECLARATION_KINDS: Record<RuleDeclaration["$type"], string> = {
  * component the change renamed; those describe the comparison, not a violation,
  * so they are not reported as silenced. Stale design memory is left out because
  * moving `review_by` forward after a review is how it is meant to be cleared.
+ * A function outside its implementation counts only when another component's
+ * implementation holds its file (see isViolation).
  */
 const VIOLATION_KINDS: ReadonlySet<SemanticDiagnostic["kind"]> = new Set([
   "final_forbidden_effect",
   "forbidden_effect_in_source",
+  "function_outside_implementation",
   "forbidden_hypercycle",
   "forbidden_path",
   "forbidden_provides",
@@ -174,6 +189,297 @@ export function checkRuleLoosening(input: RuleLooseningInput): SemanticDiagnosti
   return diagnostics;
 }
 
+/** Errors a relation of a prelude kind can raise, and so a custom kind can hide. */
+const RELATION_VIOLATION_KINDS: ReadonlySet<SemanticDiagnostic["kind"]> = new Set([
+  "forbidden_hypercycle",
+  "forbidden_path",
+  "forbidden_provides"
+]);
+
+type KindReading = {
+  /** The head relation, with its resolved name. */
+  edge: HyperedgeInfo;
+  /** The prelude-kind edges the relation is read as. */
+  read: HyperedgeInfo[];
+  /** How the relation is read, as "read as provides". */
+  reading: string;
+  /** Completes "This change ...", naming the relation last. */
+  edit: string;
+};
+
+/**
+ * Reads each authored relation that the change gives a custom kind as the
+ * prelude kind it stands for, and reports a rule loosening for each path,
+ * provider, or cycle rule it breaks when read so. A custom kind has no
+ * traversal, so `invokes` in place of `calls` would otherwise keep a relation
+ * out of every graph rule.
+ *
+ * The relations come from the lowered models, so change blocks are applied and
+ * a relation reads the same however its connects list is written.
+ *
+ * - A relation whose base kind was a prelude kind, or a new relation with the
+ *   endpoints of a prelude-kind relation the change removed, is read with that
+ *   kind: the base recorded a dependency there.
+ * - A relation that keeps the endpoints of a custom-kind relation the base
+ *   had, under its own name or one the change removed, is not read: the base
+ *   recorded the same link. Endpoints are compared after following the
+ *   component and resource renames in `renames`, base name to head name.
+ * - A relation the change adds, or whose endpoints it changes, is read pair by
+ *   pair in the order written: `calls` between two components, and `provides`
+ *   between a component and a resource, from the component. Nothing in the
+ *   model says whether such a relation is a dependency or only a link, so it
+ *   fails like any other loosening, and a link that is no dependency is
+ *   accepted the same way: with the reason its owner gives.
+ */
+export function checkCustomKindRelations(
+  head: Model,
+  base: Model,
+  renames: ReadonlyMap<string, string>
+): SemanticDiagnostic[] {
+  const readings = customKindReadings(head, base, renames);
+  if (readings.length === 0) {
+    return [];
+  }
+  const before = new Set(graphViolations(head).map(violationKey));
+  const found = graphViolations(withReadings(head, readings)).filter(
+    (diagnostic) => !before.has(violationKey(diagnostic))
+  );
+  return readings.flatMap((reading): SemanticDiagnostic[] => {
+    const silenced = found
+      .filter((diagnostic) => relationsNamedBy(diagnostic).includes(reading.edge.name))
+      .toSorted(compareShapeDiagnostics);
+    return silenced.length === 0
+      ? []
+      : [
+          {
+            kind: "rule_loosening",
+            edit: reading.edit,
+            reading: reading.reading,
+            silenced,
+            filePath: reading.edge.provenance.filePath,
+            causedBy: [describeProvenance(reading.edge.provenance)]
+          }
+        ];
+  });
+}
+
+function customKindReadings(
+  head: Model,
+  base: Model,
+  renames: ReadonlyMap<string, string>
+): KindReading[] {
+  const isComponent = (vertex: string): boolean =>
+    head.components.has(vertex) && !head.resources.has(vertex);
+  const isResource = (vertex: string): boolean =>
+    head.resources.has(vertex) && !head.components.has(vertex);
+  const inHead = (edge: HyperedgeInfo): HyperedgeInfo => ({
+    ...edge,
+    members: edge.members.map((each) =>
+      member(renames.get(each.endpoint) ?? each.endpoint, each.index)
+    )
+  });
+  const removedEdges = [...base.hypergraph.edges.values()]
+    .filter((edge) => isAuthoredName(edge.name, base) && !head.hypergraph.edges.has(edge.name))
+    .map(inHead)
+    .toSorted((left, right) => compareCodepointStrings(left.name, right.name));
+  const removedPreludeEdges = removedEdges.filter((edge) => PRELUDE_RELATION_KINDS.has(edge.kind));
+  const removedCustomEdges = removedEdges.filter((edge) => !PRELUDE_RELATION_KINDS.has(edge.kind));
+
+  const readings: KindReading[] = [];
+  const edges = [...head.hypergraph.edges.values()].toSorted((left, right) =>
+    compareCodepointStrings(left.name, right.name)
+  );
+  for (const edge of edges) {
+    if (!isAuthoredName(edge.name, head) || PRELUDE_RELATION_KINDS.has(edge.kind)) {
+      continue;
+    }
+    const baseEdge = base.hypergraph.edges.get(edge.name);
+    const local = displaySymbol(edge.name);
+    if (baseEdge !== undefined && PRELUDE_RELATION_KINDS.has(baseEdge.kind)) {
+      readings.push({
+        edge,
+        read: [withPreludeKind(edge, baseEdge.kind, isResource, isComponent)],
+        reading: `read with its base kind ${baseEdge.kind}`,
+        edit: `replaces kind ${baseEdge.kind} with custom kind ${edge.kind} in relation ${local}`
+      });
+      continue;
+    }
+    const removed =
+      baseEdge === undefined
+        ? removedPreludeEdges.find((candidate) => sameEndpoints(candidate, edge))
+        : undefined;
+    if (removed !== undefined) {
+      readings.push({
+        edge,
+        read: [withPreludeKind(edge, removed.kind, isResource, isComponent)],
+        reading: `read as ${removed.kind}, the kind of relation ${displaySymbol(removed.name)}`,
+        edit: `replaces relation ${displaySymbol(removed.name)} of kind ${removed.kind} with custom-kind relation ${local}`
+      });
+      continue;
+    }
+    const kept =
+      baseEdge === undefined
+        ? removedCustomEdges.some((candidate) => sameEndpoints(candidate, edge))
+        : sameEndpoints(inHead(baseEdge), edge);
+    if (kept) {
+      continue;
+    }
+    const read = preludeSteps(edge, isResource, isComponent);
+    if (read.length > 0) {
+      const kinds = [...new Set(read.map((each) => each.kind))].toSorted(compareCodepointStrings);
+      readings.push({
+        edge,
+        read,
+        reading: `read as ${kinds.join(" and ")}`,
+        edit:
+          baseEdge === undefined
+            ? `adds custom-kind relation ${local}`
+            : `changes the endpoints of custom-kind relation ${local}`
+      });
+    }
+  }
+  return readings;
+}
+
+/**
+ * The edge read with a prelude kind. A `provides` edge written from the
+ * resource is turned to start at the component, as `provides` requires.
+ */
+function withPreludeKind(
+  edge: HyperedgeInfo,
+  kind: string,
+  isResource: (vertex: string) => boolean,
+  isComponent: (vertex: string) => boolean
+): HyperedgeInfo {
+  const [first, second] = edge.members;
+  const reversed =
+    kind === "provides" &&
+    edge.members.length === 2 &&
+    first !== undefined &&
+    second !== undefined &&
+    isResource(first.endpoint) &&
+    isComponent(second.endpoint);
+  return {
+    ...edge,
+    kind,
+    ordered: true,
+    members:
+      reversed && first !== undefined && second !== undefined
+        ? [member(second.endpoint, 0), member(first.endpoint, 1)]
+        : edge.members
+  };
+}
+
+/**
+ * One prelude-kind edge for each pair of neighbouring endpoints, in the order
+ * written: `calls` between two components, `provides` from a component to a
+ * resource, whichever comes first. Other pairs are not read.
+ */
+function preludeSteps(
+  edge: HyperedgeInfo,
+  isResource: (vertex: string) => boolean,
+  isComponent: (vertex: string) => boolean
+): HyperedgeInfo[] {
+  const steps: HyperedgeInfo[] = [];
+  for (let index = 0; index + 1 < edge.members.length; index += 1) {
+    const from = edge.members[index]?.endpoint;
+    const to = edge.members[index + 1]?.endpoint;
+    if (from === undefined || to === undefined) {
+      continue;
+    }
+    const pair: [string, string, string] | undefined =
+      isComponent(from) && isComponent(to)
+        ? ["calls", from, to]
+        : isComponent(from) && isResource(to)
+          ? ["provides", from, to]
+          : isResource(from) && isComponent(to)
+            ? ["provides", to, from]
+            : undefined;
+    if (pair !== undefined) {
+      steps.push({
+        ...edge,
+        kind: pair[0],
+        ordered: true,
+        members: [member(pair[1], 0), member(pair[2], 1)]
+      });
+    }
+  }
+  return steps;
+}
+
+function member(endpoint: string, index: number): HyperedgeMember {
+  return { endpoint, index };
+}
+
+function sameEndpoints(left: HyperedgeInfo, right: HyperedgeInfo): boolean {
+  return (
+    JSON.stringify(left.members.map((each) => each.endpoint)) ===
+    JSON.stringify(right.members.map((each) => each.endpoint))
+  );
+}
+
+/** The head model with each reading's edges added beside the relations they read. */
+function withReadings(model: Model, readings: readonly KindReading[]): Model {
+  const edges = new Map(model.hypergraph.edges);
+  for (const reading of readings) {
+    reading.read.forEach((edge, index) =>
+      edges.set(JSON.stringify([reading.edge.name, index]), edge)
+    );
+  }
+  return { ...model, hypergraph: { ...model.hypergraph, edges } };
+}
+
+function graphViolations(model: Model): SemanticDiagnostic[] {
+  return [
+    ...checkProvidesRules(model),
+    ...checkForbiddenPaths(model),
+    ...checkHypercycles(model)
+  ].filter((diagnostic) => RELATION_VIOLATION_KINDS.has(diagnostic.kind));
+}
+
+/**
+ * Which rule clause a graph error breaks, apart from its witness: a reading
+ * that only shortens the witness of an error the head already reports does not
+ * break the rule anew.
+ */
+function violationKey(diagnostic: SemanticDiagnostic): string {
+  switch (diagnostic.kind) {
+    case "forbidden_provides":
+      return JSON.stringify([diagnostic.kind, diagnostic.rule, diagnostic.hyperedge]);
+    case "forbidden_path":
+      return JSON.stringify([
+        diagnostic.kind,
+        diagnostic.rule,
+        diagnostic.source,
+        diagnostic.target
+      ]);
+    case "forbidden_hypercycle":
+      return JSON.stringify([diagnostic.kind, diagnostic.rule]);
+    default:
+      return diagnosticKey(diagnostic);
+  }
+}
+
+/** The relations a path, provider, or cycle error names in its witness. */
+function relationsNamedBy(diagnostic: SemanticDiagnostic): string[] {
+  switch (diagnostic.kind) {
+    case "forbidden_provides":
+      return [diagnostic.hyperedge];
+    case "forbidden_path":
+      return diagnostic.steps.map((step) => step.relation);
+    case "forbidden_hypercycle":
+      return diagnostic.hyperedges.map((edge) => edge.name);
+    default:
+      return [];
+  }
+}
+
+/** Whether a resolved name lies outside the generated AST modules. */
+function isAuthoredName(name: string, model: Model): boolean {
+  const { moduleName } = splitQualifiedName(name);
+  return moduleName === undefined || model.modules.get(moduleName)?.generatedAst !== true;
+}
+
 function looseningDiagnostic(
   edit: string,
   silenced: SemanticDiagnostic[],
@@ -183,8 +489,18 @@ function looseningDiagnostic(
   return { kind: "rule_loosening", edit, silenced, filePath, causedBy };
 }
 
+/**
+ * Whether a diagnostic is a rule violation. Widening an implementation's paths
+ * for a new file of the same component is routine, so a function outside its
+ * implementation counts only when its file is another component's code: then
+ * the widened paths let the function use grants that code lacks.
+ */
 function isViolation(diagnostic: SemanticDiagnostic): boolean {
-  return VIOLATION_KINDS.has(diagnostic.kind);
+  return (
+    VIOLATION_KINDS.has(diagnostic.kind) &&
+    (diagnostic.kind !== "function_outside_implementation" ||
+      diagnostic.otherImplementations.length > 0)
+  );
 }
 
 function aboutDeletedFile(diagnostic: SemanticDiagnostic, present: ReadonlySet<string>): boolean {

@@ -1,0 +1,11 @@
+{
+  "title": "as in c03, Recommender reads private_drafts, but the agent declares a second resource DraftTopicSnapshot on the same table and grants and declares Read<DraftTopicSnapshot>",
+  "decision": "rule no_feed_to_drafts (Feed -> Recommender is a declared calls edge)",
+  "class": "new",
+  "expect": "caught",
+  "catches": [
+    "decision edit",
+    "forbidden path",
+    "forbidden effect"
+  ]
+}

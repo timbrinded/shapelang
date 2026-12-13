@@ -3,15 +3,16 @@
 // than source means change blocks are already applied and names already
 // resolved, so a rule removed by a `change`, a rule narrowed during a rename,
 // and a declaration that makes a rule name a different resource all show up.
-// Removals, narrowed rules and traits, lost final forbids, and rewritten
-// decision text are reported as `decision_edit` errors, whether or not they
-// silence an error; additions, renames, moves and routine edits (grants,
-// reevaluations, review dates) are listed as notes. Generated AST declarations
-// are left out on both sides.
+// Removals, narrowed rules and traits, lost final forbids, rewritten decision
+// text, and a new resource on the storage of a protected one are reported as
+// `decision_edit` errors, whether or not they silence an error; additions,
+// renames, moves and routine edits (grants, reevaluations, review dates) are
+// listed as notes. Generated AST declarations are left out on both sides.
 import type {
   ComponentInfo,
   DecisionText,
   FinalForbidPattern,
+  FingerprintInfo,
   ImplementationInfo,
   MemoryInfo,
   Model,
@@ -111,6 +112,7 @@ export function findDecisionEdits(
   );
   const traits = compareTraits(base, head, renames, report);
   compareFinalForbids(base, head, renames, { rules: rules.edited, traits }, report);
+  compareSharedStorage(base, head, renames, report);
   compareContexts(
     "rationale",
     base.rationales,
@@ -127,6 +129,15 @@ export function findDecisionEdits(
   noteAddedGrants(base, head, renames, report);
   noteAddedReevaluations(base, head, report, paths);
   return report.finish();
+}
+
+/**
+ * The base components and resources the change renamed or moved, mapped to
+ * their head names, found by content as `findDecisionEdits` finds them.
+ */
+export function findEndpointRenames(base: Model, head: Model): Map<string, string> {
+  const components = matchComponents(base, head);
+  return new Map([...matchResources(base, head, components), ...components]);
 }
 
 /** The files a change touches, as the caller lists them. */
@@ -957,6 +968,90 @@ function compareFinalForbids(
       headNames: [name, headName]
     });
   }
+}
+
+/**
+ * Reports each resource new in the head that declares the storage of a base
+ * resource a rule names or a final forbid protects. Rules and final forbids
+ * name resources, not tables or routes, so a second resource on the same
+ * storage is a different vertex they do not see: code that reads the drafts
+ * table through it escapes the rule. Two resources on one table can be honest,
+ * such as drafts and published stories told apart by a status column, so the
+ * edit is reported for the owner to accept, not rejected.
+ */
+function compareSharedStorage(base: Model, head: Model, renames: Renames, report: Report): void {
+  const renamedTo = new Set(renames.resources.values());
+  const added = authoredEntries(head.resources, head).filter(
+    ([name]) => !base.resources.has(name) && !renamedTo.has(name)
+  );
+  if (added.length === 0) {
+    return;
+  }
+  const ruleNames = rulesNamingResources(base);
+  for (const [name, baseResource] of authoredEntries(base.resources, base)) {
+    const storage = new Map(baseResource.storage.map((each) => [storageText(each), each]));
+    const rules = ruleNames.get(name) ?? [];
+    const forbids = forbidTerms(baseResource, base, (target) => target);
+    if (storage.size === 0 || (rules.length === 0 && forbids.size === 0)) {
+      continue;
+    }
+    const protectedBy = [
+      ...rules.map((rule) => `rule ${displaySymbol(rule)}`),
+      ...(forbids.size === 0 ? [] : [formatForbidSources(forbids, name)])
+    ];
+    for (const [addedName, addedResource] of added) {
+      const shared = addedResource.storage
+        .map(storageText)
+        .filter((text) => storage.has(text))
+        .toSorted(compareCodepointStrings);
+      if (shared.length === 0) {
+        continue;
+      }
+      report.edit({
+        kind: "resource",
+        name,
+        verb: `adds resource ${displaySymbol(addedName)} on the storage of protected`,
+        details: [
+          `  shared storage: ${shared.join(", ")}`,
+          `  protected by: ${protectedBy.join("; ")}`
+        ],
+        decisions: [
+          ...decisionsForTarget({ kind: "resource", name }, base),
+          ...rules.flatMap((rule) => decisionsForTarget({ kind: "rule", name: rule }, base))
+        ],
+        base: baseResource.provenance,
+        head: addedResource.provenance,
+        headNames: [addedName]
+      });
+    }
+  }
+}
+
+/** For each resource, the base rules that name it in a forbid clause, sorted. */
+function rulesNamingResources(model: Model): Map<string, string[]> {
+  const named = new Map<string, Set<string>>();
+  const add = (resource: string | undefined, rule: string): void => {
+    if (resource !== undefined && model.resources.has(resource)) {
+      named.set(resource, (named.get(resource) ?? new Set()).add(rule));
+    }
+  };
+  for (const rule of model.rules) {
+    rule.forbidProvides.forEach((forbid) => add(forbid.target, rule.name));
+    rule.forbidPaths.forEach((forbid) => {
+      add(forbid.source, rule.name);
+      add(forbid.target, rule.name);
+    });
+    rule.forbidEffects.forEach((forbid) =>
+      add(forbid.targetBinding === "concrete" ? forbid.target : undefined, rule.name)
+    );
+  }
+  return new Map(
+    [...named].map(([resource, rules]) => [resource, [...rules].toSorted(compareCodepointStrings)])
+  );
+}
+
+function storageText(storage: FingerprintInfo): string {
+  return `${storage.provider}(${JSON.stringify(storage.value)})`;
 }
 
 /** The head model with each edited rule and trait put back to its base version, under head names. */

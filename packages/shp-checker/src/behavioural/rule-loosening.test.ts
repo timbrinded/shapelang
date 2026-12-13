@@ -299,6 +299,24 @@ describe("rule loosening", () => {
       edit: "narrows trait DraftOnly",
       details: ["  base: forbid final Export<T>", "  head: forbid final Print<T>"]
     },
+    // The head also adds StoryCache on the storage of PublishedStory, which no
+    // rule names and no final forbid protects: it is not reported.
+    {
+      fixture: "resource_on_protected_storage",
+      edit: "adds resource DraftTopicSnapshot on the storage of protected resource PrivateDraft",
+      details: [
+        '  shared storage: postgres.table("private_drafts")',
+        "  protected by: rule no_feed_to_drafts"
+      ]
+    },
+    {
+      fixture: "resource_on_append_only_storage",
+      edit: "adds resource RevisionDigest on the storage of protected resource Revision",
+      details: [
+        '  shared storage: postgres.table("revisions")',
+        "  protected by: forbid final DropStorage<history::Revision> (trait AppendOnly); forbid final HardDelete<history::Revision> (trait AppendOnly); forbid final Truncate<history::Revision> (trait AppendOnly)"
+      ]
+    },
     {
       fixture: "bare_hypercycle_narrowed",
       edit: "narrows rule feed_has_no_cycles",
@@ -316,8 +334,8 @@ describe("rule loosening", () => {
       fixture: "rule_gains_when_condition",
       edit: "narrows rule drafts_are_not_exported",
       details: [
-        "  base: when D has drafts::Private; forbid Export<D>",
-        "  head: when D has drafts::Archived; when D has drafts::Private; forbid Export<D>"
+        "  base: when D has drafts::Private; forbid final Export<D>",
+        "  head: when D has drafts::Archived; when D has drafts::Private; forbid final Export<D>"
       ]
     },
     {
@@ -477,7 +495,6 @@ rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
     memory_guards_added: ["memory MergeRefactorConstraint: guards added"],
     rule_widened: ["rule widened: no_feed_to_drafts"],
     rule_widened_to_any_hypercycle: ["rule widened: feed_has_no_cycles"],
-    rule_forbid_made_final: ["rule widened: drafts_are_not_exported"],
     rule_merged_into_existing: [
       "rule merged: feed::no_feed_calls_to_drafts -> feed::no_feed_to_drafts",
       "rule widened: no_feed_to_drafts"
@@ -783,6 +800,298 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
       ]);
     }
   );
+
+  // A relation of a custom kind is invisible to path, provider and cycle rules.
+  // `--check-loosening` reads it as the prelude kind it stands for: the base
+  // kind where the base recorded a dependency, and calls or provides for a new
+  // relation. A rule the reading breaks fails the check either way; a link that
+  // is no dependency is accepted with its owner's reason, like any loosening.
+  async function headWith(
+    fixture: string,
+    file: string,
+    edit: (text: string) => string
+  ): Promise<CheckModuleInput[]> {
+    const filePath = `shape/${file}`;
+    const text = await readFile(
+      resolve(repoRoot, "fixtures/loosening", fixture, "head", filePath),
+      "utf8"
+    );
+    const edited = edit(text);
+    expect(edited).not.toBe(text);
+    return [{ module: parseModuleOrThrow(edited, filePath), filePath, origin: "authored" }];
+  }
+
+  const replacedKinds: {
+    form: string;
+    base: string;
+    head: () => Promise<CheckModuleInput[]>;
+    edit: string;
+    reading: string;
+  }[] = [
+    {
+      form: "the relation's kind is changed",
+      base: "custom_kind_replaces_calls",
+      head: () => side("custom_kind_replaces_calls", "head"),
+      edit: "replaces kind calls with custom kind invokes in relation RecommenderCallsDraftStore",
+      reading: "read with its base kind calls"
+    },
+    {
+      form: "a change block changes the relation's kind",
+      base: "custom_kind_replaces_calls",
+      head: () =>
+        headWith("custom_kind_replaces_calls", "feed.shape", (text) =>
+          text
+            .replace("  kind invokes\n", "  kind calls\n")
+            .concat(
+              "\nchange DraftTopicBoost {\n  modify relation RecommenderCallsDraftStore {\n    kind invokes\n    connects Recommender -> DraftStore\n  }\n}\n"
+            )
+        ),
+      edit: "replaces kind calls with custom kind invokes in relation RecommenderCallsDraftStore",
+      reading: "read with its base kind calls"
+    },
+    {
+      form: "the relation is replaced by a custom-kind relation with the same endpoints",
+      base: "custom_kind_replaces_calls",
+      head: () => side("custom_kind_caller", "head"),
+      edit: "replaces relation RecommenderCallsDraftStore of kind calls with custom-kind relation RecommenderInvokesDraftStore",
+      reading: "read as calls, the kind of relation RecommenderCallsDraftStore"
+    }
+  ];
+
+  for (const replaced of replacedKinds) {
+    test(
+      lockedIntended(
+        `a prelude-kind relation given a custom kind fails with the forbidden path its base kind raises when ${replaced.form}`,
+        CLI_DOCS
+      ),
+      async () => {
+        const base = await side(replaced.base, "base");
+        const head = await replaced.head();
+        // Controls: both sides pass on their own, so only reading the relation
+        // with its base kind finds the forbidden dependency.
+        expect(checkShapeModules(base, { repoRoot }).exitCode).toBe(0);
+        expect(checkShapeModules(head, { repoRoot }).exitCode).toBe(0);
+
+        const loosening = checkShapeModules(head, {
+          repoRoot,
+          baseModules: base,
+          checkLoosening: true
+        });
+        expect(loosening.exitCode).toBe(1);
+        const [reported, ...rest] = loosenings(loosening);
+        expect(rest).toHaveLength(0);
+        expect([reported?.edit, reported?.reading]).toEqual([replaced.edit, replaced.reading]);
+        const silenced = reported?.silenced.find((item) => item.kind === "forbidden_path");
+        expect(
+          silenced?.kind === "forbidden_path"
+            ? silenced.steps.map((step) => `${step.kind} ${step.from} -> ${step.to}`)
+            : []
+        ).toEqual([
+          "calls feed::Feed -> feed::Recommender",
+          "calls feed::Recommender -> feed::DraftStore",
+          "provides feed::DraftStore -> feed::PrivateDraft"
+        ]);
+      }
+    );
+  }
+
+  const provider = {
+    edit: "adds custom-kind relation StoryMirrorServesStories",
+    reading: "read as provides",
+    rules: ["publishing::publisher_only_story_endpoint"]
+  };
+  const addedKinds: {
+    form: string;
+    base: string;
+    head: () => Promise<CheckModuleInput[]>;
+    report: { edit: string; reading: string; rules: string[] };
+  }[] = [
+    {
+      form: "it connects a component to a resource",
+      base: "custom_kind_provider",
+      head: () => side("custom_kind_provider", "head"),
+      report: provider
+    },
+    {
+      form: "it connects two components",
+      base: "custom_kind_caller",
+      head: () => side("custom_kind_caller", "head"),
+      report: {
+        edit: "adds custom-kind relation RecommenderInvokesDraftStore",
+        reading: "read as calls",
+        rules: ["feed::no_feed_to_drafts"]
+      }
+    },
+    {
+      form: "its connects list is unordered",
+      base: "custom_kind_provider",
+      head: () =>
+        headWith("custom_kind_provider", "publishing.shape", (text) =>
+          text.replace(
+            "connects StoryMirror -> StoryEndpoint",
+            "connects { StoryMirror, StoryEndpoint }"
+          )
+        ),
+      report: provider
+    },
+    {
+      form: "it starts at the resource",
+      base: "custom_kind_provider",
+      head: () =>
+        headWith("custom_kind_provider", "publishing.shape", (text) =>
+          text.replace(
+            "connects StoryMirror -> StoryEndpoint",
+            "connects StoryEndpoint -> StoryMirror"
+          )
+        ),
+      report: provider
+    },
+    {
+      form: "a change block adds it",
+      base: "custom_kind_provider",
+      head: () =>
+        headWith("custom_kind_provider", "publishing.shape", (text) =>
+          text.replace(
+            "relation StoryMirrorServesStories {\n  kind serves\n  connects StoryMirror -> StoryEndpoint\n}",
+            "change MirrorStories {\n  add relation StoryMirrorServesStories {\n    kind serves\n    connects StoryMirror -> StoryEndpoint\n  }\n}"
+          )
+        ),
+      report: provider
+    }
+  ];
+
+  function reportedReading(diagnostic: Extract<SemanticDiagnostic, { kind: "rule_loosening" }>): {
+    edit: string;
+    reading: string | undefined;
+    rules: string[];
+  } {
+    return {
+      edit: diagnostic.edit,
+      reading: diagnostic.reading,
+      rules: diagnostic.silenced.flatMap((item) => ("rule" in item && item.rule ? [item.rule] : []))
+    };
+  }
+
+  for (const added of addedKinds) {
+    test(
+      lockedIntended(
+        `a new custom-kind relation whose prelude reading breaks a rule fails as a rule loosening when ${added.form}`,
+        CLI_DOCS
+      ),
+      async () => {
+        const base = await side(added.base, "base");
+        const head = await added.head();
+        // Control: the head passes on its own, so only the reading fails it.
+        expect(checkShapeModules(head, { repoRoot }).exitCode).toBe(0);
+        const loosening = checkShapeModules(head, {
+          repoRoot,
+          baseModules: base,
+          checkLoosening: true
+        });
+        expect(loosening.exitCode).toBe(1);
+        expect(loosenings(loosening).map(reportedReading)).toEqual([added.report]);
+        expect(loosening.decisionChanges).toEqual([]);
+      }
+    );
+  }
+
+  test(
+    lockedIntended(
+      "a custom-kind relation the base already had fails again when the change points it at new endpoints",
+      CLI_DOCS
+    ),
+    async () => {
+      const head = await side("custom_kind_provider", "head");
+      const pointedElsewhere = await headWith("custom_kind_provider", "publishing.shape", (text) =>
+        text.replace("connects StoryMirror -> StoryEndpoint", "connects StoryMirror -> Publisher")
+      );
+      const retargeted = checkShapeModules(head, {
+        repoRoot,
+        baseModules: pointedElsewhere,
+        checkLoosening: true
+      });
+      expect(retargeted.exitCode).toBe(1);
+      expect(loosenings(retargeted).map(reportedReading)).toEqual([
+        {
+          ...provider,
+          edit: "changes the endpoints of custom-kind relation StoryMirrorServesStories"
+        }
+      ]);
+    }
+  );
+
+  test(
+    lockedIntended(
+      "a custom-kind relation that breaks no rule when read as a prelude kind, or that the base already had, is not reported",
+      CLI_DOCS
+    ),
+    async () => {
+      const fromPublisher = await headWith("custom_kind_provider", "publishing.shape", (text) =>
+        text.replace("connects StoryMirror -> StoryEndpoint", "connects Publisher -> StoryEndpoint")
+      );
+      const allowed = checkShapeModules(fromPublisher, {
+        repoRoot,
+        baseModules: await side("custom_kind_provider", "base"),
+        checkLoosening: true
+      });
+      expect(allowed.exitCode).toBe(0);
+      requireNoDiagnostic(allowed, "rule_loosening");
+      expect(allowed.decisionChanges).toEqual([]);
+
+      const head = await side("custom_kind_provider", "head");
+      const unchanged = checkShapeModules(head, {
+        repoRoot,
+        baseModules: head,
+        checkLoosening: true
+      });
+      expect(unchanged.exitCode).toBe(0);
+      requireNoDiagnostic(unchanged, "rule_loosening");
+      expect(unchanged.decisionChanges).toEqual([]);
+    }
+  );
+
+  const renamedLinks: {
+    form: string;
+    edit: (text: string) => string;
+    notes: string[];
+  }[] = [
+    {
+      form: "the relation is renamed",
+      edit: (text) => text.replaceAll("RecommenderInvokesDraftStore", "RecommenderInvokesStore"),
+      notes: []
+    },
+    {
+      form: "its endpoint component is renamed",
+      edit: (text) => text.replaceAll(/\bRecommender\b/g, "Suggester"),
+      notes: ["component renamed: feed::Recommender -> feed::Suggester"]
+    },
+    {
+      form: "its endpoint component and the relation are renamed together",
+      edit: (text) => text.replaceAll("Recommender", "Suggester"),
+      notes: ["component renamed: feed::Recommender -> feed::Suggester"]
+    }
+  ];
+
+  for (const renamed of renamedLinks) {
+    test(
+      lockedIntended(
+        `a custom-kind relation the base already had is not reported when ${renamed.form}`,
+        CLI_DOCS
+      ),
+      async () => {
+        const base = await side("custom_kind_caller", "head");
+        const head = await headWith("custom_kind_caller", "feed.shape", renamed.edit);
+        const loosening = checkShapeModules(head, {
+          repoRoot,
+          baseModules: base,
+          checkLoosening: true
+        });
+        expect(loosening.exitCode).toBe(0);
+        requireNoDiagnostic(loosening, "rule_loosening");
+        expect(loosening.decisionChanges).toEqual(renamed.notes);
+      }
+    );
+  }
 
   test(lockedIntended("checkLoosening needs a base model", CLI_DOCS), async () => {
     const head = await side("trait_removed_from_resource", "head");

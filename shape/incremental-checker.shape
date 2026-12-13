@@ -144,8 +144,3 @@ reevaluation IncrementalOriginFromPathChecked {
   evidence test("packages/shp-checker/src/checker/incremental.test.ts")
   evidence ts("packages/shp-checker/src/checker/incremental.ts")
 }
-
-attest no_shape_change {
-  source ts("packages/shp-checker/src/checker/incremental.test.ts")
-  reason "Adds a test that a base differing only in its enforced_by tests is not served from the cache; incremental.ts is unchanged and the reuse rules stay as modelled."
-}

@@ -1,0 +1,65 @@
+module shape.generated.ast.packages.shp_checker.src.behavioural.declared_protections_test
+
+trait GeneratedAstAnchor {
+}
+
+trait GeneratedCandidate {
+}
+
+resource DeclaredProtectionsTestModuleCheckTextAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/behavioural/declared-protections.test.ts#checkText")
+  fingerprint ast.semantic_subtree_v1("sha256:32b8cdeb36015d24f204d53e3d7c0de0f95eb46a8e26ca710c08547632507ed8")
+}
+
+resource DeclaredProtectionsTestModuleFixtureTextAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/behavioural/declared-protections.test.ts#fixtureText")
+  fingerprint ast.semantic_subtree_v1("sha256:4ebc6b71b0cdee626783867d3160b75205207be2c30430e3bef9b358563da746")
+}
+
+resource DeclaredProtectionsTestModuleReplaceOnceAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/behavioural/declared-protections.test.ts#replaceOnce")
+  fingerprint ast.semantic_subtree_v1("sha256:23a6b24109213a2e77ac20fd8fe2c52e245224751602e8f032c57451d2829b7a")
+}
+
+component DeclaredProtectionsTestModule : GeneratedCandidate {
+  fn checkText
+    source ts("packages/shp-checker/src/behavioural/declared-protections.test.ts#checkText")
+    effects unknown
+  fn fixtureText
+    source ts("packages/shp-checker/src/behavioural/declared-protections.test.ts#fixtureText")
+    effects unknown
+  fn replaceOnce
+    source ts("packages/shp-checker/src/behavioural/declared-protections.test.ts#replaceOnce")
+    effects unknown
+}
+
+relation DeclaredProtectionsTestModuleCheckTextGeneratedFromDeclaredProtectionsTestModuleCheckTextAstAnchor {
+  kind generated_from
+  connects DeclaredProtectionsTestModule -> DeclaredProtectionsTestModuleCheckTextAstAnchor
+  roles { DeclaredProtectionsTestModule as generated, DeclaredProtectionsTestModuleCheckTextAstAnchor as syntax }
+  expects DeclaredProtectionsTestModuleCheckTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:32b8cdeb36015d24f204d53e3d7c0de0f95eb46a8e26ca710c08547632507ed8")
+  summary "fn DeclaredProtectionsTestModule.checkText generated from typescript function_declaration at packages/shp-checker/src/behavioural/declared-protections.test.ts#checkText."
+}
+
+relation DeclaredProtectionsTestModuleFixtureTextGeneratedFromDeclaredProtectionsTestModuleFixtureTextAstAnchor {
+  kind generated_from
+  connects DeclaredProtectionsTestModule -> DeclaredProtectionsTestModuleFixtureTextAstAnchor
+  roles { DeclaredProtectionsTestModule as generated, DeclaredProtectionsTestModuleFixtureTextAstAnchor as syntax }
+  expects DeclaredProtectionsTestModuleFixtureTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:4ebc6b71b0cdee626783867d3160b75205207be2c30430e3bef9b358563da746")
+  summary "fn DeclaredProtectionsTestModule.fixtureText generated from typescript function_declaration at packages/shp-checker/src/behavioural/declared-protections.test.ts#fixtureText."
+}
+
+relation DeclaredProtectionsTestModuleReplaceOnceGeneratedFromDeclaredProtectionsTestModuleReplaceOnceAstAnchor {
+  kind generated_from
+  connects DeclaredProtectionsTestModule -> DeclaredProtectionsTestModuleReplaceOnceAstAnchor
+  roles { DeclaredProtectionsTestModule as generated, DeclaredProtectionsTestModuleReplaceOnceAstAnchor as syntax }
+  expects DeclaredProtectionsTestModuleReplaceOnceAstAnchor fingerprint ast.semantic_subtree_v1("sha256:23a6b24109213a2e77ac20fd8fe2c52e245224751602e8f032c57451d2829b7a")
+  summary "fn DeclaredProtectionsTestModule.replaceOnce generated from typescript function_declaration at packages/shp-checker/src/behavioural/declared-protections.test.ts#replaceOnce."
+}
+
+implementation DeclaredProtectionsTestModuleImpl {
+  paths {
+    "packages/shp-checker/src/behavioural/declared-protections.test.ts"
+  }
+  conforms_to DeclaredProtectionsTestModule
+}

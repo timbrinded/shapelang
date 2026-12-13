@@ -1,0 +1,20 @@
+module feed
+
+resource PrivateDraft {
+  storage postgres.table("private_drafts")
+}
+
+resource PublishedStory {
+  storage postgres.table("published_stories")
+}
+
+component DraftStore {
+  owns PrivateDraft
+}
+
+component Feed {
+}
+
+rule no_feed_to_drafts {
+  forbid path Feed -> PrivateDraft over calls or provides
+}

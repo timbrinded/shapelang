@@ -195,7 +195,12 @@ export type SemanticDiagnostic =
       source: string;
       target: string;
       kinds: string[];
-      steps: { from: string; to: string; relation: string; kind: string }[];
+      /**
+       * The witness steps in order. A step of kind `effect` comes from a
+       * function's declared effect rather than a relation: `relation` names the
+       * function as `Component.fn`, and `effect` the effect it declares.
+       */
+      steps: { from: string; to: string; relation: string; kind: string; effect?: string }[];
       /** The recorded decisions behind the rule or resource, filled in after the checks run. */
       decisions?: DecisionText[];
       filePath?: string;
@@ -342,6 +347,59 @@ export type SemanticDiagnostic =
       causedBy: string[];
     }
   | {
+      /** A `review_by` value that is not a `YYYY-MM-DD` calendar date. */
+      kind: "invalid_review_by";
+      guardKind: ContextKind;
+      guard: string;
+      /** The value as written. */
+      value: string;
+      filePath?: string;
+      causedBy: string[];
+    }
+  | {
+      /**
+       * A trait that constrains resources, through a final forbid or a
+       * `Resource`-bound type parameter, attached to a component or a function,
+       * where it constrains nothing.
+       */
+      kind: "invalid_trait_application";
+      trait: string;
+      targetKind: "component" | "fn";
+      target: string;
+      /** Why the trait applies only to resources, completing "trait T ...". */
+      reason: string;
+      /** A resource the target owns, to name in the fix, when it owns one. */
+      suggestedResource?: string;
+      /** Whether the trait also requires context of a target of this kind. */
+      setsObligations: boolean;
+      filePath?: string;
+      causedBy: string[];
+    }
+  | {
+      /** A trait declaration that cannot take effect as written. */
+      kind: "invalid_trait";
+      trait: string;
+      reason: string;
+      filePath?: string;
+      causedBy: string[];
+    }
+  | {
+      /**
+       * A function whose `source` lies outside every implementation that
+       * conforms to its component, so it may borrow the component's grants.
+       */
+      kind: "function_outside_implementation";
+      component: string;
+      functionName: string;
+      source: string;
+      /** The implementations that conform to the component, each with its path globs. */
+      implementations: { name: string; globs: string[] }[];
+      /** Implementations of other components whose paths match the source. */
+      otherImplementations: { name: string; component: string }[];
+      filePath?: string;
+      causedBy: string[];
+    }
+  | {
       kind: "stale_memory";
       guardKind: ContextKind;
       guard: string;
@@ -392,6 +450,12 @@ export type SemanticDiagnostic =
       kind: "rule_loosening";
       /** What the change did to the rule, completing "This change ...". */
       edit: string;
+      /**
+       * For a relation the change gives a custom kind: how it was read to find
+       * the silenced errors, as "read as provides". Absent when the edit was
+       * reverted to its base version.
+       */
+      reading?: string;
       /** The errors the model reports once that edit is reverted to the base. */
       silenced: SemanticDiagnostic[];
       filePath?: string;

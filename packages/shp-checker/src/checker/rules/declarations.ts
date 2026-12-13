@@ -1,12 +1,32 @@
-import type { Model, SemanticDiagnostic } from "../model.ts";
+import type { ComponentInfo, FinalForbidPattern, Model, SemanticDiagnostic } from "../model.ts";
 import { compareCodepointStrings } from "../../shape-strings.ts";
 import { resourceRuleConditionCompatibility } from "../derivations.ts";
+import { displaySymbol, formatTerm } from "../display.ts";
 import { describeProvenance } from "../provenance.ts";
+
+/**
+ * Why a plain `forbid Effect<T>` is reported: only `forbid final` is enforced,
+ * so a plain one reads as a protection and does nothing.
+ */
+function plainForbidReason(forbid: FinalForbidPattern): string {
+  return `plain forbid ${formatTerm(forbid.effect, forbid.target ?? "")} is not enforced; write forbid final, or remove it if the decision's owner agrees`;
+}
 
 export function checkRules(model: Model): SemanticDiagnostic[] {
   const diagnostics: SemanticDiagnostic[] = [];
 
   for (const rule of model.rules) {
+    for (const forbid of rule.forbidEffects) {
+      if (!forbid.final) {
+        diagnostics.push({
+          kind: "invalid_rule",
+          rule: rule.name,
+          reason: plainForbidReason(forbid),
+          filePath: forbid.provenance.filePath,
+          causedBy: [describeProvenance(forbid.provenance)]
+        });
+      }
+    }
     const hasFinalForbid = rule.forbidEffects.some((forbid) => forbid.final);
     if (!hasFinalForbid) {
       continue;
@@ -55,4 +75,109 @@ export function checkRules(model: Model): SemanticDiagnostic[] {
   }
 
   return diagnostics;
+}
+
+/**
+ * Reports each plain `forbid` in a trait. Prelude traits hold only final
+ * forbids, so only declared traits are reported.
+ */
+export function checkTraits(model: Model): SemanticDiagnostic[] {
+  const diagnostics: SemanticDiagnostic[] = [];
+  for (const trait of model.traits.values()) {
+    for (const forbid of trait.finalForbids) {
+      if (!forbid.final) {
+        diagnostics.push({
+          kind: "invalid_trait",
+          trait: trait.name,
+          reason: plainForbidReason(forbid),
+          filePath: forbid.provenance.filePath,
+          causedBy: [describeProvenance(forbid.provenance)]
+        });
+      }
+    }
+  }
+  return diagnostics;
+}
+
+/**
+ * Reports a trait on a component or a function that only constrains resources:
+ * one with a final forbid, which applies to the resource that bears the trait,
+ * one that is the condition of a rule with a final forbid, which applies to
+ * the resource that has the trait, or one with a `Resource`-bound type
+ * parameter. On a component or a function such a trait would read as a
+ * protection and constrain nothing.
+ */
+export function checkTraitApplications(model: Model): SemanticDiagnostic[] {
+  return [...model.components.values()].flatMap((component) =>
+    [
+      { targetKind: "component" as const, target: component.name, traits: component.classifiers },
+      ...[...component.functions.values()].map((fn) => ({
+        targetKind: "fn" as const,
+        target: `${component.name}.${fn.name}`,
+        traits: fn.shapeTraits
+      }))
+    ].flatMap(({ targetKind, target, traits }) =>
+      [...traits].flatMap(([traitName, traitProvenance]): SemanticDiagnostic[] => {
+        const reason = resourceOnlyReason(traitName, model);
+        return reason === undefined
+          ? []
+          : [
+              {
+                kind: "invalid_trait_application",
+                trait: traitName,
+                targetKind,
+                target,
+                reason,
+                suggestedResource: ownedResource(component),
+                setsObligations: setsObligations(traitName, targetKind, model),
+                filePath: traitProvenance.filePath,
+                causedBy: [describeProvenance(traitProvenance)]
+              }
+            ];
+      })
+    )
+  );
+}
+
+function resourceOnlyReason(traitName: string, model: Model): string | undefined {
+  const trait = model.traits.get(traitName);
+  const forbids = trait?.finalForbids.filter((forbid) => forbid.final) ?? [];
+  if (forbids.length > 0) {
+    return `forbids ${forbids.map((forbid) => formatTerm(forbid.effect, forbid.target ?? "")).join(", ")} on the resource that has it`;
+  }
+  const resourceParameter = trait?.typeParams.find(
+    (param) => param.bound?.toLowerCase() === "resource"
+  );
+  if (resourceParameter !== undefined) {
+    return `takes a Resource type parameter ${resourceParameter.name}`;
+  }
+  // Marker traits such as PII are not declared traits, but a rule can still
+  // test them.
+  const rule = model.rules
+    .filter(
+      (candidate) =>
+        candidate.forbidEffects.some((forbid) => forbid.final) &&
+        candidate.whenHas.some((condition) => condition.trait === traitName)
+    )
+    .toSorted((left, right) => compareCodepointStrings(left.name, right.name))[0];
+  return rule === undefined
+    ? undefined
+    : `is the condition of rule ${displaySymbol(rule.name)}, which forbids ${rule.forbidEffects
+        .filter((forbid) => forbid.final)
+        .map((forbid) => formatTerm(forbid.effect, forbid.target ?? ""))
+        .join(", ")} on the resource that has it`;
+}
+
+/** Whether the trait also requires context of a component or a function. */
+function setsObligations(traitName: string, targetKind: "component" | "fn", model: Model): boolean {
+  return (
+    model.traits
+      .get(traitName)
+      ?.contextRequirements.some((requirement) => requirement.targetKind === targetKind) ?? false
+  );
+}
+
+/** The first resource a component owns in name order, to name in a fix. */
+function ownedResource(component: ComponentInfo): string | undefined {
+  return [...component.owns.keys()].toSorted(compareCodepointStrings)[0];
 }

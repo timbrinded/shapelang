@@ -11,17 +11,33 @@ resource PathsModuleCheckCitedPathsAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:6f239b7b2b4f4b662db81430e921a48216ec9721fbf7521249d14006ca5113a9")
 }
 
+resource PathsModuleCheckFunctionImplementationsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/paths.ts#checkFunctionImplementations")
+  fingerprint ast.semantic_subtree_v1("sha256:eff281ea3bf31a785925f1b97d822d46484d88a0a57394e07485521da6f6b356")
+}
+
 resource PathsModuleCheckUnmatchedPathGlobsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/paths.ts#checkUnmatchedPathGlobs")
   fingerprint ast.semantic_subtree_v1("sha256:2526344d0cc4454ce7d274fce71c5a9259f995817e8517cd2273294f55ab34fd")
+}
+
+resource PathsModuleIsGeneratedAstNameAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/paths.ts#isGeneratedAstName")
+  fingerprint ast.semantic_subtree_v1("sha256:d268e6d47d58d159b6364cb023f791913296e5ab57d50c7a2281ed83ee2c2206")
 }
 
 component PathsModule : GeneratedCandidate {
   fn checkCitedPaths
     source ts("packages/shp-checker/src/checker/rules/paths.ts#checkCitedPaths")
     effects unknown
+  fn checkFunctionImplementations
+    source ts("packages/shp-checker/src/checker/rules/paths.ts#checkFunctionImplementations")
+    effects unknown
   fn checkUnmatchedPathGlobs
     source ts("packages/shp-checker/src/checker/rules/paths.ts#checkUnmatchedPathGlobs")
+    effects unknown
+  fn isGeneratedAstName
+    source ts("packages/shp-checker/src/checker/rules/paths.ts#isGeneratedAstName")
     effects unknown
 }
 
@@ -33,12 +49,28 @@ relation PathsModuleCheckCitedPathsGeneratedFromPathsModuleCheckCitedPathsAstAnc
   summary "fn PathsModule.checkCitedPaths generated from typescript function_declaration at packages/shp-checker/src/checker/rules/paths.ts#checkCitedPaths."
 }
 
+relation PathsModuleCheckFunctionImplementationsGeneratedFromPathsModuleCheckFunctionImplementationsAstAnchor {
+  kind generated_from
+  connects PathsModule -> PathsModuleCheckFunctionImplementationsAstAnchor
+  roles { PathsModule as generated, PathsModuleCheckFunctionImplementationsAstAnchor as syntax }
+  expects PathsModuleCheckFunctionImplementationsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:eff281ea3bf31a785925f1b97d822d46484d88a0a57394e07485521da6f6b356")
+  summary "fn PathsModule.checkFunctionImplementations generated from typescript function_declaration at packages/shp-checker/src/checker/rules/paths.ts#checkFunctionImplementations."
+}
+
 relation PathsModuleCheckUnmatchedPathGlobsGeneratedFromPathsModuleCheckUnmatchedPathGlobsAstAnchor {
   kind generated_from
   connects PathsModule -> PathsModuleCheckUnmatchedPathGlobsAstAnchor
   roles { PathsModule as generated, PathsModuleCheckUnmatchedPathGlobsAstAnchor as syntax }
   expects PathsModuleCheckUnmatchedPathGlobsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:2526344d0cc4454ce7d274fce71c5a9259f995817e8517cd2273294f55ab34fd")
   summary "fn PathsModule.checkUnmatchedPathGlobs generated from typescript function_declaration at packages/shp-checker/src/checker/rules/paths.ts#checkUnmatchedPathGlobs."
+}
+
+relation PathsModuleIsGeneratedAstNameGeneratedFromPathsModuleIsGeneratedAstNameAstAnchor {
+  kind generated_from
+  connects PathsModule -> PathsModuleIsGeneratedAstNameAstAnchor
+  roles { PathsModule as generated, PathsModuleIsGeneratedAstNameAstAnchor as syntax }
+  expects PathsModuleIsGeneratedAstNameAstAnchor fingerprint ast.semantic_subtree_v1("sha256:d268e6d47d58d159b6364cb023f791913296e5ab57d50c7a2281ed83ee2c2206")
+  summary "fn PathsModule.isGeneratedAstName generated from typescript function_declaration at packages/shp-checker/src/checker/rules/paths.ts#isGeneratedAstName."
 }
 
 implementation PathsModuleImpl {

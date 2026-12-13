@@ -51,7 +51,8 @@ binding SystemConsoleDocs {
 }
 
 rule retain_system_events {
-  forbid HardDelete<SystemEvent>
+  forbid final HardDelete<E>
+  when E has AppendOnly
 }
 
 memory EventStoreReadContract : RefactorConstraint<fn EventStore.loadEvents> {

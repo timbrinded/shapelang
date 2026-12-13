@@ -79,14 +79,18 @@ base rule-layer declarations and reports, as `error: rule loosening`, each edit
 whose restoration makes the check fail. It also compares the base and head
 models and reports, as `error: decision edit`, a removed or narrowed rule or
 trait, a final forbid a resource lost, a removed or rewritten memory or
-rationale, and a removed `on_change` implementation or binding, whether or not
-the edit hides an error. Renames and additions are listed under `Decisions
-changed in this change:` and do not fail. A base file that does not parse fails
-the check. Decision edits and the base-parse failure are not in the pinned
-release yet; there, only rule loosening is reported. Passing it does not prove
-that every semantic weakening is safe; use contract review for that question.
-Restore a weakened rule or decision unless the maintainer explicitly requested
-that change.
+rationale, a removed `on_change` implementation or binding, and a new resource
+on the storage of a protected one, whether or not
+the edit hides an error. A relation whose kind changed from a prelude kind to
+a custom kind is read with its base kind, and a new custom-kind relation as
+`calls` or `provides`; either is reported as a rule loosening when that reading
+breaks a rule. Renames and additions are listed under `Decisions changed in
+this change:` and do not fail. A base file that does not parse fails
+the check. Decision edits, custom-kind relation readings, and the base-parse
+failure are not in the pinned release yet; there, only rule loosening is
+reported. Passing it does not prove that every semantic weakening is safe;
+use contract review for that question. Restore a weakened rule or decision
+unless the maintainer explicitly requested that change.
 
 `--check-source-effects` is not in the pinned release yet; use it once
 `shp check --help` lists it. It needs `--changed-files`. It scans each changed source

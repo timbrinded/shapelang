@@ -18,6 +18,6 @@ component DraftStore {
 }
 
 rule drafts_are_not_exported {
-  forbid Export<D>
+  forbid final Export<D>
   when D has Private
 }

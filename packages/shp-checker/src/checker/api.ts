@@ -23,8 +23,8 @@ import { compareCodepointStrings, normalizeShapeSourcePath } from "../shape-stri
 import { functionKey } from "./display.ts";
 import { compareShapeDiagnostics } from "./diagnostics.ts";
 import { lowerShapeModules, normalizeModuleInputs } from "./lowerer.ts";
-import { checkRuleLoosening } from "./loosening.ts";
-import { findDecisionEdits } from "./decision-edits.ts";
+import { checkCustomKindRelations, checkRuleLoosening } from "./loosening.ts";
+import { findDecisionEdits, findEndpointRenames } from "./decision-edits.ts";
 import { attachDecisions } from "./decisions.ts";
 import { requireIsoCalendarDate } from "./iso-date.ts";
 import { checkBindings, runSemanticChecks } from "./rules.ts";
@@ -51,6 +51,7 @@ export function checkShapeModules(
   }
   const composedOptions = { ...normalizedOptions, includeFacts: false };
   const baseInputs = normalizeModuleInputs(options.baseModules);
+  const baseModel = lowerShapeModules(baseInputs);
   const loosening = checkRuleLoosening({
     head: inputs,
     base: baseInputs,
@@ -62,7 +63,6 @@ export function checkShapeModules(
     repoRoot: normalizedOptions.repoRoot,
     repositoryFiles: normalizedOptions.repositoryFiles
   });
-  const baseModel = lowerShapeModules(baseInputs);
   const decisionEdits = findDecisionEdits(
     options.compareHeadFilesOnly
       ? lowerShapeModules(headFiles(baseInputs, inputs, normalizedOptions.repoRoot))
@@ -70,6 +70,11 @@ export function checkShapeModules(
     headModel,
     normalizedOptions.repoRoot,
     { changed: normalizedOptions.changedFiles, deleted: normalizedOptions.deletedFiles }
+  );
+  const customKinds = checkCustomKindRelations(
+    headModel,
+    baseModel,
+    findEndpointRenames(baseModel, headModel)
   );
   const looseningEdits = loosening.flatMap((diagnostic) =>
     diagnostic.kind === "rule_loosening" ? looseningEditParts(diagnostic.edit) : []
@@ -81,7 +86,7 @@ export function checkShapeModules(
     .map(({ diagnostic }) => diagnostic);
   const diagnostics = [
     ...result.diagnostics,
-    ...quoteBaseDecisions(loosening, baseModel),
+    ...quoteBaseDecisions([...loosening, ...customKinds], baseModel),
     ...edits
   ];
   const ok = diagnostics.every(isWarning);

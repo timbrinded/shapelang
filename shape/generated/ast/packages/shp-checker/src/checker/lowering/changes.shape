@@ -13,17 +13,17 @@ resource ChangesModuleApplyChangeEntryAstAnchor : GeneratedAstAnchor {
 
 resource ChangesModuleApplyDeclarationEntryAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/changes.ts#applyDeclarationEntry")
-  fingerprint ast.semantic_subtree_v1("sha256:bc36c53dc3d5fb4722bad295cca6a6de2f37d11a7c8f0e1093e26b32e70714d2")
+  fingerprint ast.semantic_subtree_v1("sha256:e8b885a52b12b22f0d7e64c12e47bdcbb12757f2e2899b91c315a65dc3907fca")
 }
 
 resource ChangesModuleApplyFunctionChangeEntryAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/changes.ts#applyFunctionChangeEntry")
-  fingerprint ast.semantic_subtree_v1("sha256:3b72991b54af46739657a7807ec713bec8ccbd3700b1b20562692b34eb3cdc6c")
+  fingerprint ast.semantic_subtree_v1("sha256:4bc4b6df70738e44e7d3d716e560d5d19c5f2a65feccd18c3a2e19e9447fe687")
 }
 
 resource ChangesModuleApplyRemoveFunctionChangeEntryAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/changes.ts#applyRemoveFunctionChangeEntry")
-  fingerprint ast.semantic_subtree_v1("sha256:ecbb386f7541d6e575281b0697404c847c4e7c4a48deb90c1062a75d37840de2")
+  fingerprint ast.semantic_subtree_v1("sha256:e141e25b2a3531c02e661941215a044e2f9d6acc2755847045c304263e29295a")
 }
 
 resource ChangesModuleChangeEntryKeyAstAnchor : GeneratedAstAnchor {
@@ -54,6 +54,11 @@ resource ChangesModuleClaimContentKeyAstAnchor : GeneratedAstAnchor {
 resource ChangesModuleContextForDeclarationChangeAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/changes.ts#contextForDeclarationChange")
   fingerprint ast.semantic_subtree_v1("sha256:c6dba043ec975768ca1e28a9a0312b083d7725177f6096ad7a22452a9fa17277")
+}
+
+resource ChangesModuleDeclarationExistsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/lowering/changes.ts#declarationExists")
+  fingerprint ast.semantic_subtree_v1("sha256:be8eac0873b372244d6dfe8ff4fe5927a8e979a5ad6a5d9feab1b00459322fca")
 }
 
 resource ChangesModuleDeclarationKindAstAnchor : GeneratedAstAnchor {
@@ -99,6 +104,11 @@ resource ChangesModulePlanChangeAstAnchor : GeneratedAstAnchor {
 resource ChangesModulePushInvalidChangeAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/changes.ts#pushInvalidChange")
   fingerprint ast.semantic_subtree_v1("sha256:a48af5dd64496a88f2d9ec1985b2b92b18759a5ab810a322bea3182cfd8308d1")
+}
+
+resource ChangesModulePushMissingTargetAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/lowering/changes.ts#pushMissingTarget")
+  fingerprint ast.semantic_subtree_v1("sha256:7a724f0da4ebfbf3da9febec76826a450b4268466a514999b53060ede923a9dd")
 }
 
 resource ChangesModuleRemoveDeclarationAstAnchor : GeneratedAstAnchor {
@@ -162,6 +172,9 @@ component ChangesModule : GeneratedCandidate {
   fn contextForDeclarationChange
     source ts("packages/shp-checker/src/checker/lowering/changes.ts#contextForDeclarationChange")
     effects unknown
+  fn declarationExists
+    source ts("packages/shp-checker/src/checker/lowering/changes.ts#declarationExists")
+    effects unknown
   fn declarationKind
     source ts("packages/shp-checker/src/checker/lowering/changes.ts#declarationKind")
     effects unknown
@@ -188,6 +201,9 @@ component ChangesModule : GeneratedCandidate {
     effects unknown
   fn pushInvalidChange
     source ts("packages/shp-checker/src/checker/lowering/changes.ts#pushInvalidChange")
+    effects unknown
+  fn pushMissingTarget
+    source ts("packages/shp-checker/src/checker/lowering/changes.ts#pushMissingTarget")
     effects unknown
   fn removeDeclaration
     source ts("packages/shp-checker/src/checker/lowering/changes.ts#removeDeclaration")
@@ -221,7 +237,7 @@ relation ChangesModuleApplyDeclarationEntryGeneratedFromChangesModuleApplyDeclar
   kind generated_from
   connects ChangesModule -> ChangesModuleApplyDeclarationEntryAstAnchor
   roles { ChangesModule as generated, ChangesModuleApplyDeclarationEntryAstAnchor as syntax }
-  expects ChangesModuleApplyDeclarationEntryAstAnchor fingerprint ast.semantic_subtree_v1("sha256:bc36c53dc3d5fb4722bad295cca6a6de2f37d11a7c8f0e1093e26b32e70714d2")
+  expects ChangesModuleApplyDeclarationEntryAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e8b885a52b12b22f0d7e64c12e47bdcbb12757f2e2899b91c315a65dc3907fca")
   summary "fn ChangesModule.applyDeclarationEntry generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/changes.ts#applyDeclarationEntry."
 }
 
@@ -229,7 +245,7 @@ relation ChangesModuleApplyFunctionChangeEntryGeneratedFromChangesModuleApplyFun
   kind generated_from
   connects ChangesModule -> ChangesModuleApplyFunctionChangeEntryAstAnchor
   roles { ChangesModule as generated, ChangesModuleApplyFunctionChangeEntryAstAnchor as syntax }
-  expects ChangesModuleApplyFunctionChangeEntryAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3b72991b54af46739657a7807ec713bec8ccbd3700b1b20562692b34eb3cdc6c")
+  expects ChangesModuleApplyFunctionChangeEntryAstAnchor fingerprint ast.semantic_subtree_v1("sha256:4bc4b6df70738e44e7d3d716e560d5d19c5f2a65feccd18c3a2e19e9447fe687")
   summary "fn ChangesModule.applyFunctionChangeEntry generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/changes.ts#applyFunctionChangeEntry."
 }
 
@@ -237,7 +253,7 @@ relation ChangesModuleApplyRemoveFunctionChangeEntryGeneratedFromChangesModuleAp
   kind generated_from
   connects ChangesModule -> ChangesModuleApplyRemoveFunctionChangeEntryAstAnchor
   roles { ChangesModule as generated, ChangesModuleApplyRemoveFunctionChangeEntryAstAnchor as syntax }
-  expects ChangesModuleApplyRemoveFunctionChangeEntryAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ecbb386f7541d6e575281b0697404c847c4e7c4a48deb90c1062a75d37840de2")
+  expects ChangesModuleApplyRemoveFunctionChangeEntryAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e141e25b2a3531c02e661941215a044e2f9d6acc2755847045c304263e29295a")
   summary "fn ChangesModule.applyRemoveFunctionChangeEntry generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/changes.ts#applyRemoveFunctionChangeEntry."
 }
 
@@ -287,6 +303,14 @@ relation ChangesModuleContextForDeclarationChangeGeneratedFromChangesModuleConte
   roles { ChangesModule as generated, ChangesModuleContextForDeclarationChangeAstAnchor as syntax }
   expects ChangesModuleContextForDeclarationChangeAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c6dba043ec975768ca1e28a9a0312b083d7725177f6096ad7a22452a9fa17277")
   summary "fn ChangesModule.contextForDeclarationChange generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/changes.ts#contextForDeclarationChange."
+}
+
+relation ChangesModuleDeclarationExistsGeneratedFromChangesModuleDeclarationExistsAstAnchor {
+  kind generated_from
+  connects ChangesModule -> ChangesModuleDeclarationExistsAstAnchor
+  roles { ChangesModule as generated, ChangesModuleDeclarationExistsAstAnchor as syntax }
+  expects ChangesModuleDeclarationExistsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:be8eac0873b372244d6dfe8ff4fe5927a8e979a5ad6a5d9feab1b00459322fca")
+  summary "fn ChangesModule.declarationExists generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/changes.ts#declarationExists."
 }
 
 relation ChangesModuleDeclarationKindGeneratedFromChangesModuleDeclarationKindAstAnchor {
@@ -359,6 +383,14 @@ relation ChangesModulePushInvalidChangeGeneratedFromChangesModulePushInvalidChan
   roles { ChangesModule as generated, ChangesModulePushInvalidChangeAstAnchor as syntax }
   expects ChangesModulePushInvalidChangeAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a48af5dd64496a88f2d9ec1985b2b92b18759a5ab810a322bea3182cfd8308d1")
   summary "fn ChangesModule.pushInvalidChange generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/changes.ts#pushInvalidChange."
+}
+
+relation ChangesModulePushMissingTargetGeneratedFromChangesModulePushMissingTargetAstAnchor {
+  kind generated_from
+  connects ChangesModule -> ChangesModulePushMissingTargetAstAnchor
+  roles { ChangesModule as generated, ChangesModulePushMissingTargetAstAnchor as syntax }
+  expects ChangesModulePushMissingTargetAstAnchor fingerprint ast.semantic_subtree_v1("sha256:7a724f0da4ebfbf3da9febec76826a450b4268466a514999b53060ede923a9dd")
+  summary "fn ChangesModule.pushMissingTarget generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/changes.ts#pushMissingTarget."
 }
 
 relation ChangesModuleRemoveDeclarationGeneratedFromChangesModuleRemoveDeclarationAstAnchor {

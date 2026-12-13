@@ -1,0 +1,26 @@
+module feed
+
+trait DraftOnly<T: Resource> {
+  forbid Export<T>
+}
+
+trait Private<T: Resource> {
+}
+
+resource PrivateDraft : DraftOnly, Private
+
+component DraftStore {
+  owns PrivateDraft
+  grants Export<PrivateDraft>
+  fn exportDraft
+    source ts("src/drafts/export.ts#exportDraft")
+    effects complete {
+      Export<PrivateDraft>
+        evidence ts("src/drafts/export.ts#exportDraft")
+    }
+}
+
+rule drafts_stay_private {
+  forbid Export<D>
+  when D has Private
+}

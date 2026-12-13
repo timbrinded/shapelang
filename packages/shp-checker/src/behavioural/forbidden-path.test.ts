@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { checkShapeModules } from "../index.ts";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { checkShapeModules, explainShapeModules } from "../index.ts";
 import {
   checkSource,
+  expectOrderedFragments,
   lockedIntended,
   parseModuleOrThrow,
   render,
@@ -10,6 +13,11 @@ import {
 } from "./harness.ts";
 
 const ANCHOR = "docs-site/src/content/docs/concepts/relations.md";
+const repoRoot = resolve(import.meta.dir, "../../../..");
+
+function fixtureText(path: string): string {
+  return readFileSync(resolve(repoRoot, "fixtures", path), "utf8");
+}
 
 describe("#20 forbidden dependency paths", () => {
   test(
@@ -511,6 +519,135 @@ describe("#20 forbidden dependency paths", () => {
       expect(output).toContain("calls right::Route: Mid -> right::Shared");
       expect(output).toContain("witness: left::Shared -> Mid -> right::Shared");
       expect(output).not.toContain("left::Mid");
+    }
+  );
+
+  test(
+    lockedIntended(
+      "a declared complete effect is the last step of a path over provides, and a path over calls alone does not use it",
+      ANCHOR
+    ),
+    () => {
+      const text = fixtureText("fail/effect_completes_forbidden_path/feed.shape");
+      const result = checkSource(text);
+      const path = requireDiagnostic(result, "forbidden_path");
+      expect(path.steps.map((step) => [step.relation, step.effect])).toEqual([
+        ["feed::FeedCallsRecommender", undefined],
+        ["feed::Recommender.recommend", "Read<PrivateDraft>"]
+      ]);
+      expectOrderedFragments(render(result), [
+        "calls FeedCallsRecommender: Feed -> Recommender",
+        "effect Recommender.recommend declares Read<PrivateDraft>",
+        "witness: Feed -> Recommender -> PrivateDraft"
+      ]);
+
+      // Control: a rule over calls alone reads relations only, as before.
+      const callsOnly = checkSource(text.replace("over calls or provides", "over calls"));
+      requireNoDiagnostic(callsOnly, "forbidden_path");
+
+      // Control: an effect on a component the source cannot reach is no path.
+      const unreachable = checkSource(fixtureText("pass/effect_path_unreachable/feed.shape"));
+      expect(unreachable.exitCode).toBe(0);
+    }
+  );
+
+  test(
+    lockedIntended(
+      "when a provides relation and a declared effect reach the target in the same number of steps, the witness names the relation",
+      ANCHOR
+    ),
+    () => {
+      const text = fixtureText("fail/effect_completes_forbidden_path/feed.shape").replace(
+        "rule no_feed_to_drafts {",
+        `relation RecommenderProvidesDrafts {
+  kind provides
+  connects Recommender -> PrivateDraft
+}
+
+rule no_feed_to_drafts {`
+      );
+      const path = requireDiagnostic(checkSource(text), "forbidden_path");
+      expect(path.steps.map((step) => [step.relation, step.effect])).toEqual([
+        ["feed::FeedCallsRecommender", undefined],
+        ["feed::RecommenderProvidesDrafts", undefined]
+      ]);
+    }
+  );
+
+  test(
+    lockedIntended(
+      "explain on a resource lists the functions that declare effects on it",
+      "docs-site/src/content/docs/reference/cli.md"
+    ),
+    () => {
+      const text = fixtureText("fail/effect_completes_forbidden_path/feed.shape");
+      const output = explainShapeModules([parseModuleOrThrow(text)], "PrivateDraft");
+      expectOrderedFragments(output, [
+        "functions with effects:",
+        "DraftStore.loadDrafts: Read<PrivateDraft>",
+        "Recommender.recommend: Read<PrivateDraft>"
+      ]);
+      expect(explainShapeModules([parseModuleOrThrow(text)], "PublishedStory")).not.toContain(
+        "PrivateDraft>"
+      );
+    }
+  );
+
+  test(
+    lockedIntended(
+      "every path rule with the same over list searches one step graph, so 600 path rules check in well under a second",
+      "docs-site/src/content/docs/inside-shape/rule-evaluation.md"
+    ),
+    () => {
+      // 600 desks, each a writer that calls its own draft store, with one rule
+      // per desk. Only the last store provides its drafts, so exactly one rule
+      // fires. Built once, the graph makes this check take about 20 ms; rebuilt
+      // for every rule it took 2.6 s, growing with the square of the model. The
+      // bound leaves a wide margin on both sides so a slow machine does not fail.
+      const desks = 600;
+      const lines = ["module desk"];
+      for (let index = 0; index < desks; index += 1) {
+        lines.push(
+          `resource Draft${index}`,
+          `resource Note${index}`,
+          `component Writer${index} {`,
+          `  grants Read<Note${index}>`,
+          `  fn write${index}`,
+          "    effects complete {",
+          `      Read<Note${index}>`,
+          "    }",
+          "}",
+          `component DraftStore${index} {`,
+          `  owns Draft${index}`,
+          "}",
+          `relation Writer${index}CallsDraftStore${index} {`,
+          "  kind calls",
+          `  connects Writer${index} -> DraftStore${index}`,
+          "}",
+          `rule writer${index}_never_reaches_drafts {`,
+          `  forbid path Writer${index} -> Draft${index} over calls or provides`,
+          "}"
+        );
+      }
+      const last = desks - 1;
+      lines.push(
+        `relation DraftStore${last}ProvidesDrafts {`,
+        "  kind provides",
+        `  connects DraftStore${last} -> Draft${last}`,
+        "}"
+      );
+      const model = [parseModuleOrThrow(lines.join("\n"))];
+      checkShapeModules(model);
+
+      const started = performance.now();
+      const result = checkShapeModules(model);
+      const elapsed = performance.now() - started;
+
+      const paths = result.diagnostics.filter((diagnostic) => diagnostic.kind === "forbidden_path");
+      expect(paths.map((diagnostic) => "rule" in diagnostic && diagnostic.rule)).toEqual([
+        `desk::writer${last}_never_reaches_drafts`
+      ]);
+      expect(elapsed).toBeLessThan(1000);
     }
   );
 });

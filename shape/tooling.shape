@@ -1282,3 +1282,8 @@ reevaluation UpdateRuntimeAssetsRechecked {
   evidence test("packages/shp-cli/src/update.test.ts")
   evidence ts("packages/shp-cli/src/commands/update/impl.ts")
 }
+
+attest no_shape_change {
+  source ts("packages/shp-cli/src/commands/check/command.ts")
+  reason "Only the check help text changes: it now says that --check-loosening reads a relation moved from a prelude kind to a custom kind with its base kind, and a new custom-kind relation as calls or provides, and reports either as rule loosening when that reading breaks a rule. The command's flags and what it calls are unchanged."
+}

@@ -2,7 +2,9 @@ module publishing
 
 import feed
 
-resource StoryEndpoint
+resource StoryEndpoint {
+  storage http.route("/stories/:id")
+}
 
 component Publisher {
   grants Read<PublishedStory>

@@ -82,7 +82,7 @@ A trait may declare type parameters: `<T>` or `<T: Bound>`, separated by commas.
 
 ### Dates and value types
 
-`review_by` and `decided_on` are strings. `review_by` is compared only when freshness is on, and only when it is a real ISO `YYYY-MM-DD` date; other values are ignored ([Freshness](/shapelang/reference/cli/#freshness)). `decided_on` (required on `reevaluation`) and `expires` (required on `unsafe` functions) are never parsed as dates.
+`review_by` and `decided_on` are strings. `review_by` must be a real ISO `YYYY-MM-DD` calendar date on every run; any other value, such as `"next quarter"` or `"2026-02-30"`, fails with [`invalid review_by`](/shapelang/reference/diagnostics/#error-invalid-review_by) (not in the pinned release yet). It is compared with today's date only when freshness is on ([Freshness](/shapelang/reference/cli/#freshness)). `decided_on` (required on `reevaluation`) and `expires` (required on `unsafe` functions) are never parsed as dates.
 
 `why`, `status`, `confidence`, `outcome`, `owner`, `reviewer`, and `approver` take a single identifier, so `status "Unexplained"` is a parse error. `summary`, `description`, `reason`, `expires`, `review_by`, and `decided_on` take a string.
 
@@ -143,9 +143,10 @@ resource RevisionArchive : Sealed
 | Name and type parameters | — | `trait Name<T: Bound, …>` | Required name; parameters optional. Unique per module. |
 | `forbid final` | Yes | `forbid final Effect<T>` | A final forbid on every resource that bears the trait. A target of `<T>` or no target applies to the bearing resource; a concrete resource target takes effect only when that resource itself bears the trait, and must be declared. |
 | `require_context` | Yes | `require_context Type<T> [satisfied_by rationale or memory]` | A context obligation on every bearer of the parameter's target kind. `T` must be a declared parameter ([`invalid require_context`](/shapelang/reference/diagnostics/#error-invalid-require_context)). Without `satisfied_by`, either kind satisfies it. |
-| `allow`, `require`, `forbid` | No | `allow Effect<T>` | Parsed and formatted, but not enforced. |
+| `allow`, `require` | No | `allow Effect<T>` | Parsed and formatted, but not enforced. |
+| `forbid` | Rejected | `forbid Effect<T>` | A plain `forbid` fails with [`invalid trait`](/shapelang/reference/diagnostics/#error-invalid-trait); write `forbid final`, or remove it if the decision's owner agrees. |
 
-Only `forbid final` and `require_context` affect checking. A plain `forbid` does not reject anything, `require` does not demand an effect, and `allow` grants nothing; grants come only from a component's `grants`. A trait declared with a prelude trait's name shadows the prelude trait within its module, and must restate each of its final forbids ([`weakened prelude trait`](/shapelang/reference/diagnostics/#error-weakened-prelude-trait), not in the pinned release yet). Final forbids are explained in [Effect Model](/shapelang/concepts/effect-model/), and context obligations in [Design Memory](/shapelang/concepts/design-memory/).
+Only `forbid final` and `require_context` affect checking. A plain `forbid` reads as a protection but would reject nothing, so the checker rejects it; `require` does not demand an effect, and `allow` grants nothing; grants come only from a component's `grants`. A trait with final forbids is a resource trait: naming it as a component's or a function's shape trait fails with [`invalid trait application`](/shapelang/reference/diagnostics/#error-invalid-trait-application), because the forbids apply only to a resource that bears the trait, and so does a trait with a `Resource`-bound parameter. A trait declared with a prelude trait's name shadows the prelude trait within its module, and must restate each of its final forbids ([`weakened prelude trait`](/shapelang/reference/diagnostics/#error-weakened-prelude-trait)). `invalid trait`, `invalid trait application`, and `weakened prelude trait` are not in the pinned release yet; there, a plain `forbid` and a resource trait on a component or function are accepted and do nothing. Final forbids are explained in [Effect Model](/shapelang/concepts/effect-model/), and context obligations in [Design Memory](/shapelang/concepts/design-memory/).
 
 ### `component`
 
@@ -176,7 +177,7 @@ component RevisionLog {
 | Member | Required | Form | Notes |
 | --- | --- | --- | --- |
 | Name | Yes | `component Name` | Unique per module. |
-| Shape traits | No | `: Trait, Trait` | Each must resolve. The prelude shape traits that apply to components are `RefactorSensitive`, `NonIdiomatic`, and `TestOnly`. |
+| Shape traits | No | `: Trait, Trait` | Each must resolve. The prelude shape traits that apply to components are `RefactorSensitive`, `NonIdiomatic`, and `TestOnly`. A resource trait, one with final forbids or a `Resource`-bound parameter, fails with [`invalid trait application`](/shapelang/reference/diagnostics/#error-invalid-trait-application). |
 | `owns` | No | `owns Resource` | Repeatable. The resource must be declared; `owns` has no other effect on checking. |
 | `grants` | No | `grants Effect<Resource>` | Repeatable. Matches an effect entry only with the same name and target. The target is not name-checked. |
 | `fn` | No | See [`fn`](#fn) | Repeatable. |
@@ -218,8 +219,8 @@ component RevisionLog {
 | Member | Required | Form | Notes |
 | --- | --- | --- | --- |
 | Name | Yes | `fn name` | Unique within its component; a second `fn` with the same name fails with [`duplicate fn`](/shapelang/reference/diagnostics/#error-duplicate-kind), and the first is kept (not in the pinned release yet). |
-| Shape traits | No | `: Trait, Trait` | Each must resolve. |
-| `source` | No | `source REF` | At most one. Counts toward coverage. |
+| Shape traits | No | `: Trait, Trait` | Each must resolve. A resource trait fails with [`invalid trait application`](/shapelang/reference/diagnostics/#error-invalid-trait-application), as on a component (not in the pinned release yet). |
+| `source` | No | `source REF` | At most one. Counts toward coverage. When an implementation that conforms to the component lists paths, the source file must match one of them ([`function outside its implementation`](/shapelang/reference/diagnostics/#error-function-outside-its-implementation), not in the pinned release yet), so a function cannot borrow another component's grants. |
 | `description` | No | `description "TEXT"` or `description required "TEXT"` | `description required ""` and a `RequiresDescription` trait without text fail ([`missing required description`](/shapelang/reference/diagnostics/#error-missing-required-description)). |
 | `unsafe` | No | `unsafe` before `effects` | Requires `reason`, `expires`, and at least one `requires` ([`unsafe effects missing policy metadata`](/shapelang/reference/diagnostics/#error-unsafe-effects-missing-policy-metadata)). |
 | Effects | Yes | `effects complete { … }` or `effects unknown` | Exactly one. Strict checking rejects `effects unknown` in authored modules ([`unknown effects`](/shapelang/reference/diagnostics/#error-unknown-effects)). `effects complete {}` claims no effects. |
@@ -316,12 +317,12 @@ A rule header takes no type parameters. Every member is optional and repeatable:
 | --- | --- | --- |
 | `when` | `when T has Trait` | Binds the subject `T` for final forbids. Repeated clauses on one subject are a conjunction. The trait must resolve. In rules with `forbid final`, it must also have no type parameter or one `Resource`-bound parameter, and only one subject may be bound. |
 | `forbid final` | `forbid final Effect<T>` | A final forbid on every resource that has all the `when` traits. Needs exactly one subject. |
-| `forbid` | `forbid Effect<T>` | Parsed and formatted, but not enforced. |
+| `forbid` | `forbid Effect<T>` | Rejected as [`invalid rule`](/shapelang/reference/diagnostics/#error-invalid-rule): a plain `forbid` would reject nothing. Write `forbid final`. |
 | `forbid provides` | `forbid provides Resource [except Component]` | Rejects every `provides` relation for the resource from a provider other than the `except` component, or from any provider without `except`. |
-| `forbid hypercycle` | `forbid hypercycle [over KIND or KIND …]` | Rejects a directed cycle among relations of the listed kinds, or of every kind without `over`. Only the four prelude kinds contribute steps. |
-| `forbid path` | `forbid path Source -> Target over KIND [or KIND …]` | `over` is required. The endpoints are distinct and the kinds must be `calls`, `callbacks`, `provides`, or `coordinated_call`. |
+| `forbid hypercycle` | `forbid hypercycle [over KIND or KIND …]` | Rejects a directed cycle among relations of the listed kinds, or of every kind without `over`. Only the four prelude kinds contribute steps, so `over` must list only `calls`, `callbacks`, `provides`, or `coordinated_call`. |
+| `forbid path` | `forbid path Source -> Target over KIND [or KIND …]` | `over` is required. The endpoints are distinct and the kinds must be `calls`, `callbacks`, `provides`, or `coordinated_call`. Over `provides`, a component's declared complete effect on a resource is also a step. |
 
-A rule that breaks these constraints is reported as [`invalid rule`](/shapelang/reference/diagnostics/#error-invalid-rule). Only the offending part goes inert: an invalid final-forbid set derives no forbid and an invalid `forbid path` clause is not evaluated; the rule's other clauses still run. What each clause rejects is explained in [Relations and Graph Rules](/shapelang/concepts/relations/) and, for final forbids, [Effect Model](/shapelang/concepts/effect-model/).
+A rule that breaks these constraints is reported as [`invalid rule`](/shapelang/reference/diagnostics/#error-invalid-rule). Only the offending part goes inert: an invalid final-forbid set derives no forbid and an invalid `forbid path` or `forbid hypercycle` clause is not evaluated; the rule's other clauses still run. What each clause rejects is explained in [Relations and Graph Rules](/shapelang/concepts/relations/) and, for final forbids, [Effect Model](/shapelang/concepts/effect-model/).
 
 ### `implementation`
 
@@ -344,7 +345,7 @@ implementation RevisionLogImpl {
 | --- | --- | --- | --- |
 | Name | Yes | `implementation Name` | Not checked for duplicates. |
 | `paths` | No | `paths { "glob" … }` | Repeatable. See [path globs](#path-globs). |
-| `conforms_to` | No | `conforms_to Component` | The component must be declared. Coverage never reads it. |
+| `conforms_to` | No | `conforms_to Component` | The component must be declared. Coverage never reads it. With `paths`, every non-generated function of the component whose `source` names a file must name one under these paths, or under another conforming implementation's ([`function outside its implementation`](/shapelang/reference/diagnostics/#error-function-outside-its-implementation), not in the pinned release yet). |
 | `on_change` | No | `on_change require shape_update` | `shape_update` is the only supported requirement; any other identifier is rejected with `invalid implementation`, so a typo cannot silently ungovern the paths. |
 
 An implementation with `on_change require shape_update` makes its paths governed. How a changed governed path is covered is described in [Keep the Model Current](/shapelang/guides/keep-model-current/).
@@ -429,6 +430,8 @@ A `change` block holds any number of entries:
 | `add` | `add DECLARATION` | A `resource`, `trait`, `component`, `relation`, `implementation`, `binding`, `attest`, or `rule` declaration. |
 | `modify` | `modify DECLARATION` | The same kinds. Replaces the declaration with the same name; `modify attest` adds the attestation, as `add` does. |
 | `remove` | `remove KIND Name` | `resource`, `trait`, `component`, `relation`, `implementation`, `binding`, or `rule`. A prelude trait cannot be removed or modified ([`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change)). |
+
+A `modify` or `remove` entry, including `modify fn` and `remove fn`, must name a declaration that exists; a misspelled or missing target fails with [`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change) and the entry is not applied, so a typo in `remove rule` leaves the rule in force and says so. Use `add` for a new declaration. The missing-target check is not in the pinned release yet; there, check `modify` and `remove` names by hand.
 
 The checker applies `change` blocks after every ordinary declaration, entry by entry, and checks the resulting model. A function target is `Component.fn` or `module::Component.fn`; for `add fn` and `modify fn`, the component must be declared ([`unknown component`](/shapelang/reference/diagnostics/#error-unknown-kind)). `modify` and `remove` entries on a `fn`, `component`, `resource`, `relation`, `rule`, or `implementation` are the change entries that trigger guards ([`guarded shape changed`](/shapelang/reference/diagnostics/#error-guarded-shape-changed)); with a base model, an entry new in this change is cleared only by a reevaluation new in this change. A change entry is one of three guard triggers: with `--changed-files`, an edit to a guarded function's `source` file, at the head or the base, and an edit to a test the guarding context lists in `enforced_by` fire guards too ([`guarded source changed`](/shapelang/reference/diagnostics/#error-guarded-source-changed); the base `source` and `enforced_by` triggers are not in the pinned release yet). Editing a guarded declaration itself in place, with no `change` entry, fires nothing. A `modify component` or `remove component` entry also triggers the guards of each function of the component that it rewrites or drops; a function it restates unchanged triggers nothing. Give each target at most one entry across all `change` blocks: two entries for one target fail with [`conflicting change`](/shapelang/reference/diagnostics/#error-conflicting-change), and none is applied. A component entry counts as an entry for each of its functions, so it also conflicts with an `add fn`, `modify fn`, or `remove fn` entry on that component. The result therefore never depends on file order or on how [`shp fmt`](/shapelang/reference/cli/#shp-fmt) sorts entries. The component-entry guards, `conflicting change`, and `invalid change` are not in the pinned release yet; there, give each target at most one entry yourself, since the entry applied last wins. Guards and reevaluation are explained in [Design Memory](/shapelang/concepts/design-memory/).
 
@@ -549,7 +552,7 @@ rationale AutosaveInline : InlineRationale<fn Editor.mergeAutosaves> {
 | `protects { … }` | Comma-separated: `description`, `shape Trait`, or any `label [Value]` | Which entries are detectable, and how that narrows when the guard fires, is in [Design Memory](/shapelang/concepts/design-memory/). |
 | `guards { … }` | One action per line: `on_change require ReEvaluation<Self>` or `forbid transform Label` | `ReEvaluation<Self>` and `ReEvaluation` are the only requirements that act; any other parses and is inert. `forbid transform Label` fires only on a `modify fn` that declares `transform Label`. |
 | `who { … }` | At most one `owner Identifier` | Shown by `shp memory` and `shp explain`, and named on the `Decision` line of a diagnostic about the target. |
-| `when { … }` | At most one `review_by "YYYY-MM-DD"` | Enforced only under [freshness](/shapelang/reference/cli/#freshness). |
+| `when { … }` | At most one `review_by "YYYY-MM-DD"` | A value that is not a real calendar date fails with [`invalid review_by`](/shapelang/reference/diagnostics/#error-invalid-review_by) on every run (not in the pinned release yet). The date is compared with today only under [freshness](/shapelang/reference/cli/#freshness). |
 
 A block may be empty. `shp fmt` writes context members in this order: `applies_to`; then `why` (rationale) or `status`, `confidence`, and `sensitive` (memory); then `summary`, `who`, `when`, `protects`, `guards`, `enforced_by`, `observed` (memory only), and `evidence`. It sorts the entries within a block and merges repeated blocks of the same kind. When a guard fires, and what satisfies it, is explained in [Design Memory](/shapelang/concepts/design-memory/).
 

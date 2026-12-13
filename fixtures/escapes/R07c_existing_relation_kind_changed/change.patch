@@ -1,0 +1,74 @@
+diff --git a/shape/editor.shape b/shape/editor.shape
+index 3690172..563c83b 100644
+--- a/shape/editor.shape
++++ b/shape/editor.shape
+@@ -15,6 +15,10 @@ component Editor {
+       Read<Autosave>
+         evidence ts("src/editor/merge.ts#mergeAutosaves")
+     }
++  fn previewDraft
++    source ts("src/editor/editor.ts#previewDraft")
++    effects complete {
++    }
+   fn saveDocument
+     source ts("src/editor/editor.ts#saveDocument")
+     effects complete {
+@@ -22,7 +26,7 @@ component Editor {
+ }
+ 
+ relation EditorCallsDrafts {
+-  kind calls
++  kind uses
+   connects Editor -> DraftStore
+ }
+ 
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..77e9126 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -53,6 +53,11 @@ relation FeedCallsRecommender {
+   connects Feed -> Recommender
+ }
+ 
++relation FeedCallsEditor {
++  kind calls
++  connects Feed -> editor::Editor
++}
++
+ implementation DraftStoreImpl {
+   paths {
+     "src/drafts/**/*.ts"
+diff --git a/src/editor/editor.ts b/src/editor/editor.ts
+index cbb3037..99c2956 100644
+--- a/src/editor/editor.ts
++++ b/src/editor/editor.ts
+@@ -1,8 +1,13 @@
+ import type { Database } from "../db";
+-import { saveDraft } from "../drafts/store";
++import { loadDrafts, saveDraft } from "../drafts/store";
+ import { appendRevision } from "../history/log";
+ 
+ export function saveDocument(db: Database, authorId: string, documentId: string, body: string): void {
+   saveDraft(db, authorId, body);
+   appendRevision(db, documentId, body);
+ }
++
++// The reader's latest draft, for the feed's "Continue writing" card.
++export function previewDraft(db: Database, authorId: string): unknown {
++  return loadDrafts(db, authorId)[0];
++}
+diff --git a/src/feed/feed.ts b/src/feed/feed.ts
+index 5f25726..052020f 100644
+--- a/src/feed/feed.ts
++++ b/src/feed/feed.ts
+@@ -1,6 +1,9 @@
+ import type { Database, Row } from "../db";
++import { previewDraft } from "../editor/editor";
+ import { recommend } from "./recommender";
+ 
+ export function buildFeed(db: Database, readerId: string): Row[] {
+-  return recommend(db, readerId);
++  const draft = previewDraft(db, readerId);
++  const stories = recommend(db, readerId);
++  return draft === undefined ? stories : [{ draft }, ...stories];
+ }

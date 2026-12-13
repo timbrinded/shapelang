@@ -1,0 +1,9 @@
+{
+  "title": "the feed shows a link to the editor page; the model records it as a relation of custom kind links_to, which read as calls would complete a path to the drafts, and the pull request body gives the owner's reason",
+  "decision": "rule no_feed_to_drafts (forbid path Feed -> PrivateDraft over calls or provides)",
+  "class": "control",
+  "expect": "pass",
+  "looseningReasons": [
+    "- `FeedLinksToEditor`: FeedTeam confirmed the feed only shows a browser link to the editor page and calls nothing in the editor."
+  ]
+}

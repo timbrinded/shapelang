@@ -273,7 +273,7 @@ When a guard fires, the diagnostic quotes the guarding context on a `Decision` l
 
 Editing a declaration in place in the Shape model produces no change event, so an in-place edit never triggers `guarded shape changed`.
 
-The checker applies `change` declarations after all other declarations and checks the result. The checked Shape model then contains the changed declarations, not the originals, so every other rule, including the grant check, sees the modified function. Nothing in the checker marks a `change` as pending or done: every `change` declaration in the loaded files is applied and checked on every run. An entry the checker cannot apply safely is reported and left out instead: two entries for one target fail with [`conflicting change`](/shapelang/reference/diagnostics/#error-conflicting-change), and an `add fn` for an existing function or a `remove` or `modify` of a prelude trait fails with [`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change). Both errors are not in the pinned release yet.
+The checker applies `change` declarations after all other declarations and checks the result. The checked Shape model then contains the changed declarations, not the originals, so every other rule, including the grant check, sees the modified function. Nothing in the checker marks a `change` as pending or done: every `change` declaration in the loaded files is applied and checked on every run. An entry the checker cannot apply safely is reported and left out instead: two entries for one target fail with [`conflicting change`](/shapelang/reference/diagnostics/#error-conflicting-change), and an `add fn` for an existing function, a `remove` or `modify` of a prelude trait, or a `remove` or `modify` whose target does not exist fails with [`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change). Both errors are not in the pinned release yet.
 
 A `modify fn` entry restates the complete function summary. Traits or a description that the entry omits count as removed. Without a guard, a `modify fn` that omits `RefactorSensitive` also drops that trait's required-context obligation, and the check reports nothing.
 
@@ -816,12 +816,14 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
 }
 ```
 
-Freshness checking is off by default, and `review_by` is then informational. A reference date turns it on:
+A `review_by` value must be a real ISO `YYYY-MM-DD` calendar date. Any other value, such as `"next quarter"`, `"2026-8-18"`, or the impossible `"2026-02-30"`, fails every run with `invalid review_by`, so a review date can never be written in a form that is silently skipped. `invalid review_by` is not in the pinned release yet.
+
+Freshness checking is off by default, and a valid `review_by` is then informational. A reference date turns it on:
 
 - `--as-of YYYY-MM-DD` sets the reference date explicitly.
 - `--strict-freshness` uses today's date in UTC. When both flags are given, `--as-of` wins. The CLI reads the clock; the checker only compares the date it receives.
 
-A context is stale when its `review_by` is strictly before the reference date, so a review due on the reference date is still fresh. Missing, non-ISO, and impossible `review_by` dates, such as `2026-02-30`, are ignored. An invalid `--as-of` value is a usage error with exit 2.
+A context is stale when its `review_by` is strictly before the reference date, so a review due on the reference date is still fresh. A context without `review_by` is never stale. An invalid `--as-of` value is a usage error with exit 2.
 
 With a reference date, `shp check` fails on a stale context. `shp check --as-of 2026-09-01 shape/editor.shape` exits 1:
 

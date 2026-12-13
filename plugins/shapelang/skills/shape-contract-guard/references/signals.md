@@ -66,7 +66,7 @@ Examples include `HardDelete<T>`, `Truncate<T>`, `DropStorage<T>`, and project-d
 Review:
 
 - removed `calls`, `callbacks`, `provides`, or `coordinated_call`;
-- a prelude kind replaced by a custom or weaker kind;
+- a prelude kind replaced by a custom or weaker kind, or a new relation of a custom kind (`--check-loosening` fails a replaced prelude kind, or a new custom-kind relation, whose reading as a prelude kind breaks a rule; a new one is accepted only with the owner's reason in the pull request body, so judge whether that reason shows a link that is no dependency, and remember that a custom kind that breaks no rule today can still hide a dependency from a later one);
 - removed coordinated endpoints;
 - removed traversal kinds from a forbidden path;
 - endpoints changed so a formerly forbidden declared route becomes reachable.

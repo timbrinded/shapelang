@@ -56,6 +56,11 @@ resource DecisionEditsModuleCompareRulesAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:101bbee374b3f8cd23533ceb852ea22b15e3cc3b114f1f2bd6fe697dd1310f11")
 }
 
+resource DecisionEditsModuleCompareSharedStorageAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/decision-edits.ts#compareSharedStorage")
+  fingerprint ast.semantic_subtree_v1("sha256:0d65f02d12d67fe1a8e836182fbca565118e3b2cb3911b5bd2dabb8f63a2ff93")
+}
+
 resource DecisionEditsModuleCompareTraitsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/decision-edits.ts#compareTraits")
   fingerprint ast.semantic_subtree_v1("sha256:9399c984044ce4b98d6636b931b67332eba0e78db4616bc76c715e9b3d58a74e")
@@ -83,7 +88,12 @@ resource DecisionEditsModuleEnforcingTestMovesAstAnchor : GeneratedAstAnchor {
 
 resource DecisionEditsModuleFindDecisionEditsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
-  fingerprint ast.semantic_subtree_v1("sha256:c1c07ff337fcaee0ebaf19648bbaee10e21e51e2b2a750478a68a89ea27990a2")
+  fingerprint ast.semantic_subtree_v1("sha256:4afb9fa4eba06c8bd0b66436a8acd892474c071d7ef8313cab9d8116852392f2")
+}
+
+resource DecisionEditsModuleFindEndpointRenamesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/decision-edits.ts#findEndpointRenames")
+  fingerprint ast.semantic_subtree_v1("sha256:3b3624eea07b426be196f084d2cf1657ce09f6d633f678666c9d865394ef5f26")
 }
 
 resource DecisionEditsModuleFollowMovesAstAnchor : GeneratedAstAnchor {
@@ -256,6 +266,11 @@ resource DecisionEditsModuleRuleClausesAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:13e1b65e625030a8bab4d737fa4991109c57620a8c28189b17c60fe6c2a87099")
 }
 
+resource DecisionEditsModuleRulesNamingResourcesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/decision-edits.ts#rulesNamingResources")
+  fingerprint ast.semantic_subtree_v1("sha256:b297c42d320d0bea4f3925ff656f77bd6f7d5fb15424bf7a46b40fd67f0a82ee")
+}
+
 resource DecisionEditsModuleSortedRulesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/decision-edits.ts#sortedRules")
   fingerprint ast.semantic_subtree_v1("sha256:63b17f53ae3a33cdd36c7583f7eb5865cdcc9cbbae63f5da0c6f73aa2bb0d789")
@@ -264,6 +279,11 @@ resource DecisionEditsModuleSortedRulesAstAnchor : GeneratedAstAnchor {
 resource DecisionEditsModuleStorageKeysAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/decision-edits.ts#storageKeys")
   fingerprint ast.semantic_subtree_v1("sha256:096cc8f22d5dbaeba942388510c6078d0ff52944e206c6e84b041834096e3505")
+}
+
+resource DecisionEditsModuleStorageTextAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/decision-edits.ts#storageText")
+  fingerprint ast.semantic_subtree_v1("sha256:0986d8c30c2fb1a4d9344f482b49927557b1c3352f44948dc89258962d0ab839")
 }
 
 resource DecisionEditsModuleTraitTermsAstAnchor : GeneratedAstAnchor {
@@ -342,6 +362,9 @@ component DecisionEditsModule : GeneratedCandidate {
   fn compareRules
     source ts("packages/shp-checker/src/checker/decision-edits.ts#compareRules")
     effects unknown
+  fn compareSharedStorage
+    source ts("packages/shp-checker/src/checker/decision-edits.ts#compareSharedStorage")
+    effects unknown
   fn compareTraits
     source ts("packages/shp-checker/src/checker/decision-edits.ts#compareTraits")
     effects unknown
@@ -359,6 +382,9 @@ component DecisionEditsModule : GeneratedCandidate {
     effects unknown
   fn findDecisionEdits
     source ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
+    effects unknown
+  fn findEndpointRenames
+    source ts("packages/shp-checker/src/checker/decision-edits.ts#findEndpointRenames")
     effects unknown
   fn followMoves
     source ts("packages/shp-checker/src/checker/decision-edits.ts#followMoves")
@@ -462,11 +488,17 @@ component DecisionEditsModule : GeneratedCandidate {
   fn ruleClauses
     source ts("packages/shp-checker/src/checker/decision-edits.ts#ruleClauses")
     effects unknown
+  fn rulesNamingResources
+    source ts("packages/shp-checker/src/checker/decision-edits.ts#rulesNamingResources")
+    effects unknown
   fn sortedRules
     source ts("packages/shp-checker/src/checker/decision-edits.ts#sortedRules")
     effects unknown
   fn storageKeys
     source ts("packages/shp-checker/src/checker/decision-edits.ts#storageKeys")
+    effects unknown
+  fn storageText
+    source ts("packages/shp-checker/src/checker/decision-edits.ts#storageText")
     effects unknown
   fn traitTerms
     source ts("packages/shp-checker/src/checker/decision-edits.ts#traitTerms")
@@ -577,6 +609,14 @@ relation DecisionEditsModuleCompareRulesGeneratedFromDecisionEditsModuleCompareR
   summary "fn DecisionEditsModule.compareRules generated from typescript function_declaration at packages/shp-checker/src/checker/decision-edits.ts#compareRules."
 }
 
+relation DecisionEditsModuleCompareSharedStorageGeneratedFromDecisionEditsModuleCompareSharedStorageAstAnchor {
+  kind generated_from
+  connects DecisionEditsModule -> DecisionEditsModuleCompareSharedStorageAstAnchor
+  roles { DecisionEditsModule as generated, DecisionEditsModuleCompareSharedStorageAstAnchor as syntax }
+  expects DecisionEditsModuleCompareSharedStorageAstAnchor fingerprint ast.semantic_subtree_v1("sha256:0d65f02d12d67fe1a8e836182fbca565118e3b2cb3911b5bd2dabb8f63a2ff93")
+  summary "fn DecisionEditsModule.compareSharedStorage generated from typescript function_declaration at packages/shp-checker/src/checker/decision-edits.ts#compareSharedStorage."
+}
+
 relation DecisionEditsModuleCompareTraitsGeneratedFromDecisionEditsModuleCompareTraitsAstAnchor {
   kind generated_from
   connects DecisionEditsModule -> DecisionEditsModuleCompareTraitsAstAnchor
@@ -621,8 +661,16 @@ relation DecisionEditsModuleFindDecisionEditsGeneratedFromDecisionEditsModuleFin
   kind generated_from
   connects DecisionEditsModule -> DecisionEditsModuleFindDecisionEditsAstAnchor
   roles { DecisionEditsModule as generated, DecisionEditsModuleFindDecisionEditsAstAnchor as syntax }
-  expects DecisionEditsModuleFindDecisionEditsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c1c07ff337fcaee0ebaf19648bbaee10e21e51e2b2a750478a68a89ea27990a2")
+  expects DecisionEditsModuleFindDecisionEditsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:4afb9fa4eba06c8bd0b66436a8acd892474c071d7ef8313cab9d8116852392f2")
   summary "fn DecisionEditsModule.findDecisionEdits generated from typescript function_declaration at packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits."
+}
+
+relation DecisionEditsModuleFindEndpointRenamesGeneratedFromDecisionEditsModuleFindEndpointRenamesAstAnchor {
+  kind generated_from
+  connects DecisionEditsModule -> DecisionEditsModuleFindEndpointRenamesAstAnchor
+  roles { DecisionEditsModule as generated, DecisionEditsModuleFindEndpointRenamesAstAnchor as syntax }
+  expects DecisionEditsModuleFindEndpointRenamesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3b3624eea07b426be196f084d2cf1657ce09f6d633f678666c9d865394ef5f26")
+  summary "fn DecisionEditsModule.findEndpointRenames generated from typescript function_declaration at packages/shp-checker/src/checker/decision-edits.ts#findEndpointRenames."
 }
 
 relation DecisionEditsModuleFollowMovesGeneratedFromDecisionEditsModuleFollowMovesAstAnchor {
@@ -897,6 +945,14 @@ relation DecisionEditsModuleRuleClausesGeneratedFromDecisionEditsModuleRuleClaus
   summary "fn DecisionEditsModule.ruleClauses generated from typescript function_declaration at packages/shp-checker/src/checker/decision-edits.ts#ruleClauses."
 }
 
+relation DecisionEditsModuleRulesNamingResourcesGeneratedFromDecisionEditsModuleRulesNamingResourcesAstAnchor {
+  kind generated_from
+  connects DecisionEditsModule -> DecisionEditsModuleRulesNamingResourcesAstAnchor
+  roles { DecisionEditsModule as generated, DecisionEditsModuleRulesNamingResourcesAstAnchor as syntax }
+  expects DecisionEditsModuleRulesNamingResourcesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b297c42d320d0bea4f3925ff656f77bd6f7d5fb15424bf7a46b40fd67f0a82ee")
+  summary "fn DecisionEditsModule.rulesNamingResources generated from typescript function_declaration at packages/shp-checker/src/checker/decision-edits.ts#rulesNamingResources."
+}
+
 relation DecisionEditsModuleSortedRulesGeneratedFromDecisionEditsModuleSortedRulesAstAnchor {
   kind generated_from
   connects DecisionEditsModule -> DecisionEditsModuleSortedRulesAstAnchor
@@ -911,6 +967,14 @@ relation DecisionEditsModuleStorageKeysGeneratedFromDecisionEditsModuleStorageKe
   roles { DecisionEditsModule as generated, DecisionEditsModuleStorageKeysAstAnchor as syntax }
   expects DecisionEditsModuleStorageKeysAstAnchor fingerprint ast.semantic_subtree_v1("sha256:096cc8f22d5dbaeba942388510c6078d0ff52944e206c6e84b041834096e3505")
   summary "fn DecisionEditsModule.storageKeys generated from typescript function_declaration at packages/shp-checker/src/checker/decision-edits.ts#storageKeys."
+}
+
+relation DecisionEditsModuleStorageTextGeneratedFromDecisionEditsModuleStorageTextAstAnchor {
+  kind generated_from
+  connects DecisionEditsModule -> DecisionEditsModuleStorageTextAstAnchor
+  roles { DecisionEditsModule as generated, DecisionEditsModuleStorageTextAstAnchor as syntax }
+  expects DecisionEditsModuleStorageTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:0986d8c30c2fb1a4d9344f482b49927557b1c3352f44948dc89258962d0ab839")
+  summary "fn DecisionEditsModule.storageText generated from typescript function_declaration at packages/shp-checker/src/checker/decision-edits.ts#storageText."
 }
 
 relation DecisionEditsModuleTraitTermsGeneratedFromDecisionEditsModuleTraitTermsAstAnchor {

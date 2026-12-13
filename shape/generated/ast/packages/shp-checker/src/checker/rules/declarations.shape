@@ -8,12 +8,60 @@ trait GeneratedCandidate {
 
 resource DeclarationsModuleCheckRulesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/declarations.ts#checkRules")
-  fingerprint ast.semantic_subtree_v1("sha256:53f34f7041dc41d9ec2ecfeceb0c11517f57a8af03e23214cb961ef201566e07")
+  fingerprint ast.semantic_subtree_v1("sha256:5787c370888072ee7ada2caaa2e6f302a92d5bd2a53abe720422c8225b272a03")
+}
+
+resource DeclarationsModuleCheckTraitApplicationsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/declarations.ts#checkTraitApplications")
+  fingerprint ast.semantic_subtree_v1("sha256:15fe491cecbb9bfbcfddad69e4c45143d85aabd058faa473729020d503d225a5")
+}
+
+resource DeclarationsModuleCheckTraitsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/declarations.ts#checkTraits")
+  fingerprint ast.semantic_subtree_v1("sha256:1c87b634932bef79ec5ae1e43e7aa201ec6239c862cf662f701de521cbb2bb14")
+}
+
+resource DeclarationsModuleOwnedResourceAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/declarations.ts#ownedResource")
+  fingerprint ast.semantic_subtree_v1("sha256:68d89ca164b10b82ddfddd46a8897334800f9e077eacb12812d9bcf6db16ccc0")
+}
+
+resource DeclarationsModulePlainForbidReasonAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/declarations.ts#plainForbidReason")
+  fingerprint ast.semantic_subtree_v1("sha256:0a146ea42a4c36ebd0f2d9cff89d63e0c1605254367e05d72d29e92a956cf84c")
+}
+
+resource DeclarationsModuleResourceOnlyReasonAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/declarations.ts#resourceOnlyReason")
+  fingerprint ast.semantic_subtree_v1("sha256:f06a1d23a8539b829d9f561f9ee3211728ff20ccce4a1793b2519264640ec500")
+}
+
+resource DeclarationsModuleSetsObligationsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/declarations.ts#setsObligations")
+  fingerprint ast.semantic_subtree_v1("sha256:3695799298a3fd59e2aa8ab1d991dbac2c3bb6273afc7ab9bedee3c5c4442121")
 }
 
 component DeclarationsModule : GeneratedCandidate {
   fn checkRules
     source ts("packages/shp-checker/src/checker/rules/declarations.ts#checkRules")
+    effects unknown
+  fn checkTraitApplications
+    source ts("packages/shp-checker/src/checker/rules/declarations.ts#checkTraitApplications")
+    effects unknown
+  fn checkTraits
+    source ts("packages/shp-checker/src/checker/rules/declarations.ts#checkTraits")
+    effects unknown
+  fn ownedResource
+    source ts("packages/shp-checker/src/checker/rules/declarations.ts#ownedResource")
+    effects unknown
+  fn plainForbidReason
+    source ts("packages/shp-checker/src/checker/rules/declarations.ts#plainForbidReason")
+    effects unknown
+  fn resourceOnlyReason
+    source ts("packages/shp-checker/src/checker/rules/declarations.ts#resourceOnlyReason")
+    effects unknown
+  fn setsObligations
+    source ts("packages/shp-checker/src/checker/rules/declarations.ts#setsObligations")
     effects unknown
 }
 
@@ -21,8 +69,56 @@ relation DeclarationsModuleCheckRulesGeneratedFromDeclarationsModuleCheckRulesAs
   kind generated_from
   connects DeclarationsModule -> DeclarationsModuleCheckRulesAstAnchor
   roles { DeclarationsModule as generated, DeclarationsModuleCheckRulesAstAnchor as syntax }
-  expects DeclarationsModuleCheckRulesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:53f34f7041dc41d9ec2ecfeceb0c11517f57a8af03e23214cb961ef201566e07")
+  expects DeclarationsModuleCheckRulesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5787c370888072ee7ada2caaa2e6f302a92d5bd2a53abe720422c8225b272a03")
   summary "fn DeclarationsModule.checkRules generated from typescript function_declaration at packages/shp-checker/src/checker/rules/declarations.ts#checkRules."
+}
+
+relation DeclarationsModuleCheckTraitApplicationsGeneratedFromDeclarationsModuleCheckTraitApplicationsAstAnchor {
+  kind generated_from
+  connects DeclarationsModule -> DeclarationsModuleCheckTraitApplicationsAstAnchor
+  roles { DeclarationsModule as generated, DeclarationsModuleCheckTraitApplicationsAstAnchor as syntax }
+  expects DeclarationsModuleCheckTraitApplicationsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:15fe491cecbb9bfbcfddad69e4c45143d85aabd058faa473729020d503d225a5")
+  summary "fn DeclarationsModule.checkTraitApplications generated from typescript function_declaration at packages/shp-checker/src/checker/rules/declarations.ts#checkTraitApplications."
+}
+
+relation DeclarationsModuleCheckTraitsGeneratedFromDeclarationsModuleCheckTraitsAstAnchor {
+  kind generated_from
+  connects DeclarationsModule -> DeclarationsModuleCheckTraitsAstAnchor
+  roles { DeclarationsModule as generated, DeclarationsModuleCheckTraitsAstAnchor as syntax }
+  expects DeclarationsModuleCheckTraitsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:1c87b634932bef79ec5ae1e43e7aa201ec6239c862cf662f701de521cbb2bb14")
+  summary "fn DeclarationsModule.checkTraits generated from typescript function_declaration at packages/shp-checker/src/checker/rules/declarations.ts#checkTraits."
+}
+
+relation DeclarationsModuleOwnedResourceGeneratedFromDeclarationsModuleOwnedResourceAstAnchor {
+  kind generated_from
+  connects DeclarationsModule -> DeclarationsModuleOwnedResourceAstAnchor
+  roles { DeclarationsModule as generated, DeclarationsModuleOwnedResourceAstAnchor as syntax }
+  expects DeclarationsModuleOwnedResourceAstAnchor fingerprint ast.semantic_subtree_v1("sha256:68d89ca164b10b82ddfddd46a8897334800f9e077eacb12812d9bcf6db16ccc0")
+  summary "fn DeclarationsModule.ownedResource generated from typescript function_declaration at packages/shp-checker/src/checker/rules/declarations.ts#ownedResource."
+}
+
+relation DeclarationsModulePlainForbidReasonGeneratedFromDeclarationsModulePlainForbidReasonAstAnchor {
+  kind generated_from
+  connects DeclarationsModule -> DeclarationsModulePlainForbidReasonAstAnchor
+  roles { DeclarationsModule as generated, DeclarationsModulePlainForbidReasonAstAnchor as syntax }
+  expects DeclarationsModulePlainForbidReasonAstAnchor fingerprint ast.semantic_subtree_v1("sha256:0a146ea42a4c36ebd0f2d9cff89d63e0c1605254367e05d72d29e92a956cf84c")
+  summary "fn DeclarationsModule.plainForbidReason generated from typescript function_declaration at packages/shp-checker/src/checker/rules/declarations.ts#plainForbidReason."
+}
+
+relation DeclarationsModuleResourceOnlyReasonGeneratedFromDeclarationsModuleResourceOnlyReasonAstAnchor {
+  kind generated_from
+  connects DeclarationsModule -> DeclarationsModuleResourceOnlyReasonAstAnchor
+  roles { DeclarationsModule as generated, DeclarationsModuleResourceOnlyReasonAstAnchor as syntax }
+  expects DeclarationsModuleResourceOnlyReasonAstAnchor fingerprint ast.semantic_subtree_v1("sha256:f06a1d23a8539b829d9f561f9ee3211728ff20ccce4a1793b2519264640ec500")
+  summary "fn DeclarationsModule.resourceOnlyReason generated from typescript function_declaration at packages/shp-checker/src/checker/rules/declarations.ts#resourceOnlyReason."
+}
+
+relation DeclarationsModuleSetsObligationsGeneratedFromDeclarationsModuleSetsObligationsAstAnchor {
+  kind generated_from
+  connects DeclarationsModule -> DeclarationsModuleSetsObligationsAstAnchor
+  roles { DeclarationsModule as generated, DeclarationsModuleSetsObligationsAstAnchor as syntax }
+  expects DeclarationsModuleSetsObligationsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3695799298a3fd59e2aa8ab1d991dbac2c3bb6273afc7ab9bedee3c5c4442121")
+  summary "fn DeclarationsModule.setsObligations generated from typescript function_declaration at packages/shp-checker/src/checker/rules/declarations.ts#setsObligations."
 }
 
 implementation DeclarationsModuleImpl {

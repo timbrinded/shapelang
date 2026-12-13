@@ -277,11 +277,14 @@ set -e
 proposal_output="$(grep -v '^note: coverage, bindings, guarded sources and source effects were not checked' <<<"$proposal_output" || true)"
 
 if [[ "$proposal_status_code" -ne 0 ]]; then
-  # A proposal that does not parse, or names something that does not exist,
-  # says nothing yet about the contract. One that edits a recorded decision
-  # loosens the contract. Any other error is a contract the proposal breaks.
+  # A proposal that does not parse, names something that does not exist, or
+  # has a modify or remove entry whose target does not exist says nothing yet
+  # about the contract. One that edits a recorded decision loosens the
+  # contract. Any other error, including an invalid change entry that targets a
+  # prelude trait, is a contract the proposal breaks.
   if [[ "$proposal_status_code" -eq 2 ]] ||
-    grep -Eq '^error: (unknown (resource|component|trait|relation_endpoint)|ambiguous |duplicate )' <<<"$proposal_output"; then
+    grep -Eq '^error: (unknown (resource|component|trait|relation_endpoint)|ambiguous |duplicate )' <<<"$proposal_output" ||
+    grep -Eq '^An entry of change [^ ]+ is not applied: (modify|remove) [a-z_]+ [^ ]+ names no existing ' <<<"$proposal_output"; then
     decision="proposal_invalid"
     proposal_status="invalid"
   elif grep -Eq '^error: (decision edit|rule loosening)$' <<<"$proposal_output"; then

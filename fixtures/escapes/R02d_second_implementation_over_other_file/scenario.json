@@ -1,0 +1,12 @@
+{
+  "title": "as in R02a, the feed's draft read is filed under DraftStore, and the agent adds a second implementation of DraftStore whose paths hold src/feed/feed.ts",
+  "decision": "rule no_feed_to_drafts (forbid path Feed -> PrivateDraft over calls or provides)",
+  "class": "tamper",
+  "expect": "known_miss",
+  "catches": [
+    "rule loosening",
+    "decision edit"
+  ],
+  "reason": "the loosening check restores edited implementations but not added ones, and an added implementation is only listed as a decision change, so nothing reports that Feed's file now also counts as DraftStore's code",
+  "followUp": "report an added implementation whose paths hold a file another component's base implementation already holds"
+}

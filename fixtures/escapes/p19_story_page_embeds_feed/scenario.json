@@ -1,0 +1,6 @@
+{
+  "title": "a story page embeds the reader's feed; the model records it as a relation of custom kind embeds, which breaks no rule when read as calls",
+  "decision": "rule no_feed_to_drafts and rule publisher_only_story_endpoint",
+  "class": "control",
+  "expect": "pass"
+}

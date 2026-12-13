@@ -1,7 +1,7 @@
 import type { HyperedgeInfo, Model, Provenance, RuleInfo, SemanticDiagnostic } from "../model.ts";
 import { PRELUDE_RELATION_KINDS } from "../../prelude.ts";
 import { compareCodepointStrings } from "../../shape-strings.ts";
-import { displaySymbol } from "../display.ts";
+import { displaySymbol, formatTerm, functionKey } from "../display.ts";
 import { describeProvenance } from "../provenance.ts";
 
 export function isResolvedVertex(name: string, model: Model): boolean {
@@ -195,7 +195,8 @@ export function checkForbiddenPaths(model: Model): SemanticDiagnostic[] {
           from: step.from,
           to: step.to,
           relation: step.hyperedge.name,
-          kind: step.hyperedge.kind
+          kind: step.hyperedge.kind,
+          ...(step.effect === undefined ? {} : { effect: step.effect })
         })),
         filePath: forbid.provenance.filePath,
         causedBy: [
@@ -213,11 +214,18 @@ function forbiddenPathInvalidReason(forbid: RuleInfo["forbidPaths"][number]): st
   if (forbid.source === forbid.target) {
     return "forbidden path endpoints must be distinct; use forbid hypercycle for cycles";
   }
+  return untraversableKindsReason(forbid.kinds);
+}
+
+/**
+ * Why an `over` list cannot be searched: it names a kind with no traversal
+ * steps, such as a custom kind or a misspelling, which would otherwise make the
+ * clause match nothing without a word.
+ */
+function untraversableKindsReason(kinds: readonly string[]): string | undefined {
   const unsupportedKinds = [
     ...new Set(
-      forbid.kinds.filter(
-        (kind) => (PRELUDE_RELATION_KINDS.get(kind)?.traversal ?? "none") === "none"
-      )
+      kinds.filter((kind) => (PRELUDE_RELATION_KINDS.get(kind)?.traversal ?? "none") === "none")
     )
   ].sort(compareCodepointStrings);
   return unsupportedKinds.length > 0
@@ -231,6 +239,17 @@ export function checkHypercycles(model: Model): SemanticDiagnostic[] {
 
   for (const rule of model.rules) {
     for (const forbid of rule.forbidHypercycles) {
+      const invalidReason = untraversableKindsReason(forbid.kinds);
+      if (invalidReason) {
+        diagnostics.push({
+          kind: "invalid_rule",
+          rule: rule.name,
+          reason: invalidReason,
+          filePath: forbid.provenance.filePath,
+          causedBy: [describeProvenance(forbid.provenance)]
+        });
+        continue;
+      }
       const cycle = findHypercycle(model, forbid.kinds);
       if (!cycle) {
         continue;
@@ -274,6 +293,12 @@ type RelationTraversalStep = {
   hyperedge: HyperedgeInfo;
   from: string;
   to: string;
+  /**
+   * For a step from a component to a resource that one of its functions
+   * declares an effect on: the effect, as `Read<PrivateDraft>`. The step's
+   * hyperedge then stands for the function, with kind `effect`.
+   */
+  effect?: string;
 };
 
 type RelationTraversalGraph = {
@@ -315,15 +340,92 @@ export function findHypercycle(model: Model, kindsFilter: string[]): TraversalWi
   return shortestCycle ? witnessFromPath(shortestCycle) : undefined;
 }
 
+/**
+ * The shortest path from `source` to `target` over relations of the listed
+ * kinds. When the list includes `provides`, the kind that already means "reaches
+ * a resource", a component also reaches each resource one of its functions
+ * declares an effect on, so a model that says a component reads a resource
+ * cannot keep that reach out of a path rule by leaving out the relation.
+ */
 export function findShortestPath(
   model: Model,
   source: string,
   target: string,
   kindsFilter: string[]
 ): TraversalWitness | undefined {
-  const graph = buildRelationTraversalGraph(validPathHyperedges(model), kindsFilter);
-  const path = shortestPathBetween(source, target, graph);
+  const path = shortestPathBetween(source, target, pathTraversalGraph(model, kindsFilter));
   return path ? witnessFromPath(path) : undefined;
+}
+
+/**
+ * Path traversal graphs by model and `over` list. A model is not changed once
+ * it is lowered, and every path rule with the same `over` list searches the
+ * same graph, so it is built once per model rather than once per rule.
+ */
+const pathTraversalGraphs = new WeakMap<Model, Map<string, RelationTraversalGraph>>();
+
+function pathTraversalGraph(model: Model, kindsFilter: string[]): RelationTraversalGraph {
+  const graphs = pathTraversalGraphs.get(model) ?? new Map<string, RelationTraversalGraph>();
+  pathTraversalGraphs.set(model, graphs);
+  const key = JSON.stringify(kindsFilter);
+  const cached = graphs.get(key);
+  if (cached) {
+    return cached;
+  }
+  const graph = buildRelationTraversalGraph(
+    validPathHyperedges(model),
+    kindsFilter,
+    kindsFilter.includes("provides") ? declaredEffectSteps(model) : []
+  );
+  graphs.set(key, graph);
+  return graph;
+}
+
+/**
+ * A step from a component to each resource that an authored function of the
+ * component declares an effect on, after change blocks. The traversal order
+ * (compareRelationTraversalSteps) puts the first function and effect in name
+ * order first, so the witness is deterministic.
+ */
+function declaredEffectSteps(model: Model): RelationTraversalStep[] {
+  const steps: RelationTraversalStep[] = [];
+  for (const component of model.components.values()) {
+    if (isAmbiguousVertex(component.name, model)) {
+      continue;
+    }
+    for (const fn of component.functions.values()) {
+      if (fn.generatedAstCandidate || fn.effects.kind !== "complete") {
+        continue;
+      }
+      for (const entry of fn.effects.entries) {
+        const resource = entry.term.target;
+        if (
+          resource === undefined ||
+          !model.resources.has(resource) ||
+          isAmbiguousVertex(resource, model)
+        ) {
+          continue;
+        }
+        steps.push({
+          hyperedge: {
+            name: functionKey(component.name, fn.name),
+            kind: "effect",
+            ordered: true,
+            members: [
+              { endpoint: component.name, index: 0 },
+              { endpoint: resource, index: 1 }
+            ],
+            fingerprintExpectations: [],
+            provenance: entry.provenance
+          },
+          from: component.name,
+          to: resource,
+          effect: formatTerm(entry.term.name, resource)
+        });
+      }
+    }
+  }
+  return steps;
 }
 
 function validPathHyperedges(model: Model): HyperedgeInfo[] {
@@ -352,19 +454,24 @@ function validPathHyperedges(model: Model): HyperedgeInfo[] {
 
 function buildRelationTraversalGraph(
   hyperedges: Iterable<HyperedgeInfo>,
-  kindsFilter: string[]
+  kindsFilter: string[],
+  extraSteps: readonly RelationTraversalStep[] = []
 ): RelationTraversalGraph {
   const allowedKinds = kindsFilter.length === 0 ? undefined : new Set(kindsFilter);
   const adjacency = new Map<string, RelationTraversalStep[]>();
   const vertices = new Set<string>();
 
-  const addStep = (hyperedge: HyperedgeInfo, from: string, to: string): void => {
-    vertices.add(from);
-    vertices.add(to);
-    const steps = adjacency.get(from) ?? [];
-    steps.push({ hyperedge, from, to });
-    adjacency.set(from, steps);
+  const pushStep = (step: RelationTraversalStep): void => {
+    vertices.add(step.from);
+    vertices.add(step.to);
+    const steps = adjacency.get(step.from) ?? [];
+    steps.push(step);
+    adjacency.set(step.from, steps);
   };
+  const addStep = (hyperedge: HyperedgeInfo, from: string, to: string): void => {
+    pushStep({ hyperedge, from, to });
+  };
+  extraSteps.forEach(pushStep);
 
   for (const edge of hyperedges) {
     if (allowedKinds && !allowedKinds.has(edge.kind)) {
@@ -402,11 +509,21 @@ function compareRelationTraversalSteps(
   if (byTarget !== 0) {
     return byTarget;
   }
+  // A declared relation is the stronger witness, so it wins a tie with a step
+  // that a function's effect adds.
+  const byOrigin = Number(left.effect !== undefined) - Number(right.effect !== undefined);
+  if (byOrigin !== 0) {
+    return byOrigin;
+  }
   const byKind = compareCodepointStrings(left.hyperedge.kind, right.hyperedge.kind);
   if (byKind !== 0) {
     return byKind;
   }
-  return compareCodepointStrings(left.hyperedge.name, right.hyperedge.name);
+  const byName = compareCodepointStrings(left.hyperedge.name, right.hyperedge.name);
+  if (byName !== 0) {
+    return byName;
+  }
+  return compareCodepointStrings(left.effect ?? "", right.effect ?? "");
 }
 
 function stronglyConnectedComponents(graph: RelationTraversalGraph): string[][] {

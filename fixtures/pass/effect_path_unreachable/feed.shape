@@ -1,0 +1,42 @@
+module feed
+
+resource PrivateDraft
+
+resource PublishedStory
+
+component DraftStore {
+  owns PrivateDraft
+  grants Read<PrivateDraft>
+  fn loadDrafts
+    source ts("src/drafts/store.ts#loadDrafts")
+    effects complete {
+      Read<PrivateDraft>
+        evidence ts("src/drafts/store.ts#loadDrafts")
+    }
+}
+
+component Feed {
+  fn buildFeed
+    source ts("src/feed/feed.ts#buildFeed")
+    effects complete {
+    }
+}
+
+component Recommender {
+  grants Read<PublishedStory>
+  fn recommend
+    source ts("src/feed/recommender.ts#recommend")
+    effects complete {
+      Read<PublishedStory>
+        evidence ts("src/feed/recommender.ts#recommend")
+    }
+}
+
+relation FeedCallsRecommender {
+  kind calls
+  connects Feed -> Recommender
+}
+
+rule no_feed_to_drafts {
+  forbid path Feed -> PrivateDraft over calls or provides
+}

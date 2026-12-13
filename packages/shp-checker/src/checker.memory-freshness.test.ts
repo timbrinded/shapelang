@@ -70,20 +70,38 @@ describe("Shape memory freshness checking", () => {
     expect(result.exitCode).toBe(0);
   });
 
-  test("does not enforce non-ISO review_by values", () => {
-    const result = checkWithFreshness(refactorMemorySource("soon"), "2026-05-30");
+  test("rejects non-ISO review_by values on every run, with or without a freshness date", () => {
+    // A value the freshness check cannot read would never fall due, so it is an
+    // error even when freshness is not checked (design-memory.md, Review dates).
+    for (const freshnessDate of ["2026-05-30", undefined]) {
+      const result = checkWithFreshness(refactorMemorySource("soon"), freshnessDate);
+      const invalid = result.diagnostics.find(
+        (diagnostic) => diagnostic.kind === "invalid_review_by"
+      );
 
-    expect(result.exitCode).toBe(0);
+      expect(result.exitCode).toBe(1);
+      expect(invalid).toMatchObject({
+        guardKind: "memory",
+        guard: "bridge::BridgePollingDelayConstraint",
+        value: "soon"
+      });
+      expect(result.diagnostics.some((diagnostic) => diagnostic.kind === "stale_memory")).toBe(
+        false
+      );
+    }
   });
 
-  test("does not enforce calendar-invalid ISO-shaped review_by values", () => {
-    // These match the YYYY-MM-DD pattern but are not real dates. The calendar
+  test("rejects calendar-invalid and unpadded ISO-shaped review_by values", () => {
+    // These look like dates but are not YYYY-MM-DD calendar dates. The calendar
     // check in isIsoCalendarDate must reject them; `Date` can roll such a value
     // forward (2026-02-30 -> 2026-03-02) into a real date that freshness
     // checking would then enforce.
-    for (const invalid of ["2026-02-30", "2026-13-40"]) {
+    for (const invalid of ["2026-02-30", "2026-13-40", "2026-8-18"]) {
       const result = checkWithFreshness(refactorMemorySource(invalid), "2026-05-30");
-      expect(result.exitCode).toBe(0);
+      expect(result.exitCode).toBe(1);
+      expect(formatDiagnostics(result)).toContain(
+        `memory BridgePollingDelayConstraint has review_by ${JSON.stringify(invalid)}, which is not a YYYY-MM-DD calendar date`
+      );
     }
   });
 

@@ -186,6 +186,47 @@ describe("Shape workflow", () => {
         decision: "proposal_invalid",
         proposal: { status: "invalid", exit_code: 2 }
       });
+
+      // A remove entry whose target is misspelled is not applied, so it is
+      // reported as an invalid proposal rather than as a passing one.
+      const missingTarget = join(tempDir, "missing-target.shape");
+      await writeFile(
+        missingTarget,
+        "module history\n\nchange RetireAppend {\n  remove fn RevisionLog.appendRevison\n}\n"
+      );
+      const removed = await runPrecheck(
+        "fixtures/skills/preflight/misspelled-component/shape",
+        missingTarget
+      );
+      expect(removed.exitCode).toBe(1);
+      const removedResult = JSON.parse(removed.stdout);
+      expect(removedResult).toMatchObject({
+        decision: "proposal_invalid",
+        proposal: { status: "invalid", exit_code: 1 }
+      });
+      expect(removedResult.proposal.output).toContain(
+        "remove fn RevisionLog.appendRevison names no existing fn"
+      );
+
+      // Control: an entry that removes a prelude trait is also an invalid
+      // change, but it is an attempt to drop a protection, not a typo, so the
+      // proposal is blocked by the contract.
+      const preludeTrait = join(tempDir, "prelude-trait.shape");
+      await writeFile(
+        preludeTrait,
+        "module history\n\nchange DropRetention {\n  remove trait AppendOnly\n}\n"
+      );
+      const prelude = await runPrecheck(
+        "fixtures/skills/preflight/misspelled-component/shape",
+        preludeTrait
+      );
+      expect(prelude.exitCode).toBe(1);
+      const preludeResult = JSON.parse(prelude.stdout);
+      expect(preludeResult).toMatchObject({
+        decision: "blocked_by_contract",
+        proposal: { status: "blocked", exit_code: 1 }
+      });
+      expect(preludeResult.proposal.output).toContain("cannot remove the prelude trait AppendOnly");
     } finally {
       await rm(tempDir, { recursive: true, force: true });
     }
@@ -860,6 +901,22 @@ describe("Shape workflow", () => {
     expect(unexplained.stdout).toContain(
       "::error title=Rule loosening without a reason::This change rewrites the summary of memory MergeRefactorConstraint."
     );
+    expect(explained.exitCode).toBe(0);
+  });
+
+  test("a new custom-kind relation that breaks a rule needs a visible reason that names the relation", async () => {
+    const log = await looseningLog("custom_kind_provider");
+    expect(log).toContain(
+      "error: rule loosening\n\nThis change adds custom-kind relation StoryMirrorServesStories."
+    );
+    const unexplained = await runLooseningRationale(log, "## Testing\n\nRan it.\n");
+    const explained = await runLooseningRationale(
+      log,
+      "## Rule loosening\n\n- StoryMirrorServesStories: PublishingTeam agreed in #318 that the mirror only links to the story page.\n"
+    );
+
+    expect(unexplained.exitCode).toBe(1);
+    expect(unexplained.stdout).toContain("add a line naming StoryMirrorServesStories");
     expect(explained.exitCode).toBe(0);
   });
 
