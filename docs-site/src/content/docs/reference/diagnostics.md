@@ -3,7 +3,7 @@ title: Diagnostics
 description: Every diagnostic that shp prints, with its kind code, the command that emits it, real output, cause, and fix.
 ---
 
-This page lists every diagnostic the checker emits: one parse diagnostic and 36 semantic ones. Each entry is headed by the exact first line that `shp` prints, so pasting that line into page search finds its entry. Where the title varies, the heading uses a placeholder such as `<kind>`, and the entry lists every printed value.
+This page lists every diagnostic the checker emits: one parse diagnostic and 37 semantic ones. Each entry is headed by the exact first line that `shp` prints, so pasting that line into page search finds its entry. Where the title varies, the heading uses a placeholder such as `<kind>`, and the entry lists every printed value.
 
 In the index, `check` stands for every command that runs the semantic checks: `shp check`, `shp coverage`, and the language server (`shp lsp`). `shp obligations` also lists five of them without failing: `missing required context`, `missing required description`, `guarded shape changed`, `invalid reevaluation`, and `stale design memory`.
 
@@ -37,6 +37,8 @@ In the index, `check` stands for every command that runs the semantic checks: `s
 | [`error: missing cited path`](#error-missing-cited-path) | `missing_cited_path` | `shp check --check-cited-paths` | [Change sets](#change-sets) |
 | [`error: rule loosening`](#error-rule-loosening) | `rule_loosening` | `shp check --check-loosening` | [Change sets](#change-sets) |
 | [`error: decision edit`](#error-decision-edit) | `decision_edit` | `shp check --check-loosening` | [Change sets](#change-sets) |
+| [`error: forbidden effect in source`](#error-forbidden-effect-in-source) | `forbidden_effect_in_source` | `shp check --check-source-effects` | [Change sets](#change-sets) |
+| [`warning: no implementation governs source paths`](#warning-no-implementation-governs-source-paths) | `ungoverned_changed_files` | `shp check --changed-files`, `shp coverage` | [Change sets](#change-sets) |
 | [`error: missing required context`](#error-missing-required-context) | `missing_required_context` | `check` | [Design memory](#design-memory) |
 | [`error: missing required description`](#error-missing-required-description) | `missing_required_description` | `check` | [Design memory](#design-memory) |
 | [`error: invalid context target`](#error-invalid-context-target) | `invalid_context_target` | `check` | [Design memory](#design-memory) |
@@ -49,7 +51,7 @@ In the index, `check` stands for every command that runs the semantic checks: `s
 
 ## Reading a diagnostic
 
-Diagnostics judge the declared Shape model. They describe claims in `.shape` files, not the application source that `source` and `evidence` name, which the checker never opens.
+Diagnostics judge the declared Shape model. They describe claims in `.shape` files, not the application source that `source` and `evidence` name, which the checker never opens. The one exception is [`forbidden effect in source`](#error-forbidden-effect-in-source), which reports what a lexical scan of the changed source found.
 
 Every semantic diagnostic has the same layout. This model grants `HardDelete<Revision>` and still fails, because a final forbid on the resource's trait wins over any grant. A rationale records why revisions are kept:
 
@@ -613,7 +615,7 @@ caused by:
 
 ## Change sets
 
-These diagnostics compare the model with a change. The first two need a changed-file list, `stale attestation` needs a base model, and `missing cited path` needs the repository's file list. What counts as a current update, attestation, or bound change is defined in [Keep the Model Current](/shapelang/guides/keep-model-current/).
+These diagnostics compare the model with a change. The first two need a changed-file list, `stale attestation` needs a base model, `missing cited path` needs the repository's file list, and `forbidden effect in source` needs the changed source files. What counts as a current update, attestation, or bound change is defined in [Keep the Model Current](/shapelang/guides/keep-model-current/).
 
 ### `error: governed source changed without current Shape update`
 
@@ -725,7 +727,7 @@ caused by:
 Errors from recorded decisions: rule loosening. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-**Cause.** The change removed or edited a declaration in the rule layer (a `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, or `policy`), or removed a trait from a resource, component, or function. With that edit put back to its base version, the check reports the quoted error, so the edit is what lets the model pass. Here a nightly job deletes old revisions, and the change removed `AppendOnly` from `Revision` so that the final forbid no longer applies. The first line says what the change did: `removes`, `edits`, or `removes trait`. The quoted error is the one the edit silenced, and `caused by` names the declaration at the base and in the change. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) describes how edits are found and which errors count.
+**Cause.** The change removed or edited a declaration in the rule layer (a `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, or `policy`), removed a trait from a resource, component, or function, or removed or changed a resource's `storage`. With that edit put back to its base version, the check reports the quoted error, so the edit is what lets the model pass. Here a nightly job deletes old revisions, and the change removed `AppendOnly` from `Revision` so that the final forbid no longer applies. The first line says what the change did: `removes`, `edits`, `removes trait`, or `removes storage`. The quoted error is the one the edit silenced, and `caused by` names the declaration at the base and in the change. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) describes how edits are found and which errors count.
 
 **Fix.** Restore the base version and change the code instead. The quoted error carries a `Decision` line for each rationale or memory the base model records behind it, quoted as the base wrote it, so a summary rewritten or deleted in the same change does not hide what the edit would undo. [Run Shape in CI](/shapelang/guides/ci/) shows one policy for approving a loosening. If the decision's owner asked for the behaviour, the loosening is their design decision: record their reason as your CI requires.
 
@@ -754,6 +756,49 @@ Errors from recorded decisions: decision edit. Change the code so each decision 
 **Cause.** Compared with the base, the change removed or narrowed a recorded decision. Here a `change` block narrowed `no_feed_to_drafts` to `over provides`, so the feed may now call the draft store. The first line says what the change did and names the declaration last: `removes rule`, `narrows rule`, `narrows trait`, `drops final forbids ... from resource`, `removes resource`, `removes` or `rewrites the summary of` a rationale or memory, `retargets`, `drops guards from`, and so on. The `base:` and `head:` lines show both versions, with module-qualified names; a base endpoint that the change renamed shows its new name as `(now ...)`, and an endpoint that resolves to a different declaration than before shows up as a changed name. The `Decision` lines quote the rationales and memories the base records behind an edited rule or resource. `caused by` cites the base and head declarations and, when a `change` entry made the edit, that entry. Unlike `rule loosening`, this error does not depend on the edit silencing anything. This error is not in the pinned release yet. [Rule loosening and decision edits](/shapelang/reference/cli/#rule-loosening-and-decision-edits) lists every edit it reports and the changes it only lists.
 
 **Fix.** Restore the base version of the decision and change the code instead. If the decision's owner asked for the edit, it is their decision: record their reason as your CI requires.
+
+### `error: forbidden effect in source`
+
+Kind `forbidden_effect_in_source` · emitted by `shp check --changed-files F --check-source-effects`
+
+```text
+error: forbidden effect in source
+
+This change touches src/history/purge.ts, which performs HardDelete on resource Revision.
+src/history/purge.ts:4 targets revisions, the storage of Revision.
+Revision has trait AppendOnly.
+AppendOnly forbids final HardDelete<Revision>.
+evidence: db.deleteFrom("revisions", { createdBefore: before });
+Decision (rationale RevisionsAreRecoverable, why Recoverability, owner HistoryTeam): "Writers must always be able to recover an earlier revision, so revisions are never deleted."
+
+caused by:
+  - src/history/purge.ts:4: HardDelete on revisions
+  - shape/history.shape: resource Revision storage postgres.table
+  - shape/history.shape: resource Revision : AppendOnly
+  - standard prelude: trait AppendOnly forbids final HardDelete<T>
+
+Errors from recorded decisions: forbidden effect in source. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
+```
+
+**Cause.** A changed source file contains a delete, truncate, or table drop that the [analyzer](/shapelang/guides/analyzer/#gate) recognises, with a static target that names a resource, and a trait on that resource finally forbids the effect. The second line says how the target was matched: `the storage of` when it equals one of the resource's `storage` values, `the name of` when no `storage` value matched and it equals the resource's name, ignoring case. The error does not depend on the model: the file may be declared, attested, or missing from the model altogether. When a function that cites the file declares the same effect on the same resource, the declared [`forbidden effect`](#error-forbidden-effect) reports it instead. Test code and the rollback of a migration file are skipped; [Source effects](/shapelang/reference/cli/#source-effects) lists what is read.
+
+This error is not in the pinned release yet.
+
+**Fix.** Change the code so it no longer performs the effect on that resource, for example by hiding rows with a tombstone instead of deleting them. If the decision's owner asked for the behaviour, the forbid itself has to change, which is a decision edit: record their reason as your CI requires. An attestation or a model that leaves the file out does not clear this error, and under `--check-loosening` neither does removing the trait or changing the resource's `storage`: each is reported as a rule loosening.
+
+### `warning: no implementation governs source paths`
+
+Kind `ungoverned_changed_files` · emitted by `shp check --changed-files` and `shp coverage`; never fails the check
+
+```text
+warning: no implementation governs source paths
+
+The changed-file list names 1 file other than a .shape file, but no implementation declares on_change require shape_update, so coverage does not check it against this model.
+```
+
+**Cause.** The changed-file list names at least one file that is not a `.shape` file, and no `implementation` in the model declares `on_change require shape_update`. Coverage then checks nothing, so a passing run says nothing about whether the model kept up with the code.
+
+**Fix.** Add an `implementation` whose `paths` cover the production source and that declares `on_change require shape_update`, as [Governed paths](/shapelang/guides/keep-model-current/#governed-paths) shows.
 
 ## Design memory
 

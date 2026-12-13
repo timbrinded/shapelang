@@ -31,7 +31,7 @@
     "skills:check": "bun scripts/check-skills.ts",
     "shape:check": "bun shp check",
     "shape:ci": "bun run ast:check && bun run format:shape:check && bun shp check --changed-files changed.txt --base-ref \"$(cat changed-base.txt)\" --check-cited-paths && bun shp obligations && bun shp memory",
-    "shape:loosening": "bun shp check --changed-files changed.txt --base-ref \"$(cat changed-base.txt)\" --check-cited-paths --check-loosening",
+    "shape:loosening": "bun shp check --changed-files changed.txt --base-ref \"$(cat changed-base.txt)\" --check-cited-paths --check-loosening --check-source-effects",
     "shape:coverage": "bun shp coverage --changed-files changed.txt --base-ref \"$(cat changed-base.txt)\"",
     "shp": "bun packages/shp-cli/src/index.ts",
     "test": "bun test",

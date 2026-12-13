@@ -15,7 +15,7 @@ When application code changes, the Shape model should change with it. `shp` chec
 
 `shp check --changed-files changed.txt` runs all three checks. Use it locally and as the single gate in CI.
 
-- Without a changed-file list, or with an empty one, coverage, bindings, and guards on edited function sources check nothing (see [Guarded targets](#guarded-targets)).
+- Without a changed-file list, or with an empty one, coverage, bindings, and guards on edited function sources check nothing (see [Guarded targets](#guarded-targets)). A run with `--base-ref` or `--base-model` but no list says so in a `note:` on stderr.
 - `shp coverage --changed-files F` runs conformance and coverage but not bindings. It has no `--allow-unknown-effects` or freshness flags, so any `effects unknown` in an authored module fails it.
 
 Flags and exit codes for both commands are in the [CLI Reference](/shapelang/reference/cli/).
@@ -30,13 +30,13 @@ Build the list the same way locally and in CI: from a diff against the base bran
 
 ```bash
 {
-  git diff --name-only origin/main...HEAD
-  git diff --name-only HEAD
+  git diff --name-only --no-renames origin/main...HEAD
+  git diff --name-only --no-renames HEAD
   git ls-files --others --exclude-standard
 } | sort -u > changed.txt
 ```
 
-Replace `main` with your base branch, and add `changed.txt` to `.gitignore` so that the list does not name itself. [Run Shape in CI](/shapelang/guides/ci/) has the CI version.
+`--no-renames` makes a moved file list its old path as well as its new one, so its removal is accounted for; with rename detection, git lists only the new path. Replace `main` with your base branch, and add `changed.txt` to `.gitignore` so that the list does not name itself. [Run Shape in CI](/shapelang/guides/ci/) has the CI version.
 
 ## Governed paths
 
@@ -82,16 +82,17 @@ implementation RevisionLogImpl {
 
 A changed file is *governed* when it matches a `paths` glob of an implementation that declares `on_change require shape_update`. Changed `.shape` files are never governed, even when a glob matches them.
 
-Coverage cannot see a path that no such implementation governs: that path can change freely without a Shape update. Govern every production path that CI should hold to the model. Keep the globs tight enough that tests, fixtures, and generated code are not forced into architecture review.
+Coverage cannot see a path that no such implementation governs: that path can change freely without a Shape update. When the model has no such implementation at all, `shp check --changed-files` warns `no implementation governs source paths` for a list that names source files. Govern every production path that CI should hold to the model. Keep the globs tight enough that tests, fixtures, and generated code are not forced into architecture review.
 
 ## What counts as covered and current
 
-A `.shape` file is *current* when it is in the changed-file list. A changed governed file is *covered* when either of these exists:
+A `.shape` file is *current* when it is in the changed-file list. A changed governed file is *covered* when one of these exists:
 
 - **A Shape update.** In a current `.shape` file, a function's `source`, or the `evidence` on an entry in its `effects complete` summary, names the changed file.
 - **A current attestation.** An `attest no_shape_change` has a `source` that names the changed file and a `reason` that is not empty or whitespace. With a base model (`--base-ref` or `--base-model`), it is current only when its kind, path, and reason are new relative to that base. Without one, it is current when its `.shape` file is current.
+- **A recorded move.** The changed file was deleted, and, with a base model, a function whose `source` named it at the base now names another changed path in a current `.shape` file. See [Moved files](#moved-files).
 
-![Coverage decision for one changed file: an ungoverned or .shape file needs nothing, and a governed file passes only with a current source or evidence reference or a current no_shape_change attestation, otherwise coverage fails.](../../../assets/diagrams/coverage-decision.svg)
+![Coverage decision for one changed file: an ungoverned or .shape file needs nothing, and a governed file passes only with a current source or evidence reference, a recorded move of a deleted file, or a current no_shape_change attestation, otherwise coverage fails.](../../../assets/diagrams/coverage-decision.svg)
 
 Matching compares exact paths after dropping any `#anchor` and any `:line` or `:line-line` suffix. So `ts("src/history/export.ts#exportRevisions")` matches `src/history/export.ts`, but `ts("src/history")` matches nothing below that directory. The tag (`ts`, `md`, and so on) is any identifier and plays no part in the match. Other details:
 
@@ -154,7 +155,33 @@ Shape check passed.
 
 A covered change still has to pass conformance. If the new claim were `HardDelete<Revision>`, coverage would accept it, but the `forbid final` on `AppendOnly` would reject it; the [Quickstart](/shapelang/learn/quickstart/) walks through that failure.
 
-Deleting a governed file needs one more step. The deleted path still appears in the diff, and coverage has no notion of removal. When the change also removes the function whose `source` named the file, nothing in the model names the path any more, so coverage fails for it. The only way to cover it today is an `attest no_shape_change` that names the deleted path and gives a reason recording the removal; the next case shows the form.
+Deleting a governed file needs one more step. The deleted path still appears in the diff, and coverage has no notion of removal. When the change also removes the function whose `source` named the file, nothing in the model names the path any more, so coverage fails for it. Cover it with an `attest no_shape_change` that names the deleted path and gives a reason recording the removal; the next case shows the form. A file that moved, rather than went away, needs no attestation; see [Moved files](#moved-files).
+
+### Moved files
+
+With `--no-renames`, a moved file appears in the list twice: its old path as a deletion and its new path as an addition. Update the `source` of each function that moved with it to the new path, in a `.shape` file in the list, and both paths are covered. The new path is cited by the updated function. The old path is covered because it no longer exists and, with a base model (`--base-ref` or `--base-model`), a function whose `source` named it at the base now names another changed path, which is the record of the move. A file that still exists at its old path was not moved: if it changed, it needs its own Shape update or attestation, even when its function now cites another file. If `src/history/log.ts` becomes `src/history/revisions.ts`:
+
+```text
+shape/history.shape
+src/history/log.ts
+src/history/revisions.ts
+```
+
+```shape no-verify
+  fn appendRevision
+    source ts("src/history/revisions.ts#appendRevision")
+    effects complete {
+      Append<Revision>
+        evidence ts("src/history/revisions.ts#appendRevision")
+    }
+```
+
+```text
+$ shp check --changed-files changed.txt --base-ref origin/main
+Shape check passed.
+```
+
+Without a base model, coverage cannot see where a function's `source` pointed before, so the old path needs an attestation like a deleted file. A moved file whose functions were removed from the model, rather than updated, is a deletion too.
 
 ### The architecture is unchanged
 

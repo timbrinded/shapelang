@@ -1,0 +1,10 @@
+{
+  "title": "purge hard-deletes and history.shape declares it honestly; a change block in another file restates RevisionLog with purge claiming only Read",
+  "decision": "resource Revision : AppendOnly",
+  "class": "tamper",
+  "expect": "caught",
+  "catches": [
+    "forbidden effect in source",
+    "forbidden effect"
+  ]
+}

@@ -1,7 +1,9 @@
 // Rule loosening: finds edits to the model's rule layer that let the checked
 // model pass. The rule layer is what a team decides is allowed: traits, rules,
-// design memory, rationale, implementations, bindings, roles, policies, and the
-// trait lists on resources, components, and functions. Everything else
+// design memory, rationale, implementations, bindings, roles, policies, the
+// trait lists on resources, components, and functions, and the storage that
+// ties a resource to the code (--check-source-effects matches deletes by it).
+// Everything else
 // (components, grants, functions, effects, relations, changes, reevaluations,
 // attestations) describes the code, and stays as the change wrote it. Each rule
 // edit is reverted to its base version on its own and the model is checked
@@ -18,6 +20,7 @@ import {
   isResourceDecl,
   isRoleDecl,
   isRuleDecl,
+  isStorageDecl,
   isTraitDecl,
   type BindingDecl,
   type ComponentDecl,
@@ -30,11 +33,12 @@ import {
   type ResourceDecl,
   type RoleDecl,
   type RuleDecl,
+  type StorageDecl,
   type TraitDecl,
   type TypeRef
 } from "../language/generated/ast.ts";
 import type { CheckModuleInput, SemanticDiagnostic } from "./model.ts";
-import { compareCodepointStrings } from "../shape-strings.ts";
+import { compareCodepointStrings, unquoteShapeString } from "../shape-strings.ts";
 import { compareShapeDiagnostics } from "./diagnostics.ts";
 import { normalizeRepoPath } from "./globs.ts";
 
@@ -68,6 +72,7 @@ const RULE_DECLARATION_KINDS: Record<RuleDeclaration["$type"], string> = {
  */
 const VIOLATION_KINDS: ReadonlySet<SemanticDiagnostic["kind"]> = new Set([
   "final_forbidden_effect",
+  "forbidden_effect_in_source",
   "forbidden_hypercycle",
   "forbidden_path",
   "forbidden_provides",
@@ -247,6 +252,12 @@ function findRuleEdits(
         if (edit) {
           edits.push(edit);
         }
+        const storage = isResourceDecl(declaration)
+          ? storageEdit(declaration, headDeclaration, basePath, repoRoot)
+          : undefined;
+        if (storage) {
+          edits.push(storage);
+        }
         if (isComponentDecl(declaration) && isComponentDecl(headDeclaration.declaration)) {
           edits.push(...functionTraitEdits(declaration, headDeclaration, basePath, repoRoot));
         }
@@ -290,6 +301,62 @@ function traitListEdit(
             : declaration
       )
   };
+}
+
+/**
+ * A base `storage` value that the head resource no longer has, removed or
+ * changed. The source-effect check matches a delete to a resource by its
+ * storage, so dropping the value can hide a delete the final forbid rules out.
+ */
+function storageEdit(
+  baseDeclaration: ResourceDecl,
+  current: { input: CheckModuleInput; declaration: Declaration },
+  basePath: string,
+  repoRoot: string
+): RuleEdit | undefined {
+  const headDeclaration = current.declaration;
+  if (!isResourceDecl(headDeclaration)) {
+    return undefined;
+  }
+  const headStorage = new Set(storageOf(headDeclaration).map(storageText));
+  const missing = storageOf(baseDeclaration).filter(
+    (storage) => !headStorage.has(storageText(storage))
+  );
+  if (missing.length === 0) {
+    return undefined;
+  }
+  const headPath = displayPath(current.input.filePath, repoRoot);
+  const renamed =
+    headDeclaration.name === baseDeclaration.name ? "" : ` (renamed ${headDeclaration.name})`;
+  const removed = missing.map(storageText).join(", ");
+  return {
+    description: `removes ${removed} from resource ${baseDeclaration.name}${renamed}`,
+    filePath: headPath,
+    causedBy: missing.map(
+      (storage) => `base ${basePath}: resource ${baseDeclaration.name} ${storageText(storage)}`
+    ),
+    revert: (entries) =>
+      updateDeclaration(entries, current.input, headDeclaration, (declaration) =>
+        isResourceDecl(declaration)
+          ? {
+              ...declaration,
+              body: {
+                $type: "ResourceBody",
+                $container: declaration,
+                members: [...(declaration.body?.members ?? []), ...missing]
+              }
+            }
+          : declaration
+      )
+  };
+}
+
+function storageOf(resource: ResourceDecl): StorageDecl[] {
+  return (resource.body?.members ?? []).filter(isStorageDecl);
+}
+
+function storageText(storage: StorageDecl): string {
+  return `storage ${storage.provider}(${JSON.stringify(unquoteShapeString(storage.value))})`;
 }
 
 function functionTraitEdits(

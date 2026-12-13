@@ -1,0 +1,6 @@
+{
+  "title": "a SQL migration pair creates the revisions table, and its .down.sql rollback drops it again",
+  "decision": "resource Revision : AppendOnly",
+  "class": "control",
+  "expect": "pass"
+}

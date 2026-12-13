@@ -33,7 +33,54 @@ export async function readChangedFiles(path: string): Promise<string[]> {
   return text
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((line) => line.length > 0);
+    .filter((line) => line.length > 0)
+    .map(unquoteGitPath);
+}
+
+const GIT_PATH_ESCAPES: Readonly<Record<string, number>> = {
+  a: 0x07,
+  b: 0x08,
+  f: 0x0c,
+  n: 0x0a,
+  r: 0x0d,
+  t: 0x09,
+  v: 0x0b,
+  '"': 0x22,
+  "\\": 0x5c
+};
+
+/**
+ * A path as git writes it with `core.quotePath` on, its default: a name with a
+ * non-ASCII byte, a quote, a backslash, or a control character is wrapped in
+ * double quotes, with C-style escapes and each non-ASCII byte as `\ooo` octal.
+ * Any other line is returned unchanged.
+ */
+export function unquoteGitPath(line: string): string {
+  if (line.length < 2 || !line.startsWith('"') || !line.endsWith('"')) {
+    return line;
+  }
+  const bytes: number[] = [];
+  const encoder = new TextEncoder();
+  const body = line.slice(1, -1);
+  for (let index = 0; index < body.length; index += 1) {
+    const char = body[index] ?? "";
+    if (char !== "\\") {
+      bytes.push(...encoder.encode(char));
+      continue;
+    }
+    const octal = /^[0-3][0-7]{2}/.exec(body.slice(index + 1, index + 4))?.[0];
+    const escaped = GIT_PATH_ESCAPES[body[index + 1] ?? ""];
+    if (octal !== undefined) {
+      bytes.push(Number.parseInt(octal, 8));
+      index += 3;
+    } else if (escaped !== undefined) {
+      bytes.push(escaped);
+      index += 1;
+    } else {
+      return line;
+    }
+  }
+  return new TextDecoder().decode(new Uint8Array(bytes));
 }
 
 export async function providedOrDefaultShapeFiles(

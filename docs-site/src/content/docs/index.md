@@ -30,7 +30,7 @@ Claims live in `.shape` files under `shape/`. Together the files form the Shape 
 
 ## The boundary
 
-Shape judges only the declared Shape model. `shp check` reads `.shape` files and, when given, a changed-file list. It never opens or runs the application source that `source` and `evidence` refs name. It does not prove that the implementation matches the claims, and it does not replace tests, typechecks, or code review.
+Shape judges only the declared Shape model. `shp check` reads `.shape` files and, when given, a changed-file list. It never runs application source, and it reads it only under `--check-source-effects` (not in the pinned release yet), which scans the changed files lexically for deletes, truncates, and table drops that a recorded final forbid rules out. It does not prove that the implementation matches the claims, and it does not replace tests, typechecks, or code review.
 
 A passing check means the claims are coherent with each other. When CI also supplies a changed-file list, a pass also covers the change-set checks described under [Where Shape sits in review](#where-shape-sits-in-review). Whether the claims describe the code truthfully is decided in review.
 
@@ -104,11 +104,11 @@ Errors from recorded decisions: forbidden effect. Change the code so each decisi
 
 The diagnostic names the claim that failed and the declarations that caused it. The grant does not help, because a final forbid on a resource's trait wins over any grant.
 
-The `source` and `evidence` refs point at the purge code, but the checker never opens that file. Reviewers follow the refs to check the claim against the code, and coverage uses their paths to match changed source files to the model. The [Quickstart](/shapelang/learn/quickstart/) builds this model step by step and shows how to resolve the failure.
+The `source` and `evidence` refs point at the purge code, but the checker never opens a ref to check the claim; `--check-source-effects` (not in the pinned release yet) scans changed files whatever the refs say. Reviewers follow the refs to check the claim against the code, and coverage uses their paths to match changed source files to the model. The [Quickstart](/shapelang/learn/quickstart/) builds this model step by step and shows how to resolve the failure.
 
 ## Where Shape sits in review
 
-![shp check reads only the authored .shape files and changed.txt and accepts or rejects them; the application source that evidence refs point at stays outside the checker, judged by tests, typechecks, and code review.](../../assets/diagrams/product-boundary.svg)
+![shp check reads the authored .shape files and changed.txt, and reads changed source lexically only under --check-source-effects, then accepts or rejects the claims; it never runs the application source that evidence refs point at, which tests, typechecks, and code review still judge.](../../assets/diagrams/product-boundary.svg)
 
 In a pull request that touches the architecture, three parties act on the same change:
 
@@ -124,7 +124,7 @@ Tests, typechecks, and code review keep running beside Shape.
 - **Unknown effects must be explicit.** Write `effects unknown` while a function's effects are not known, because an empty `effects complete {}` claims the function has none. Strict `shp check` rejects `effects unknown` in authored modules, so unresolved analysis fails the check.
 - **Coverage checks that the model changed, not that it is right.** A function `source` or effect `evidence` ref for the changed path satisfies coverage whenever its `.shape` file is part of the change, and so does a `no_shape_change` attestation that is new relative to the base model, whether or not the claim is accurate. See [Keep the Model Current](/shapelang/guides/keep-model-current/).
 - **Guards fire only from `change` declarations.** A guard requires a `reevaluation` when a `change` declaration modifies or removes its target; editing the target's declaration in place in the Shape model triggers nothing. See [Design Memory](/shapelang/concepts/design-memory/).
-- **Hints and drafts are advisory.** `shp analyze`, `shp ast`, and `shp author` inform the author; only `shp check` decides whether the model passes. `shp analyze --shape-files` exits 1 when it reports a warning, but it never changes the result of `shp check`. See [Analyzer Hints](/shapelang/guides/analyzer/).
+- **Hints and drafts are advisory.** `shp analyze`, `shp ast`, and `shp author` inform the author; only `shp check` decides whether the model passes. `shp analyze --shape-files` exits 1 when it reports a warning, but it never changes the result of `shp check`. The one route from analyzer hints to a result is `shp check --check-source-effects` (not in the pinned release yet), which fails a change whose source deletes, truncates, or drops a resource that a final forbid protects. See [Analyzer Hints](/shapelang/guides/analyzer/).
 
 ## Reading paths
 

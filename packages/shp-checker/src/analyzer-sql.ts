@@ -27,6 +27,38 @@ type SqlIdentifierSegmentRead = AnalyzerTargetSegment & {
   end: number;
 };
 
+/** A comment line that starts the down section of a SQL migration (dbmate, sql-migrate, goose). */
+const SQL_DOWN_MARKER = /^[ \t]*--[ \t]*(?:migrate:down|\+migrate[ \t]+down|\+goose[ \t]+down)\b/i;
+
+/** A comment line that starts an up section, which ends a down section. */
+const SQL_UP_MARKER = /^[ \t]*--[ \t]*(?:migrate:up|\+migrate[ \t]+up|\+goose[ \t]+up)\b/i;
+
+/**
+ * The spans of rollback SQL: the whole of a `.down.sql` file, or each section
+ * that follows a down marker comment, up to the next up marker or the end.
+ */
+export function collectSqlRollbackSpans(sourcePath: string, source: string): SourceSpan[] {
+  if (sourcePath.toLowerCase().endsWith(".down.sql")) {
+    return [{ start: 0, end: source.length }];
+  }
+  const spans: SourceSpan[] = [];
+  let downStart: number | undefined;
+  let lineStart = 0;
+  for (const line of source.split("\n")) {
+    if (SQL_DOWN_MARKER.test(line)) {
+      downStart ??= lineStart;
+    } else if (SQL_UP_MARKER.test(line) && downStart !== undefined) {
+      spans.push({ start: downStart, end: lineStart });
+      downStart = undefined;
+    }
+    lineStart += line.length + 1;
+  }
+  if (downStart !== undefined) {
+    spans.push({ start: downStart, end: source.length });
+  }
+  return spans;
+}
+
 export function scanDestructiveSql(source: string, lexical: LexicalScan): SqlMatch[] {
   const matches: SqlMatch[] = [];
   const { masked } = lexical;

@@ -319,7 +319,12 @@ describe("#61 coverage/bindings enforcement vs vacuity + self-model dogfood", ()
       });
 
       expect(result.ok).toBe(false);
-      expect(diagnosticKinds(result)).toEqual(["invalid_implementation"]);
+      // The rejected implementation governs nothing, so the changed file is
+      // also reported as unchecked.
+      expect(diagnosticKinds(result)).toEqual([
+        "invalid_implementation",
+        "ungoverned_changed_files"
+      ]);
       const diagnostic = requireDiagnostic(result, "invalid_implementation");
       expect(diagnostic.name).toBe("audit::AuditStoreImpl");
       expect(diagnostic.reason).toContain("shape_delta");

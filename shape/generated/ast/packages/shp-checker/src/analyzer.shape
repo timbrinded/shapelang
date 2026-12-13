@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource AnalyzerModuleAnalyzeSourceTextAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/analyzer.ts#analyzeSourceText")
-  fingerprint ast.semantic_subtree_v1("sha256:a2641146c25106dded9e07f031592b635fdf09be9af8f112a143727280e2dc23")
+  fingerprint ast.semantic_subtree_v1("sha256:3b0b51489f0c01a07a87b8e06020157aa082e6646a4a541413d0eb004f1eb5e0")
 }
 
 resource AnalyzerModuleCallEvidenceSpanAstAnchor : GeneratedAstAnchor {
@@ -28,7 +28,7 @@ resource AnalyzerModuleCollectLineStartsAstAnchor : GeneratedAstAnchor {
 
 resource AnalyzerModuleCollectRawSqlMatchesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/analyzer.ts#collectRawSqlMatches")
-  fingerprint ast.semantic_subtree_v1("sha256:616fbde0a82a852e0bf8ffdb1cf638b5a41604e0b4259c14d0256b71589a3303")
+  fingerprint ast.semantic_subtree_v1("sha256:138cfa97329dc74044d0cb267f62f9f1484910dbdd7c149da76e5f67dba035f9")
 }
 
 resource AnalyzerModuleCollectSqlFileMatchesAstAnchor : GeneratedAstAnchor {
@@ -56,6 +56,11 @@ resource AnalyzerModuleFindDirectRawSqlLiteralAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:a5790560280c9e15e96b301eb9ecfbd7b083a6f09c0e7a7ff4b4e5e159d892f0")
 }
 
+resource AnalyzerModuleFirstIdentifierStartAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer.ts#firstIdentifierStart")
+  fingerprint ast.semantic_subtree_v1("sha256:2ae6d15135d0274de621305e77192d25a8a14dd2442468bb5524bd95f0b55c0b")
+}
+
 resource AnalyzerModuleIsDirectArgumentBoundaryAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/analyzer.ts#isDirectArgumentBoundary")
   fingerprint ast.semantic_subtree_v1("sha256:e54e25c5c75de2cb99ce64a5611fe9a24aa29747a98c2495903451c60de9d01e")
@@ -79,6 +84,11 @@ resource AnalyzerModuleLineNumberAtOffsetAstAnchor : GeneratedAstAnchor {
 resource AnalyzerModuleLineStartOffsetAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/analyzer.ts#lineStartOffset")
   fingerprint ast.semantic_subtree_v1("sha256:c3f3f1dd825f88054bf54dc849611f2308ca886d9de6f4fc77f9abe04b949825")
+}
+
+resource AnalyzerModuleRawSqlLiteralMatchesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer.ts#rawSqlLiteralMatches")
+  fingerprint ast.semantic_subtree_v1("sha256:fe015019e2e650fa3b017f5d12a23d725ef0ae2e3a107d110e46ccfe613593ef")
 }
 
 resource AnalyzerModuleReadDirectLibraryTargetAstAnchor : GeneratedAstAnchor {
@@ -127,6 +137,9 @@ component AnalyzerModule : GeneratedCandidate {
   fn findDirectRawSqlLiteral
     source ts("packages/shp-checker/src/analyzer.ts#findDirectRawSqlLiteral")
     effects unknown
+  fn firstIdentifierStart
+    source ts("packages/shp-checker/src/analyzer.ts#firstIdentifierStart")
+    effects unknown
   fn isDirectArgumentBoundary
     source ts("packages/shp-checker/src/analyzer.ts#isDirectArgumentBoundary")
     effects unknown
@@ -141,6 +154,9 @@ component AnalyzerModule : GeneratedCandidate {
     effects unknown
   fn lineStartOffset
     source ts("packages/shp-checker/src/analyzer.ts#lineStartOffset")
+    effects unknown
+  fn rawSqlLiteralMatches
+    source ts("packages/shp-checker/src/analyzer.ts#rawSqlLiteralMatches")
     effects unknown
   fn readDirectLibraryTarget
     source ts("packages/shp-checker/src/analyzer.ts#readDirectLibraryTarget")
@@ -157,7 +173,7 @@ relation AnalyzerModuleAnalyzeSourceTextGeneratedFromAnalyzerModuleAnalyzeSource
   kind generated_from
   connects AnalyzerModule -> AnalyzerModuleAnalyzeSourceTextAstAnchor
   roles { AnalyzerModule as generated, AnalyzerModuleAnalyzeSourceTextAstAnchor as syntax }
-  expects AnalyzerModuleAnalyzeSourceTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a2641146c25106dded9e07f031592b635fdf09be9af8f112a143727280e2dc23")
+  expects AnalyzerModuleAnalyzeSourceTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3b0b51489f0c01a07a87b8e06020157aa082e6646a4a541413d0eb004f1eb5e0")
   summary "fn AnalyzerModule.analyzeSourceText generated from typescript function_declaration at packages/shp-checker/src/analyzer.ts#analyzeSourceText."
 }
 
@@ -189,7 +205,7 @@ relation AnalyzerModuleCollectRawSqlMatchesGeneratedFromAnalyzerModuleCollectRaw
   kind generated_from
   connects AnalyzerModule -> AnalyzerModuleCollectRawSqlMatchesAstAnchor
   roles { AnalyzerModule as generated, AnalyzerModuleCollectRawSqlMatchesAstAnchor as syntax }
-  expects AnalyzerModuleCollectRawSqlMatchesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:616fbde0a82a852e0bf8ffdb1cf638b5a41604e0b4259c14d0256b71589a3303")
+  expects AnalyzerModuleCollectRawSqlMatchesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:138cfa97329dc74044d0cb267f62f9f1484910dbdd7c149da76e5f67dba035f9")
   summary "fn AnalyzerModule.collectRawSqlMatches generated from typescript function_declaration at packages/shp-checker/src/analyzer.ts#collectRawSqlMatches."
 }
 
@@ -233,6 +249,14 @@ relation AnalyzerModuleFindDirectRawSqlLiteralGeneratedFromAnalyzerModuleFindDir
   summary "fn AnalyzerModule.findDirectRawSqlLiteral generated from typescript function_declaration at packages/shp-checker/src/analyzer.ts#findDirectRawSqlLiteral."
 }
 
+relation AnalyzerModuleFirstIdentifierStartGeneratedFromAnalyzerModuleFirstIdentifierStartAstAnchor {
+  kind generated_from
+  connects AnalyzerModule -> AnalyzerModuleFirstIdentifierStartAstAnchor
+  roles { AnalyzerModule as generated, AnalyzerModuleFirstIdentifierStartAstAnchor as syntax }
+  expects AnalyzerModuleFirstIdentifierStartAstAnchor fingerprint ast.semantic_subtree_v1("sha256:2ae6d15135d0274de621305e77192d25a8a14dd2442468bb5524bd95f0b55c0b")
+  summary "fn AnalyzerModule.firstIdentifierStart generated from typescript function_declaration at packages/shp-checker/src/analyzer.ts#firstIdentifierStart."
+}
+
 relation AnalyzerModuleIsDirectArgumentBoundaryGeneratedFromAnalyzerModuleIsDirectArgumentBoundaryAstAnchor {
   kind generated_from
   connects AnalyzerModule -> AnalyzerModuleIsDirectArgumentBoundaryAstAnchor
@@ -271,6 +295,14 @@ relation AnalyzerModuleLineStartOffsetGeneratedFromAnalyzerModuleLineStartOffset
   roles { AnalyzerModule as generated, AnalyzerModuleLineStartOffsetAstAnchor as syntax }
   expects AnalyzerModuleLineStartOffsetAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c3f3f1dd825f88054bf54dc849611f2308ca886d9de6f4fc77f9abe04b949825")
   summary "fn AnalyzerModule.lineStartOffset generated from typescript function_declaration at packages/shp-checker/src/analyzer.ts#lineStartOffset."
+}
+
+relation AnalyzerModuleRawSqlLiteralMatchesGeneratedFromAnalyzerModuleRawSqlLiteralMatchesAstAnchor {
+  kind generated_from
+  connects AnalyzerModule -> AnalyzerModuleRawSqlLiteralMatchesAstAnchor
+  roles { AnalyzerModule as generated, AnalyzerModuleRawSqlLiteralMatchesAstAnchor as syntax }
+  expects AnalyzerModuleRawSqlLiteralMatchesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:fe015019e2e650fa3b017f5d12a23d725ef0ae2e3a107d110e46ccfe613593ef")
+  summary "fn AnalyzerModule.rawSqlLiteralMatches generated from typescript function_declaration at packages/shp-checker/src/analyzer.ts#rawSqlLiteralMatches."
 }
 
 relation AnalyzerModuleReadDirectLibraryTargetGeneratedFromAnalyzerModuleReadDirectLibraryTargetAstAnchor {

@@ -203,7 +203,7 @@ A function marked `unsafe` must also declare a non-empty `reason`, a non-empty `
 A function's `source` names the code that implements the function, and each effect entry's `evidence` names the code that performs that effect. Both are optional and written `tag("path#symbol")`:
 
 - The tag is any identifier, such as `ts`, `rust`, `test`, or `md`, and is never validated.
-- `shp check` never opens the path and does not validate the anchor.
+- `shp check` never opens a ref to check the claim and does not validate the anchor; `--check-source-effects` (not in the pinned release yet) scans changed files whatever the refs say.
 - A function has at most one `source`, and each effect entry at most one `evidence`.
 - The `forbidden effect` diagnostic prints the offending entry's `evidence:` line.
 

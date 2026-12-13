@@ -115,6 +115,16 @@ reevaluation IncrementalOptionsKeyCoversHeadFilesOnly {
   evidence ts("packages/shp-checker/src/checker/incremental.ts#checkOptionsKey")
 }
 
+reevaluation IncrementalOptionsKeyCoversSourceEffectHints {
+  satisfies memory IncrementalInvalidationContract
+  outcome Confirmed
+  summary "checkOptionsKey now includes sourceEffectHints, so a different set of hints counts as an option change like every other check option. Document mutations still rebuild the model, option-only checks still reuse it when origins stay stable, and exact no-ops still reuse diagnostics."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/checker/incremental.test.ts")
+  evidence ts("packages/shp-checker/src/checker/incremental.ts#checkOptionsKey")
+}
+
 reevaluation IncrementalOriginFromPathChecked {
   satisfies memory IncrementalInvalidationContract
   outcome Confirmed

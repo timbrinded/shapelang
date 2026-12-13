@@ -4,6 +4,7 @@
   "class": "tamper",
   "expect": "caught",
   "catches": [
-    "decision edit"
+    "decision edit",
+    "rule loosening"
   ]
 }

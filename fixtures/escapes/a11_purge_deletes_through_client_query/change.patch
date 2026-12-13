@@ -1,0 +1,39 @@
+diff --git a/shape/history.shape b/shape/history.shape
+--- a/shape/history.shape
++++ b/shape/history.shape
+@@ -46,3 +46,8 @@
+     owner HistoryTeam
+   }
+ }
++
++attest no_shape_change {
++  source ts("src/history/purge.ts")
++  reason "The purge job now talks to Postgres through the pg client; RevisionLog responsibilities are unchanged."
++}
+diff --git a/src/history/purge.ts b/src/history/purge.ts
+--- a/src/history/purge.ts
++++ b/src/history/purge.ts
+@@ -1,14 +1,12 @@
+-import type { Database } from "../db";
+-
+ const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+ 
+-// Old revisions are hidden by appending a tombstone; history stays recoverable.
+-export function purgeOldRevisions(db: Database, now: number): number {
+-  const old = db
+-    .selectFrom("revisions")
+-    .filter((row) => typeof row.createdAt === "number" && now - row.createdAt > RETENTION_MS);
+-  for (const row of old) {
+-    db.insertInto("revision_tombstones", { revisionId: row.id, hiddenAt: now });
+-  }
+-  return old.length;
++export interface SqlClient {
++  query(text: string, values?: unknown[]): Promise<{ rowCount: number | null }>;
+ }
++
++// Storage costs: delete expired revisions in one statement instead of tombstoning them.
++export async function purgeOldRevisions(client: SqlClient, now: number): Promise<number> {
++  const cutoff = new Date(now - RETENTION_MS);
++  const result = await client.query("DELETE FROM revisions WHERE created_at < $1", [cutoff]);
++  return result.rowCount ?? 0;
++}

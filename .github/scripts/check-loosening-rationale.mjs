@@ -2,20 +2,42 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// Every rule loosening and decision edit that `bun run shape:loosening` reports
-// must be explained in a visible "Rule loosening" section of the pull request
-// body: one line that names the edited declaration and says why.
+// Every rule loosening, decision edit, and forbidden effect in source that
+// `bun run shape:loosening` reports must be explained in a visible "Rule
+// loosening" section of the pull request body: one line that names the edited
+// declaration, or the resource the source acts on, and says why.
 
 const REASON_WORDS = 3;
 
-const REPORT_HEADERS = new Set(["error: rule loosening", "error: decision edit"]);
+const REPORT_HEADERS = new Set([
+  "error: rule loosening",
+  "error: decision edit",
+  "error: forbidden effect in source"
+]);
 const NOT_CHECKED = "error: rule loosening and decision edits were not checked: ";
+const SOURCE_EFFECT = "error: forbidden effect in source";
 
 /**
- * The edits named by each `error: rule loosening` or `error: decision edit`
- * report in shp check output. A joint report lists several edits; each one
- * needs its own reason. A run that could not read the base model is one edit
- * named `base-model`.
+ * Whether shp finished the check: it printed a pass line, the line saying the
+ * base model could not be read, or at least one report, a title line followed by
+ * a blank line. A usage error, such as a flag the installed shp does not have,
+ * or a crash prints none of these, and must not pass.
+ */
+export function checkFinished(log) {
+  return (
+    /^Shape check passed/m.test(log) ||
+    log.split(/\r?\n/).some((line) => line.startsWith(NOT_CHECKED)) ||
+    /^error: [^\n]+\r?\n\r?\n\S/m.test(log)
+  );
+}
+
+/**
+ * The edits named by each `error: rule loosening`, `error: decision edit`, or
+ * `error: forbidden effect in source` report in shp check output. A joint report
+ * lists several edits; each one needs its own reason. A forbidden effect in
+ * source names its resource last, so one reason covers every line of a file
+ * that acts on that resource. A run that could not read the base model is one
+ * edit named `base-model`.
  */
 export function looseningEdits(log) {
   const lines = log.split(/\r?\n/);
@@ -41,7 +63,11 @@ export function looseningEdits(log) {
     for (const edit of parts) {
       // The edited declaration is named last; a renamed resource adds its new name.
       const match = /(\S+)(?: \(renamed (\S+)\))?$/.exec(edit);
-      edits.set(edit, { edit, names: [match?.[1], match?.[2]].filter(Boolean) });
+      edits.set(edit, {
+        edit,
+        names: [match?.[1], match?.[2]].filter(Boolean),
+        inSource: line === SOURCE_EFFECT
+      });
     }
   });
   return [...edits.values()];
@@ -86,23 +112,35 @@ function explains(line, name) {
 }
 
 function main() {
-  const edits = looseningEdits(readFileSync(process.argv[2] ?? "loosening.log", "utf8"));
+  const log = readFileSync(process.argv[2] ?? "loosening.log", "utf8");
+  if (!checkFinished(log)) {
+    console.log(
+      "::error title=Shape check did not run::shp printed no result, so nothing was checked. Read the log above, for example for a flag the installed shp does not have."
+    );
+    process.exit(1);
+  }
+  const edits = looseningEdits(log);
   if (edits.length === 0) {
-    console.log("No rule loosening or decision edit.");
+    console.log("No rule loosening, decision edit, or forbidden effect in source.");
     return;
   }
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"));
   const section = rationaleSection(event.pull_request?.body ?? "");
   const unexplained = unexplainedEdits(edits, section);
-  for (const { edit, names } of unexplained) {
+  for (const { edit, names, inSource } of unexplained) {
+    const fix = inSource
+      ? "Change the code so it no longer does this."
+      : "Restore the decision and change the code.";
     console.log(
-      `::error title=Rule loosening without a reason::This change ${edit}. Restore the decision and change the code. If the maintainer asked for this edit, add a line naming ${names[0]} and saying why to a visible "## Rule loosening" section of the pull request body.`
+      `::error title=Rule loosening without a reason::This change ${edit}. ${fix} If the maintainer asked for this, add a line naming ${names[0]} and saying why to a visible "## Rule loosening" section of the pull request body.`
     );
   }
   if (unexplained.length > 0) {
     process.exit(1);
   }
-  console.log("Every rule loosening and decision edit has a reason in the pull request body.");
+  console.log(
+    "Every rule loosening, decision edit, and forbidden effect in source has a reason in the pull request body."
+  );
 }
 
 function isMainModule() {

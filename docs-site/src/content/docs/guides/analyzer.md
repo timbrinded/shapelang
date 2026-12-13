@@ -3,7 +3,7 @@ title: Analyzer Hints
 description: Scan source files for obvious hard deletes, truncates, and table drops with shp analyze, and compare them with the effects the Shape model declares.
 ---
 
-`shp analyze` scans source files lexically for a small set of obvious destructive operations (hard deletes, truncates, and table drops) and reports each one as a hint. Given Shape files, it compares each hint with the effects the model declares and warns where the two disagree. Its output is advisory. `shp check` never reads it, and a clean run does not show that a model's effects are complete; the checker still judges only the declared model.
+`shp analyze` scans source files lexically for a small set of obvious destructive operations (hard deletes, truncates, and table drops) and reports each one as a hint. Given Shape files, it compares each hint with the effects the model declares and warns where the two disagree. Its output is advisory, and a clean run does not show that a model's effects are complete. `shp check` reads changed source only under `--check-source-effects`, lexically, to test recorded final forbids; it never runs it. That use is described under [Gate](#gate).
 
 ## Two modes
 
@@ -172,12 +172,13 @@ A file ending in `.sql` (in any case) is read with the SQL scanner. Every other 
 | `prisma.model.delete(...)` or `.deleteMany(...)`, also on `tx` | `HardDelete` | The model property |
 | `db.delete(t)`, `tx.delete(t)`, or `trx.delete(t)` (Drizzle style) | `HardDelete` | The identifier argument |
 | Raw SQL passed to `db`, `tx`, or `trx` `.execute(...)` or `.executeQuery(...)`, or to `prisma`, `tx`, or `trx` `.$executeRaw` or `.$executeRawUnsafe` | As for the SQL forms | As for the SQL forms |
+| Raw SQL passed to `.query(...)` or `.raw(...)` on any receiver (node-postgres, knex), or written as a `sql`-tagged template on its own (postgres.js, Kysely), when its first statement is one of the SQL forms above | As for the SQL forms | As for the SQL forms |
 
 These details decide whether a hint appears and whether it carries a target:
 
 - A comma-separated SQL target list produces one hint per table, in source order.
 - For the literal and identifier forms, a target is recorded only when the first argument is a static string literal (or, for Drizzle, an identifier) followed by `)` or `,`. Otherwise the hint appears without `target=`.
-- In TypeScript, matches count only outside comments and string literals. SQL text inside a string is scanned only when the literal is the first argument of a raw-SQL sink and is followed by `)` or `,`. Any sink also accepts a `sql`-tagged template there, and `$executeRaw` and `$executeRawUnsafe` also accept a tagged template directly.
+- In TypeScript, matches count only outside comments and string literals. SQL text inside a string is scanned only when the literal is the first argument of a raw-SQL sink and is followed by `)` or `,`. Any sink also accepts a `sql`-tagged template there, and `$executeRaw` and `$executeRawUnsafe` also accept a tagged template directly. `.query` and `.raw` also carry SQL that changes nothing, and a `sql` tag also builds fragments, so their text is scanned only when its first statement is a `DELETE ... FROM`, `TRUNCATE`, or `DROP TABLE`: `client.query("SELECT * FROM revisions")` produces no hint, and neither does `client.query("SELECT 1; DELETE FROM revisions")`.
 - A raw-SQL literal must be closed and static. A template containing `${...}` produces no hint at all.
 - In SQL, the destructive keyword must be the first token of its statement; statements end at `;`. Whitespace, newlines, and comments (`--`, `#`, `/* */`) may separate the keywords, so a multiline `DELETE ... FROM` is found. Quoted text is ignored, and quoted identifiers keep their quoting for target comparison.
 - SQL dollar-quoted text (`$$...$$` or `$tag$...$tag$`) is ignored. A tag follows PostgreSQL's identifier rules without `$`, and the closing tag must match exactly, including case. A dollar quote is not recognised directly after a letter, digit, underscore, `$`, or non-ASCII character.
@@ -192,12 +193,56 @@ The analyzer is a lexical scanner. The cases below produce no hint, a wrong hint
 - Statements inside dollar-quoted text, including the bodies of `CREATE FUNCTION` and `DO` blocks, which PostgreSQL runs as PL/pgSQL.
 - SQL between two uses of a SQLite parameter shaped like `$name$`. The scanner reads SQL as PostgreSQL, so it takes the pair for a dollar quote.
 - SQL held in a variable, built at runtime, or interpolated into a template.
-- Raw SQL sent through other calls, such as `$queryRawUnsafe` or Kysely's `` sql`...`.execute(db) `` form, and receivers under other names, including project aliases and dynamic call targets.
+- Raw SQL sent through other calls, such as `$queryRawUnsafe` or postgres.js `sql.unsafe(...)`, and receivers under other names, including project aliases and dynamic call targets.
+- A `sql` tag with type arguments, such as Kysely's `` sql<number>`DELETE FROM revisions` ``. The scanner reads a template only directly after `sql`.
+- A `.query`, `.raw`, or bare `sql`-tagged text whose first statement is not destructive, such as `BEGIN; DELETE FROM revisions; COMMIT`. `DROP SCHEMA` is never reported, because it names no table.
+- Text passed to `.query` or `.raw` that is not SQL but reads as destructive SQL. `client.query("delete from the list")` gives a `HardDelete` hint whose target is `the`.
 - Control flow, which is never evaluated. A delete in a branch that never runs is still reported.
 - Singular and plural forms of names, which never match each other.
 - JavaScript regular-expression literals, which are not masked, so their contents are scanned as code.
 - Language-aware analysis outside SQL and TypeScript. Python, Go, Rust, and Swift files are read with the TypeScript matchers, so an empty result for them says nothing about their effects. Swift support in [`shp ast`](/shapelang/guides/ast-drafts/) adds no Swift effect analysis.
 - Function forms the anchor pass does not recognise: concise arrow functions, callbacks passed to other calls, literal return types such as `function f(): "done" {`, assigned arrows with a line break between `=` and the parameter list, and malformed scopes. Hints inside them stay unanchored.
+
+## Gate
+
+`shp check --changed-files changed.txt --check-source-effects` runs the same scanner over every changed file that still exists and ends in `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, or `.sql`, whether or not an implementation governs it. The flag is not in the pinned release yet; use it once `shp check --help` lists it. It does not compare hints with declared effects. It asks one question: does the changed code delete, truncate, or drop a resource that a final forbid protects? Each such hint fails the check with [`error: forbidden effect in source`](/shapelang/reference/diagnostics/#error-forbidden-effect-in-source), whatever the model says about the file. The analyzer still reads the files; the checker receives only its hints.
+
+With the `storage` line from the worked example in place, but `purgeOldRevisions` left out of the model, and `src/history/purge.ts` in `changed.txt`, the check exits `1`:
+
+```text
+$ shp check --changed-files changed.txt --check-source-effects
+error: forbidden effect in source
+
+This change touches src/history/purge.ts, which performs HardDelete on resource Revision.
+src/history/purge.ts:2 targets revisions, the storage of Revision.
+Revision has trait AppendOnly.
+AppendOnly forbids final HardDelete<Revision>.
+evidence: return db.deleteFrom("revisions");
+
+caused by:
+  - src/history/purge.ts:2: HardDelete on revisions
+  - shape/history.shape: resource Revision storage postgres.table
+  - shape/history.shape: resource Revision : AppendOnly
+  - standard prelude: trait AppendOnly forbids final HardDelete<T>
+
+warning: no implementation governs source paths
+
+The changed-file list names 1 file other than a .shape file, but no implementation declares on_change require shape_update, so coverage does not check it against this model.
+
+Errors from recorded decisions: forbidden effect in source. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
+```
+
+The warning appears because this example model has no `implementation`, so coverage checks nothing; the source check runs either way. A hint names a resource when its static target matches one of the resource's `storage` values, or, when no `storage` value matches, the resource's own name, ignoring case. Storage matching follows [Target](#how-comparison-works) above with one difference: when one side names a schema and the other does not, only the table names are compared, so `DELETE FROM public.revisions` matches a `storage` value of `revisions`. A hint is not reported when a function that cites the file, by `source` or by the effect's `evidence`, declares the same effect on the same resource, because the declared `forbidden effect` already reports it. Because the match goes through `storage`, an edit that removes or changes a resource's `storage` value could hide a delete; `--check-loosening` restores the base value and reports the edit as rule loosening when the delete comes back.
+
+The check is lexical. It catches the obvious cases, such as a purge job left out of the model, attested with a false reason, or moved to a file no implementation governs. It does not stop a determined workaround. These pass it:
+
+- a hint without a static target, such as a table name held in a variable or SQL built at runtime;
+- every case under [Limits](#limits);
+- test code, which is skipped because test setup and teardown routinely empty tables: files named `*.test.*` or `*.spec.*`, and files under a `test/`, `tests/`, or `__tests__/` directory;
+- the rollback of a migration file, a file under a `migration/` or `migrations/` directory, which is skipped because it undoes the migration that created the table. Rollback code is the body of a function or method named `down`, including callbacks nested in it; a function assigned to `down`, as in `exports.down = function (knex) {...}` or `down: async (queryInterface) => {...}`; a `.down.sql` file; and the SQL after a `-- migrate:down`, `-- +migrate Down`, or `-- +goose Down` comment, up to the next up marker;
+- files outside the changed-file list, and files the change deleted.
+
+Treat the skipped paths as known bypasses and review them as such. A function named `down` outside a migration directory is checked like any other code. Seed scripts are checked too, so a seed that empties a protected table needs a reason in the pull request, as [Run Shape in CI](/shapelang/guides/ci/#approve-a-rule-loosening) describes.
 
 ## Responding to a warning
 

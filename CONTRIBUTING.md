@@ -123,7 +123,7 @@ bun run docs:check
 | `bun test` | Every workspace test. Behavioural tests follow [packages/shp-checker/TESTING.md](packages/shp-checker/TESTING.md). | Test |
 | `bun run typecheck` | `tsgo -p tsconfig.json --noEmit` | Typecheck |
 | `bun run shape:ci` | The Shape gate, described [below](#the-shape-gate). | Shape |
-| `bun run shape:loosening` | `shp check --check-cited-paths --check-loosening` against `changed-base.txt`: fails when the change removes or narrows a rule or trait, drops a final forbid, removes or rewrites a memory or rationale, or removes an `on_change` implementation or binding, and when an edit to a rule, trait, memory, or governed path is what lets the change pass. See [Rule loosening](#rule-loosening). | Rule Loosening |
+| `bun run shape:loosening` | `shp check --check-cited-paths --check-loosening --check-source-effects` against `changed-base.txt`: fails when the change removes or narrows a rule or trait, drops a final forbid, removes or rewrites a memory or rationale, or removes an `on_change` implementation or binding, when an edit to a rule, trait, memory, or governed path is what lets the change pass, and when changed source deletes, truncates, or drops a resource that a final forbid protects. See [Rule loosening](#rule-loosening). | Rule Loosening |
 | `bun run docs:check` | `astro check`, the Shape-fence verifier, and the static site build. | Docs |
 
 These commands cover the CI jobs that you reproduce locally. The other jobs are
@@ -160,7 +160,8 @@ failing step:
    memory.
 
 `changed.txt` lists the files changed against a base, plus unstaged, staged, and
-untracked files. In CI the base is the pull request's base branch or, on a
+untracked files. It is written with `git diff --no-renames`, so a moved file
+lists its old path as well as its new one. In CI the base is the pull request's base branch or, on a
 push, the commit the branch pointed at before the push. Locally it is the merge base with `origin/$BASE_REF`
 when `BASE_REF` is set and that ref exists, otherwise with `origin/HEAD`,
 `origin/main`, or `origin/master`. On a branch stacked on another branch, run
@@ -219,7 +220,11 @@ reevaluations, and other additions are listed under
 `Decisions changed in this change:` and do not fail. A base model that does
 not parse fails with `error: rule loosening and decision edits were not
 checked`. Its `base-model` reason line covers the whole comparison, so the
-reviewer reads the `.shape` diff by hand. Fix the code instead of the decision where you can. When the edit is
+reviewer reads the `.shape` diff by hand. It also scans the changed source
+files lexically and fails with `error: forbidden effect in source` for each
+delete, truncate, or table drop of a resource that a final forbid protects,
+whatever the model says about the file; test files and migration `down`
+functions are skipped. Fix the code instead of the decision where you can. When the edit is
 intended, the pull request body must give every reported edit a reason under a
 `## Rule loosening` heading, one line each that names the edited declaration,
 says why, and links to where the maintainer asked:
@@ -231,7 +236,8 @@ says why, and links to where the maintainer asked:
 ```
 
 The line names the declaration that the report names last (either name of a
-renamed resource; `base-model` when the base did not parse) and gives at least
+renamed resource; the resource for a forbidden effect in source; `base-model`
+when the base did not parse) and gives at least
 three words of reason. Text inside an HTML
 comment or a collapsed `<details>` block does not count, so the reason is always
 in front of the reviewer.
@@ -389,7 +395,7 @@ neither is set. The script then runs twice:
 Rule Loosening job on pull requests, including when the pull request body is
 edited. It runs `shape:loosening`, then
 `.github/scripts/check-loosening-rationale.mjs`, which fails when a reported
-rule loosening or decision edit has no reason in the body's visible
+rule loosening, decision edit, or forbidden effect in source has no reason in the body's visible
 `## Rule loosening` section and reports each one as an error annotation. Other errors are the Shape job's to
 report.
 

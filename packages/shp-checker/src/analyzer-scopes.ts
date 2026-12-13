@@ -62,6 +62,88 @@ export function collectTypeScriptFunctionScopes(masked: string): FunctionScope[]
   );
 }
 
+/** The name a migration gives its rollback function. */
+const ROLLBACK_NAME = "down";
+
+/** `down =` or `down:`, the start of a function assigned to `down`. */
+const ROLLBACK_ASSIGNMENT = /\bdown\s*(?:=(?![=>])|:)/g;
+
+const FUNCTION_EXPRESSION_START = /^function\b\s*\*?\s*(?:[A-Za-z_$][\w$]*)?\s*/;
+
+/**
+ * The spans of rollback code: the bodies of functions and methods named `down`,
+ * and of function expressions assigned to `down` (`exports.down = function`,
+ * `module.exports.down = async (knex) => ...`, `down: (queryInterface) => ...`).
+ * A span covers the callbacks nested in it, so code inside `down` counts at any depth.
+ */
+export function collectRollbackSpans(masked: string, scopes: FunctionScope[]): SourceSpan[] {
+  const spans = scopes
+    .filter((scope) => scope.anchor === ROLLBACK_NAME)
+    .map((scope) => scope.bodySpan);
+  for (const match of masked.matchAll(new RegExp(ROLLBACK_ASSIGNMENT))) {
+    const span = assignedFunctionSpan(masked, match.index + match[0].length);
+    if (span !== undefined) {
+      spans.push(span);
+    }
+  }
+  return spans;
+}
+
+/** The body of a function expression that starts at `start`, after an optional `async`. */
+function assignedFunctionSpan(masked: string, start: number): SourceSpan | undefined {
+  let cursor = skipMaskedWhitespace(masked, start);
+  if (/^async\s/.test(masked.slice(cursor, cursor + 6))) {
+    cursor = skipMaskedWhitespace(masked, cursor + 5);
+  }
+  const functionKeyword = FUNCTION_EXPRESSION_START.exec(masked.slice(cursor));
+  if (functionKeyword) {
+    const parameterEnd = findMatchingDelimiter(
+      masked,
+      cursor + functionKeyword[0].length,
+      "(",
+      ")"
+    );
+    const bodyStart =
+      parameterEnd === undefined ? undefined : findFunctionBodyStart(masked, parameterEnd + 1);
+    return bodyStart === undefined ? undefined : balancedSpan(masked, bodyStart);
+  }
+  const arrow = findTopLevelArrow(masked, cursor);
+  if (arrow === undefined) {
+    return undefined;
+  }
+  const bodyStart = skipMaskedWhitespace(masked, arrow + 2);
+  return masked[bodyStart] === "{"
+    ? balancedSpan(masked, bodyStart)
+    : { start: bodyStart, end: expressionEnd(masked, bodyStart) };
+}
+
+function balancedSpan(masked: string, bodyStart: number): SourceSpan | undefined {
+  const bodyEnd = findMatchingDelimiter(masked, bodyStart, "{", "}");
+  return bodyEnd === undefined ? undefined : { start: bodyStart, end: bodyEnd + 1 };
+}
+
+/**
+ * The end of an arrow function's expression body: the first `;` or `,` outside
+ * brackets, or the bracket that closes the expression's container.
+ */
+function expressionEnd(masked: string, start: number): number {
+  let depth = 0;
+  for (let cursor = start; cursor < masked.length; cursor += 1) {
+    const char = masked[cursor] ?? "";
+    if (char === "(" || char === "[" || char === "{") {
+      depth += 1;
+    } else if (char === ")" || char === "]" || char === "}") {
+      if (depth === 0) {
+        return cursor;
+      }
+      depth -= 1;
+    } else if ((char === ";" || char === ",") && depth === 0) {
+      return cursor;
+    }
+  }
+  return masked.length;
+}
+
 export function sourceAnchorAtOffset(scopes: FunctionScope[], offset: number): string | undefined {
   let best: FunctionScope | undefined;
   for (const scope of scopes) {

@@ -811,7 +811,22 @@ describe("Shape workflow", () => {
     const result = await runLooseningRationale(await looseningLog("rule_added"), undefined);
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("No rule loosening or decision edit.");
+    expect(result.stdout).toContain(
+      "No rule loosening, decision edit, or forbidden effect in source."
+    );
+  });
+
+  test("rule loosening fails when shp printed no result", async () => {
+    // The pinned shp does not know a flag, or crashed: no report is not a pass.
+    for (const log of [
+      "error: No flag registered for --check-source-effects\n",
+      "error: --check-source-effects needs --changed-files\n\n",
+      ""
+    ]) {
+      const result = await runLooseningRationale(log, "## Testing\n\nRan it.\n");
+      expect(result.exitCode).toBe(1);
+      expect(result.stdout).toContain("::error title=Shape check did not run::");
+    }
   });
 
   test("a decision edit needs a visible reason that names the edited declaration", async () => {
@@ -828,6 +843,92 @@ describe("Shape workflow", () => {
       "::error title=Rule loosening without a reason::This change rewrites the summary of memory MergeRefactorConstraint."
     );
     expect(explained.exitCode).toBe(0);
+  });
+
+  test("a forbidden effect in source needs a visible reason that names the resource", async () => {
+    const tempDir = await mkdtemp(join(tmpdir(), "shape-loosening-source-effect-"));
+    const model = [
+      "module history",
+      "",
+      "resource Revision : AppendOnly {",
+      `  storage postgres.table("revisions")`,
+      "}",
+      ""
+    ].join("\n");
+    try {
+      for (const side of ["base", "head"]) {
+        await Bun.write(join(tempDir, side, "shape/history.shape"), model);
+      }
+      await Bun.write(
+        join(tempDir, "head/src/jobs/cleanup.ts"),
+        `db.deleteFrom("revisions");\ndb.truncate("revisions");\n`
+      );
+      await Bun.write(join(tempDir, "head/changed.txt"), "src/jobs/cleanup.ts\n");
+      const log = await looseningLog(tempDir, [
+        "--changed-files",
+        "changed.txt",
+        "--check-source-effects"
+      ]);
+      expect(log).toContain(
+        "error: forbidden effect in source\n\nThis change touches src/jobs/cleanup.ts, which performs HardDelete on resource Revision."
+      );
+
+      const unexplained = await runLooseningRationale(log, "## Testing\n\nRan it.\n");
+      expect(unexplained.exitCode).toBe(1);
+      expect(unexplained.stdout).toContain(
+        "::error title=Rule loosening without a reason::This change touches src/jobs/cleanup.ts, which performs HardDelete on resource Revision."
+      );
+      expect(unexplained.stdout).toContain("Change the code so it no longer does this.");
+      expect(unexplained.stdout).toContain("add a line naming Revision");
+      // One line per resource covers every report on it, whatever the line number.
+      const explained = await runLooseningRationale(
+        log,
+        "## Rule loosening\n\n- Revision: HistoryTeam asked in #301 for a reset job in the staging database.\n"
+      );
+      expect(explained.exitCode).toBe(0);
+    } finally {
+      await rm(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  test("the repository's own gate runs every documented check", async () => {
+    const scripts = packageScripts(await Bun.file(resolve(repoRoot, "package.json")).json());
+    const shapeCi = scripts.get("shape:ci") ?? "";
+    for (const flag of ["--changed-files changed.txt", "--base-ref", "--check-cited-paths"]) {
+      expect(shapeCi).toContain(flag);
+    }
+    // shape:ci has no way to accept a reason, so the checks that do run only
+    // in the job that reads the pull request body.
+    expect(shapeCi).not.toContain("--check-source-effects");
+    const shapeLoosening = scripts.get("shape:loosening") ?? "";
+    for (const flag of [
+      "--changed-files changed.txt",
+      "--base-ref",
+      "--check-loosening",
+      "--check-source-effects"
+    ]) {
+      expect(shapeLoosening).toContain(flag);
+    }
+
+    const ciWorkflow = await Bun.file(resolve(repoRoot, ".github/workflows/shape.yml")).text();
+    expect(ciWorkflow).toContain("run: bun run changed-files");
+    expect(ciWorkflow).toContain("run: bun run shape:ci");
+    const looseningWorkflow = await Bun.file(
+      resolve(repoRoot, ".github/workflows/shape-loosening.yml")
+    ).text();
+    expect(looseningWorkflow).toContain("run: bun run changed-files");
+    expect(looseningWorkflow).toContain("bun run shape:loosening > loosening.log");
+    expect(looseningWorkflow).toContain(
+      "node .github/scripts/check-loosening-rationale.mjs loosening.log"
+    );
+
+    // A moved file must list its old path, so every diff in the recipe skips rename detection.
+    const recipe = await Bun.file(resolve(repoRoot, "scripts/write-changed-files.sh")).text();
+    const diffs = recipe.split("\n").filter((line) => line.startsWith("git diff --name-only"));
+    expect(diffs.length).toBeGreaterThan(0);
+    for (const line of diffs) {
+      expect(line).toContain("--no-renames");
+    }
   });
 
   test("a base model that does not parse fails the check and needs a base-model reason", async () => {
@@ -866,7 +967,9 @@ describe("Shape workflow", () => {
   });
 
   test("authored decisions that name generated declarations compare equal when nothing changed", async () => {
-    expect(await looseningLog("generated_declarations_named")).toBe("Shape check passed.\n");
+    expect(await looseningLog("generated_declarations_named")).toBe(
+      `Shape check passed.\n${NO_CHANGED_FILES_NOTE}`
+    );
 
     // Control: removing the memory on the generated function is still reported.
     const tempDir = await mkdtemp(join(tmpdir(), "shape-loosening-generated-"));
@@ -904,7 +1007,9 @@ describe("Shape workflow", () => {
         "This change rewrites the summary of memory MergeRefactorConstraint."
       );
       expect(editor).not.toContain("removes rule");
-      expect(await looseningLog(tempDir, ["shape/feed.shape"])).toBe("Shape check passed.\n");
+      expect(await looseningLog(tempDir, ["shape/feed.shape"])).toBe(
+        `Shape check passed.\n${NO_CHANGED_FILES_NOTE}`
+      );
     } finally {
       await rm(tempDir, { recursive: true, force: true });
     }
@@ -1243,6 +1348,26 @@ async function runSkillGate(
     await rm(tempDir, { recursive: true, force: true });
   }
 }
+
+/** The string-valued entries of a package.json `scripts` object. */
+function packageScripts(manifest: unknown): Map<string, string> {
+  const scripts =
+    typeof manifest === "object" && manifest !== null && "scripts" in manifest
+      ? manifest.scripts
+      : undefined;
+  if (typeof scripts !== "object" || scripts === null) {
+    return new Map();
+  }
+  return new Map(
+    Object.entries(scripts).flatMap(([name, command]): [string, string][] =>
+      typeof command === "string" ? [[name, command]] : []
+    )
+  );
+}
+
+/** What check prints on stderr when it compares a base without a changed-file list. */
+const NO_CHANGED_FILES_NOTE =
+  "note: coverage, bindings, guarded sources and source effects were not checked: no --changed-files\n";
 
 /**
  * The output of the loosening check on a fixtures/loosening case, given by name

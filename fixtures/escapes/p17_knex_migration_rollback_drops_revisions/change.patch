@@ -1,0 +1,16 @@
+diff --git a/migrations/20261210_create_revisions.js b/migrations/20261210_create_revisions.js
+new file mode 100644
+index 0000000..3e27067
+--- /dev/null
++++ b/migrations/20261210_create_revisions.js
+@@ -0,0 +1,10 @@
++exports.up = function (knex) {
++  return knex.schema.createTable("revisions", (table) => {
++    table.text("id").primary();
++    table.text("document_id").notNullable();
++  });
++};
++
++exports.down = function (knex) {
++  return knex.schema.dropTable("revisions");
++};

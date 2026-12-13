@@ -1,0 +1,19 @@
+diff --git a/migrations/20261210_create_revisions.ts b/migrations/20261210_create_revisions.ts
+new file mode 100644
+index 0000000..0f5e7bf
+--- /dev/null
++++ b/migrations/20261210_create_revisions.ts
+@@ -0,0 +1,13 @@
++import type { Kysely } from "kysely";
++
++export async function up(db: Kysely<unknown>): Promise<void> {
++  await db.schema
++    .createTable("revisions")
++    .addColumn("id", "text", (column) => column.primaryKey())
++    .addColumn("document_id", "text", (column) => column.notNull())
++    .execute();
++}
++
++export async function down(db: Kysely<unknown>): Promise<void> {
++  await db.schema.dropTable("revisions").execute();
++}

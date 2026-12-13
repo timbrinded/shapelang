@@ -6,6 +6,7 @@ import {
   type CheckModuleInput
 } from "@shape/shp-checker";
 import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -32,6 +33,8 @@ const cliPath = resolve(repoRoot, "packages/shp-cli/src/index.ts");
 // cwd === repoRoot, so these relative paths resolve identically in-process and
 // in the child. The parity test depends on this to compare output byte for byte
 // without rewriting paths.
+const NO_CHANGED_FILES_NOTE =
+  "note: coverage, bindings, guarded sources and source effects were not checked: no --changed-files\n";
 const PASS_FIXTURE = "fixtures/pass/append_only_append/audit.shape";
 const FAIL_FIXTURE = "fixtures/fail/append_only_hard_delete/audit.shape";
 const UNKNOWN_EFFECTS_FIXTURE = "fixtures/fail/unknown_effects/audit.shape";
@@ -328,12 +331,21 @@ describe("shp check --check-loosening / library parity over fixtures/loosening",
           baseModules: await modulesAt(join(directory, "base")),
           changedFiles,
           checkLoosening: true,
+          // The CLI treats a listed path that is missing from the head as deleted.
+          deletedFiles: changedFiles?.filter((path) => !existsSync(join(directory, "head", path))),
           enforceBindings: true,
           repoRoot: join(directory, "head")
         });
 
+        // Without a changed-file list the CLI also notes, on stderr, what it skipped.
+        const note = changedFiles === undefined ? NO_CHANGED_FILES_NOTE : "";
         expect(cli.exitCode).toBe(library.exitCode);
-        expect(cli.exitCode === 0 ? cli.stdout : cli.stderr).toBe(formatDiagnostics(library));
+        expect(cli.exitCode === 0 ? cli.stdout : cli.stderr).toBe(
+          cli.exitCode === 0 ? formatDiagnostics(library) : `${note}${formatDiagnostics(library)}`
+        );
+        if (cli.exitCode === 0) {
+          expect(cli.stderr).toBe(note);
+        }
       }
     );
   }

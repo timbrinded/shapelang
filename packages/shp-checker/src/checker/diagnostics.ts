@@ -16,6 +16,7 @@ import { displaySymbol, formatDecisionLine, formatTarget, formatTerm } from "./d
  */
 const DECISION_DIAGNOSTIC_TITLES: ReadonlyMap<ShapeDiagnostic["kind"], string> = new Map([
   ["final_forbidden_effect", "forbidden effect"],
+  ["forbidden_effect_in_source", "forbidden effect in source"],
   ["forbidden_hypercycle", "forbidden hypercycle"],
   ["forbidden_path", "forbidden path"],
   ["forbidden_provides", "forbidden provides"],
@@ -76,6 +77,14 @@ export function compareShapeDiagnostics(left: ShapeDiagnostic, right: ShapeDiagn
   if (byKind !== 0) {
     return byKind;
   }
+  // Source-effect reports in one file read in line order, not text order.
+  if (left.kind === "forbidden_effect_in_source" && right.kind === "forbidden_effect_in_source") {
+    const byLocation =
+      compareCodepointStrings(left.sourcePath, right.sourcePath) || left.line - right.line;
+    if (byLocation !== 0) {
+      return byLocation;
+    }
+  }
   return compareCodepointStrings(formatDiagnostic(left), formatDiagnostic(right));
 }
 
@@ -85,6 +94,10 @@ function formatDiagnostic(diagnostic: ShapeDiagnostic): string {
       return formatParseDiagnostic(diagnostic);
     case "final_forbidden_effect":
       return formatFinalForbiddenDiagnostic(diagnostic);
+    case "forbidden_effect_in_source":
+      return formatForbiddenEffectInSourceDiagnostic(diagnostic);
+    case "ungoverned_changed_files":
+      return formatUngovernedChangedFilesDiagnostic(diagnostic);
     case "missing_grant":
       return formatMissingGrantDiagnostic(diagnostic);
     case "unknown_effects":
@@ -175,6 +188,42 @@ function formatFinalForbiddenDiagnostic(
     `${displaySymbol(diagnostic.trait)} forbids final ${formatTerm(diagnostic.effect, diagnostic.target)}.${evidence}`,
     ...formatDecisionLines(diagnostic.decisions),
     formatCausedBy(diagnostic.causedBy)
+  ].join("\n");
+}
+
+/**
+ * The "This change ..." sentence names the resource last, so a pull request
+ * can give the report a reason line the same way as a rule loosening.
+ */
+function formatForbiddenEffectInSourceDiagnostic(
+  diagnostic: Extract<SemanticDiagnostic, { kind: "forbidden_effect_in_source" }>
+): string {
+  const resource = displaySymbol(diagnostic.target);
+  const matched =
+    diagnostic.matchedBy === "storage" ? `the storage of ${resource}` : `the name of ${resource}`;
+  return [
+    "error: forbidden effect in source",
+    "",
+    `This change touches ${diagnostic.sourcePath}, which performs ${diagnostic.effect} on resource ${resource}.`,
+    `${diagnostic.sourcePath}:${diagnostic.line} targets ${diagnostic.sourceTarget}, ${matched}.`,
+    `${resource} has trait ${displaySymbol(diagnostic.trait)}.`,
+    `${displaySymbol(diagnostic.trait)} forbids final ${formatTerm(diagnostic.effect, diagnostic.target)}.`,
+    `evidence: ${diagnostic.evidence}`,
+    ...formatDecisionLines(diagnostic.decisions),
+    formatCausedBy(diagnostic.causedBy)
+  ].join("\n");
+}
+
+function formatUngovernedChangedFilesDiagnostic(
+  diagnostic: Extract<SemanticDiagnostic, { kind: "ungoverned_changed_files" }>
+): string {
+  const count = diagnostic.changedFileCount;
+  const files =
+    count === 1 ? "1 file other than a .shape file" : `${count} files other than .shape files`;
+  return [
+    "warning: no implementation governs source paths",
+    "",
+    `The changed-file list names ${files}, but no implementation declares on_change require shape_update, so coverage does not check ${count === 1 ? "it" : "them"} against this model.`
   ].join("\n");
 }
 

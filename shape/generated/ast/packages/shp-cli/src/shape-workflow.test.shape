@@ -16,6 +16,11 @@ resource ShapeWorkflowTestModuleLooseningLogAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:bb433d7ebfbf04ef10a73092f4a79aaa413cbfbab59277848774045ab98f0c7e")
 }
 
+resource ShapeWorkflowTestModulePackageScriptsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-cli/src/shape-workflow.test.ts#packageScripts")
+  fingerprint ast.semantic_subtree_v1("sha256:d6e973a2a1de96fdb468c95c9b04be954fdc65aa353911cf699b16d969a2f8e9")
+}
+
 resource ShapeWorkflowTestModuleReviewFindingAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/shape-workflow.test.ts#reviewFinding")
   fingerprint ast.semantic_subtree_v1("sha256:159f747106fa1d8a3924c37439e4d1ca05c0016d77fc13f40e7392b295833577")
@@ -58,6 +63,9 @@ component ShapeWorkflowTestModule : GeneratedCandidate {
   fn looseningLog
     source ts("packages/shp-cli/src/shape-workflow.test.ts#looseningLog")
     effects unknown
+  fn packageScripts
+    source ts("packages/shp-cli/src/shape-workflow.test.ts#packageScripts")
+    effects unknown
   fn reviewFinding
     source ts("packages/shp-cli/src/shape-workflow.test.ts#reviewFinding")
     effects unknown
@@ -95,6 +103,14 @@ relation ShapeWorkflowTestModuleLooseningLogGeneratedFromShapeWorkflowTestModule
   roles { ShapeWorkflowTestModule as generated, ShapeWorkflowTestModuleLooseningLogAstAnchor as syntax }
   expects ShapeWorkflowTestModuleLooseningLogAstAnchor fingerprint ast.semantic_subtree_v1("sha256:bb433d7ebfbf04ef10a73092f4a79aaa413cbfbab59277848774045ab98f0c7e")
   summary "fn ShapeWorkflowTestModule.looseningLog generated from typescript function_declaration at packages/shp-cli/src/shape-workflow.test.ts#looseningLog."
+}
+
+relation ShapeWorkflowTestModulePackageScriptsGeneratedFromShapeWorkflowTestModulePackageScriptsAstAnchor {
+  kind generated_from
+  connects ShapeWorkflowTestModule -> ShapeWorkflowTestModulePackageScriptsAstAnchor
+  roles { ShapeWorkflowTestModule as generated, ShapeWorkflowTestModulePackageScriptsAstAnchor as syntax }
+  expects ShapeWorkflowTestModulePackageScriptsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:d6e973a2a1de96fdb468c95c9b04be954fdc65aa353911cf699b16d969a2f8e9")
+  summary "fn ShapeWorkflowTestModule.packageScripts generated from typescript function_declaration at packages/shp-cli/src/shape-workflow.test.ts#packageScripts."
 }
 
 relation ShapeWorkflowTestModuleReviewFindingGeneratedFromShapeWorkflowTestModuleReviewFindingAstAnchor {

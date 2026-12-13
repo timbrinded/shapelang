@@ -1,50 +1,50 @@
 # Shape
 
-Shape is a small language for writing architecture claims in `.shape` files, and `shp` is the checker that accepts or rejects them in review and CI. A claim states something the team has decided, such as "audit events are append-only", "this function only appends audit events", or "only the gateway may provide this endpoint".
+Shape is a small language for writing architecture claims in `.shape` files, and `shp` is the checker that accepts or rejects them in review and CI. A claim states something the team has decided, such as "a document's revisions are append-only", "saving a draft only appends a revision", or "the public feed never reads private drafts".
 
-`shp` judges only those declared claims. It reads `.shape` files and, when given, a list of changed files. It never opens or runs the source code the claims reference, so it does not prove that the implementation matches them, and it does not replace tests, typechecks, or code review.
+`shp check` judges only those declared claims. It reads `.shape` files and, when given, a list of changed files. It never runs application source, and reads it only under `--check-source-effects` (not in the pinned release yet), which scans changed files lexically for deletes that a recorded final forbid rules out. So it does not prove that the implementation matches them, and it does not replace tests, typechecks, or code review.
 
-![shp check reads only the authored .shape files and changed.txt and accepts or rejects them; the application source that evidence refs point at stays outside the checker, judged by tests, typechecks, and code review.](docs-site/src/assets/diagrams/product-boundary.svg)
+![shp check reads the authored .shape files and changed.txt, and reads changed source lexically only under --check-source-effects, then accepts or rejects the claims; it never runs the application source that evidence refs point at, which tests, typechecks, and code review still judge.](docs-site/src/assets/diagrams/product-boundary.svg)
 
 ## Example
 
-`AuditEvent` is an append-only resource, so a function that hard-deletes it is rejected, even though its component grants the delete:
+In a writing app, `Revision` is an append-only resource, so a function that hard-deletes revisions is rejected, even though its component grants the delete:
 
 ```shape
-module audit
+module history
 
-resource AuditEvent : AppendOnly
+resource Revision : AppendOnly
 
-component AuditStore {
-  owns AuditEvent
-  grants Append<AuditEvent>
-  grants HardDelete<AuditEvent>
-  fn appendEvent
+component RevisionLog {
+  owns Revision
+  grants Append<Revision>
+  grants HardDelete<Revision>
+  fn appendRevision
     effects complete {
-      Append<AuditEvent>
+      Append<Revision>
     }
-  fn purgeOldEvents
-    source ts("src/audit/purge.ts#purgeOldEvents")
+  fn purgeOldRevisions
+    source ts("src/history/purge.ts#purgeOldRevisions")
     effects complete {
-      HardDelete<AuditEvent>
-        evidence ts("src/audit/purge.ts#purgeOldEvents")
+      HardDelete<Revision>
+        evidence ts("src/history/purge.ts#purgeOldRevisions")
     }
 }
 ```
 
-Saved as `shape/audit.shape`, `shp check` prints this to stderr and exits 1:
+Saved as `shape/history.shape`, `shp check` prints this to stderr and exits 1:
 
 ```text
 error: forbidden effect
 
-AuditStore.purgeOldEvents emits HardDelete<AuditEvent>.
-AuditEvent has trait AppendOnly.
-AppendOnly forbids final HardDelete<AuditEvent>.
-evidence: ts("src/audit/purge.ts#purgeOldEvents")
+RevisionLog.purgeOldRevisions emits HardDelete<Revision>.
+Revision has trait AppendOnly.
+AppendOnly forbids final HardDelete<Revision>.
+evidence: ts("src/history/purge.ts#purgeOldRevisions")
 
 caused by:
-  - shape/audit.shape: effect AuditStore.purgeOldEvents emits HardDelete<AuditEvent>
-  - shape/audit.shape: resource AuditEvent : AppendOnly
+  - shape/history.shape: effect RevisionLog.purgeOldRevisions emits HardDelete<Revision>
+  - shape/history.shape: resource Revision : AppendOnly
   - standard prelude: trait AppendOnly forbids final HardDelete<T>
 
 Errors from recorded decisions: forbidden effect. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
@@ -70,12 +70,25 @@ The installer verifies the archive against the release's SHA-256 checksums and i
 
 ## GitHub Actions
 
+On a pull request, check the model against the files the pull request changes:
+
 ```yaml
 steps:
   - uses: actions/checkout@v4
+    with:
+      fetch-depth: 0
   - uses: timbrinded/shapelang@v0.10.0
-  - run: shp check
+  - run: shp fmt --check
+  - if: github.event_name == 'pull_request'
+    env:
+      BASE: ${{ github.base_ref }}
+    run: |
+      git diff --name-only --no-renames "origin/$BASE...HEAD" > changed.txt
+      shp check --changed-files changed.txt --base-ref "origin/$BASE" \
+        --check-cited-paths --check-loosening
 ```
+
+The next release adds `--check-source-effects`; it is not in the pinned release yet. Once `shp check --help` lists it, add it to the `shp check` line. With it, a pull request that adds `db.deleteFrom("revisions")` to the writing app fails, whether the model declares the purge, attests the file, or leaves it out, as long as `Revision` names its table with `storage postgres.table("revisions")`. [Run Shape in CI](https://timbrinded.github.io/shapelang/guides/ci/) explains each flag and how to accept a reviewed exception.
 
 The setup action installs the release named by `version` when given; otherwise, the release named by a version-tag ref such as `@v0.10.0`; otherwise, the latest release:
 

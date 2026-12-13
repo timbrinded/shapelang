@@ -43,7 +43,7 @@ resource LooseningModuleDisplayPathAstAnchor : GeneratedAstAnchor {
 
 resource LooseningModuleFindRuleEditsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#findRuleEdits")
-  fingerprint ast.semantic_subtree_v1("sha256:645f47e8999fa889dbbd7a54a01c9c7ae07c840b5edb3119af344a4cb816fa50")
+  fingerprint ast.semantic_subtree_v1("sha256:ec416a7ed54d1570f41c19ea75de37897c6149388583e9a18aa9ba69e3fd503f")
 }
 
 resource LooseningModuleFunctionTraitEditsAstAnchor : GeneratedAstAnchor {
@@ -109,6 +109,21 @@ resource LooseningModuleRestoreDeclarationAstAnchor : GeneratedAstAnchor {
 resource LooseningModuleSameNodeAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#sameNode")
   fingerprint ast.semantic_subtree_v1("sha256:be3ff6bd58c52cb2cee042e6e3440a2c1eb0c18279f4ffb05077f2b83bcfbdfa")
+}
+
+resource LooseningModuleStorageEditAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#storageEdit")
+  fingerprint ast.semantic_subtree_v1("sha256:5a3263b0386c90831b73f4a0b73bc0efaa355e716d8b74b6e2df8c12fae757db")
+}
+
+resource LooseningModuleStorageOfAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#storageOf")
+  fingerprint ast.semantic_subtree_v1("sha256:c332e13ec9dc7d4bc2944f0c77eb84ed1e96097dc106e1ddec6b526a2596a6aa")
+}
+
+resource LooseningModuleStorageTextAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#storageText")
+  fingerprint ast.semantic_subtree_v1("sha256:309c456ad9f89a0ce25fb5614282a0ccf86715fc457652a8350d69866f358265")
 }
 
 resource LooseningModuleTraitListEditAstAnchor : GeneratedAstAnchor {
@@ -210,6 +225,15 @@ component LooseningModule : GeneratedCandidate {
   fn sameNode
     source ts("packages/shp-checker/src/checker/loosening.ts#sameNode")
     effects unknown
+  fn storageEdit
+    source ts("packages/shp-checker/src/checker/loosening.ts#storageEdit")
+    effects unknown
+  fn storageOf
+    source ts("packages/shp-checker/src/checker/loosening.ts#storageOf")
+    effects unknown
+  fn storageText
+    source ts("packages/shp-checker/src/checker/loosening.ts#storageText")
+    effects unknown
   fn traitListEdit
     source ts("packages/shp-checker/src/checker/loosening.ts#traitListEdit")
     effects unknown
@@ -293,7 +317,7 @@ relation LooseningModuleFindRuleEditsGeneratedFromLooseningModuleFindRuleEditsAs
   kind generated_from
   connects LooseningModule -> LooseningModuleFindRuleEditsAstAnchor
   roles { LooseningModule as generated, LooseningModuleFindRuleEditsAstAnchor as syntax }
-  expects LooseningModuleFindRuleEditsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:645f47e8999fa889dbbd7a54a01c9c7ae07c840b5edb3119af344a4cb816fa50")
+  expects LooseningModuleFindRuleEditsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ec416a7ed54d1570f41c19ea75de37897c6149388583e9a18aa9ba69e3fd503f")
   summary "fn LooseningModule.findRuleEdits generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#findRuleEdits."
 }
 
@@ -399,6 +423,30 @@ relation LooseningModuleSameNodeGeneratedFromLooseningModuleSameNodeAstAnchor {
   roles { LooseningModule as generated, LooseningModuleSameNodeAstAnchor as syntax }
   expects LooseningModuleSameNodeAstAnchor fingerprint ast.semantic_subtree_v1("sha256:be3ff6bd58c52cb2cee042e6e3440a2c1eb0c18279f4ffb05077f2b83bcfbdfa")
   summary "fn LooseningModule.sameNode generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#sameNode."
+}
+
+relation LooseningModuleStorageEditGeneratedFromLooseningModuleStorageEditAstAnchor {
+  kind generated_from
+  connects LooseningModule -> LooseningModuleStorageEditAstAnchor
+  roles { LooseningModule as generated, LooseningModuleStorageEditAstAnchor as syntax }
+  expects LooseningModuleStorageEditAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5a3263b0386c90831b73f4a0b73bc0efaa355e716d8b74b6e2df8c12fae757db")
+  summary "fn LooseningModule.storageEdit generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#storageEdit."
+}
+
+relation LooseningModuleStorageOfGeneratedFromLooseningModuleStorageOfAstAnchor {
+  kind generated_from
+  connects LooseningModule -> LooseningModuleStorageOfAstAnchor
+  roles { LooseningModule as generated, LooseningModuleStorageOfAstAnchor as syntax }
+  expects LooseningModuleStorageOfAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c332e13ec9dc7d4bc2944f0c77eb84ed1e96097dc106e1ddec6b526a2596a6aa")
+  summary "fn LooseningModule.storageOf generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#storageOf."
+}
+
+relation LooseningModuleStorageTextGeneratedFromLooseningModuleStorageTextAstAnchor {
+  kind generated_from
+  connects LooseningModule -> LooseningModuleStorageTextAstAnchor
+  roles { LooseningModule as generated, LooseningModuleStorageTextAstAnchor as syntax }
+  expects LooseningModuleStorageTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:309c456ad9f89a0ce25fb5614282a0ccf86715fc457652a8350d69866f358265")
+  summary "fn LooseningModule.storageText generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#storageText."
 }
 
 relation LooseningModuleTraitListEditGeneratedFromLooseningModuleTraitListEditAstAnchor {

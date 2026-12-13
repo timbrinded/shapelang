@@ -120,10 +120,11 @@ export default async function author(this: CliContext, flags: AuthorFlags): Prom
     return;
   }
 
+  // A changed .shape file is the model itself, not a source file to summarise.
   stdout(
     this,
     generateShapeUpdateDraft({
-      changedFiles,
+      changedFiles: changedFiles.filter((file) => !file.endsWith(".shape")),
       componentName: mode.componentName,
       moduleName: mode.moduleName
     })

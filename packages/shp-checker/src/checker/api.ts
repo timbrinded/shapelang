@@ -16,7 +16,8 @@ import type {
   SemanticDiagnostic,
   ShapeDiagnostic
 } from "./model.ts";
-import { compareCodepointStrings } from "../shape-strings.ts";
+import { compareCodepointStrings, normalizeShapeSourcePath } from "../shape-strings.ts";
+import { functionKey } from "./display.ts";
 import { compareShapeDiagnostics } from "./diagnostics.ts";
 import { lowerShapeModules, normalizeModuleInputs } from "./lowerer.ts";
 import { checkRuleLoosening } from "./loosening.ts";
@@ -177,6 +178,7 @@ export function checkLoweredShapeModel(
 function isWarning(diagnostic: ShapeDiagnostic): boolean {
   return (
     diagnostic.kind === "stale_attestation" ||
+    diagnostic.kind === "ungoverned_changed_files" ||
     (diagnostic.kind === "unknown_effects" && diagnostic.severity === "warning")
   );
 }
@@ -198,10 +200,12 @@ export function summarizeBaseModel(
   attestationFreeTexts: [string, string][];
   reevaluationKeys: string[];
   contextKeys: string[];
+  functionSources: [string, string][];
 } {
   const model = lowerShapeModules(baseModules);
   return {
     attestationKeys: model.attestations.map(attestationKey).toSorted(),
+    functionSources: authoredFunctionSources(model),
     reevaluationKeys: [...model.reevaluations.values()].map(reevaluationKey).toSorted(),
     contextKeys: [
       ...[...model.rationales.keys()].map((name) => contextKey("rationale", name)),
@@ -211,6 +215,18 @@ export function summarizeBaseModel(
       .map(([filePath, text]): [string, string] => [normalizeRepoPath(filePath, repoRoot), text])
       .toSorted(([left], [right]) => compareCodepointStrings(left, right))
   };
+}
+
+/** Each authored function's `source` path, as `[Component.fn, path]` pairs sorted by function. */
+function authoredFunctionSources(model: Model): [string, string][] {
+  return [...model.components.values()]
+    .flatMap((component) => [...component.functions.values()])
+    .flatMap((fn): [string, string][] =>
+      fn.source === undefined || fn.generatedAstCandidate
+        ? []
+        : [[functionKey(fn.component, fn.name), normalizeShapeSourcePath(fn.source.path)]]
+    )
+    .toSorted(([left], [right]) => compareCodepointStrings(left, right));
 }
 
 /**
@@ -242,7 +258,8 @@ export function normalizeCheckOptions(options: CheckOptions): NormalizedCheckOpt
             attestationKeys: new Set(base.attestationKeys),
             attestationFreeTexts: new Map(base.attestationFreeTexts),
             reevaluationKeys: new Set(base.reevaluationKeys),
-            contextKeys: new Set(base.contextKeys)
+            contextKeys: new Set(base.contextKeys),
+            functionSources: new Map(base.functionSources)
           },
     freshnessDate:
       options.freshnessDate === undefined

@@ -86,6 +86,13 @@ Choose the semver version `X.Y.Z`, then, on a release-prep branch:
    change. A task stops being held out once its labels, structure, expected
    answer, or failure-specific wording has been copied into the skill. Keep the
    raw artifacts under `.research/`.
+6. Remove the not-yet-released notes for the features this release ships.
+   Docs, skills, and prompts mark a feature that is newer than the pinned
+   release with wording such as "not in the pinned release yet" or "once
+   `shp --help` lists it". Find them with
+   `` git grep -n -e "pinned release" -e '--help` lists' ``, then delete each note
+   and teach the feature plainly, adding its flag to the CI recipe where the
+   note held it back.
 
 ## 2. Validate locally
 

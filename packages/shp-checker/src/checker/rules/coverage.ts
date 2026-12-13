@@ -2,12 +2,15 @@ import type {
   AttestationInfo,
   BaseModel,
   ChangedFileContext,
+  FunctionInfo,
   Model,
   Provenance,
   SemanticDiagnostic
 } from "../model.ts";
 import { globMatches, normalizeRepoPath } from "../globs.ts";
 import { describeProvenance } from "../provenance.ts";
+import { splitFunctionTarget } from "../display.ts";
+import { normalizeShapeSourcePath } from "../../shape-strings.ts";
 
 /**
  * Identity used to compare an attestation against the base model. The reason is
@@ -36,15 +39,29 @@ export function checkCoverage(
   model: Model,
   changedFiles: string[],
   repoRoot: string,
-  base?: BaseModel
+  base?: BaseModel,
+  deletedFiles: readonly string[] = []
 ): SemanticDiagnostic[] {
   if (changedFiles.length === 0) {
     return [];
   }
 
   const changed = changedFileContext(changedFiles, repoRoot);
+  const deleted = new Set(deletedFiles.map((file) => normalizeRepoPath(file, repoRoot)));
   const noShapeChangeAttestations = new Set(["no_shape_change"]);
   const diagnostics: SemanticDiagnostic[] = [];
+
+  // A model that governs no path checks no changed source file, so say so
+  // rather than pass silently.
+  const changedFileCount = changed.files.filter((file) => !file.endsWith(".shape")).length;
+  if (
+    changedFileCount > 0 &&
+    !model.implementations.some(
+      (implementation) => implementation.onChangeRequirement === "shape_update"
+    )
+  ) {
+    return [{ kind: "ungoverned_changed_files", changedFileCount, causedBy: [] }];
+  }
 
   for (const implementation of model.implementations) {
     if (implementation.onChangeRequirement !== "shape_update") {
@@ -64,6 +81,14 @@ export function checkCoverage(
       }
 
       if (currentShapeUpdateExists(model, changedFile, changed.set, repoRoot)) {
+        continue;
+      }
+
+      if (
+        base !== undefined &&
+        deleted.has(changedFile) &&
+        sourceMovedAway(model, changedFile, changed.set, repoRoot, base)
+      ) {
         continue;
       }
 
@@ -118,6 +143,47 @@ export function currentShapeUpdateExists(
       .get(changedFile)
       ?.some((provenance) => provenanceFileChanged(provenance, changedSet, repoRoot)) ?? false
   );
+}
+
+/**
+ * A deleted path that no function cites any more, because a function whose
+ * `source` named it at the base now names another changed path in a current
+ * Shape file. That is the record of a move: with `git diff --no-renames` the
+ * old path of a moved file is listed, and the function that moved with it is
+ * its Shape update. The caller checks that the path was deleted.
+ */
+function sourceMovedAway(
+  model: Model,
+  changedFile: string,
+  changedSet: Set<string>,
+  repoRoot: string,
+  base: BaseModel
+): boolean {
+  if (model.shapeUpdatePaths.has(changedFile)) {
+    return false;
+  }
+  return [...base.functionSources].some(([key, basePath]) => {
+    if (basePath !== changedFile) {
+      return false;
+    }
+    const fn = findFunction(model, key);
+    if (fn?.source === undefined || fn.generatedAstCandidate) {
+      return false;
+    }
+    const headPath = normalizeShapeSourcePath(fn.source.path);
+    return (
+      headPath !== changedFile &&
+      changedSet.has(headPath) &&
+      provenanceFileChanged(fn.provenance, changedSet, repoRoot)
+    );
+  });
+}
+
+function findFunction(model: Model, key: string): FunctionInfo | undefined {
+  const [component, name] = splitFunctionTarget(key);
+  return component === undefined || name === undefined
+    ? undefined
+    : model.components.get(component)?.functions.get(name);
 }
 
 export function currentAttestationExists(

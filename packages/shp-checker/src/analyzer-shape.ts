@@ -198,33 +198,49 @@ function analyzerTargetMatchesResource(
   identity: AnalyzerTargetIdentity,
   resource: ResourceInfo
 ): boolean {
-  const names = [resource.name, ...resource.aliases];
-  if (identity.kind === "sql") {
-    return names.some((name) => sqlTargetMatchesName(identity.segments, name));
-  }
-  const targetKey = ormTargetKey(identity.value);
-  return targetKey !== undefined && names.some((name) => ormTargetKey(name) === targetKey);
-}
-
-function sqlTargetMatchesName(segments: AnalyzerTargetSegment[], name: string): boolean {
-  const declaredSegments = name.split(".");
-  return (
-    declaredSegments.length === segments.length &&
-    segments.every((segment, index) => {
-      const declared = declaredSegments[index];
-      return (
-        declared !== undefined &&
-        (segment.quoted
-          ? segment.value === declared
-          : segment.value.toLowerCase() === declared.toLowerCase())
-      );
-    })
+  return [resource.name, ...resource.aliases].some((name) =>
+    analyzerTargetMatchesName(identity, name)
   );
 }
 
-function ormTargetKey(target: string): string | undefined {
-  const normalized = normalizeStaticTarget(target);
-  return normalized?.toLowerCase().replaceAll("_", "");
+/**
+ * Whether an analyzer target names a table or model: SQL segment by segment,
+ * quoted segments exactly and unquoted ones ignoring case; library-call names
+ * ignoring case and underscores. Both must have the same number of dotted
+ * segments, unless `ignoreSchema` is set: then only the trailing segments both
+ * have are compared, so `public.revisions` matches `revisions` either way round.
+ */
+export function analyzerTargetMatchesName(
+  identity: AnalyzerTargetIdentity,
+  name: string,
+  ignoreSchema = false
+): boolean {
+  const declared = name.split(".");
+  const segments: AnalyzerTargetSegment[] =
+    identity.kind === "sql"
+      ? identity.segments
+      : (normalizeStaticTarget(identity.value)?.split(".") ?? []).map((value) => ({
+          value,
+          quoted: false
+        }));
+  if (segments.length === 0 || (!ignoreSchema && declared.length !== segments.length)) {
+    return false;
+  }
+  const length = Math.min(declared.length, segments.length);
+  const declaredTail = declared.slice(-length);
+  return segments.slice(-length).every((segment, index) => {
+    const declaredSegment = declaredTail[index] ?? "";
+    if (segment.quoted) {
+      return segment.value === declaredSegment;
+    }
+    return identity.kind === "sql"
+      ? segment.value.toLowerCase() === declaredSegment.toLowerCase()
+      : libraryNameKey(segment.value) === libraryNameKey(declaredSegment);
+  });
+}
+
+function libraryNameKey(name: string): string {
+  return name.toLowerCase().replaceAll("_", "");
 }
 
 function formatAnalyzerWarning(warning: AnalyzerWarning): string {

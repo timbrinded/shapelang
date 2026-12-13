@@ -33,9 +33,11 @@ else
   base="$(git rev-parse HEAD)"
 fi
 
-git diff --name-only "$base" "${GITHUB_SHA:-HEAD}" > "$tmp_output"
-git diff --name-only >> "$tmp_output"
-git diff --name-only --cached >> "$tmp_output"
+# --no-renames lists both paths of a moved file, so removing the old path is
+# checked like any other change.
+git diff --name-only --no-renames "$base" "${GITHUB_SHA:-HEAD}" > "$tmp_output"
+git diff --name-only --no-renames >> "$tmp_output"
+git diff --name-only --no-renames --cached >> "$tmp_output"
 git ls-files --others --exclude-standard >> "$tmp_output"
 sort -u "$tmp_output" | grep -vxF -e "$output" -e "$base_output" > "$output" || true
 printf '%s\n' "$base" > "$base_output"
