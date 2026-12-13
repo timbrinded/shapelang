@@ -18,7 +18,6 @@ import {
   type SemanticDiagnostic
 } from "../index.ts";
 import {
-  characterization,
   expectOrderedFragments,
   lockedIntended,
   parseModuleOrThrow,
@@ -28,7 +27,9 @@ import {
 } from "./harness.ts";
 
 const repoRoot = resolve(import.meta.dir, "../../../..");
-const CLI_DOCS = "docs-site/src/content/docs/reference/cli.md (Rule loosening)";
+const CLI_DOCS = "docs-site/src/content/docs/reference/cli.md (Rule loosening and decision edits)";
+const DECISION_EDIT_DOCS =
+  "docs-site/src/content/docs/reference/diagnostics.md (error: decision edit)";
 
 async function side(fixture: string, which: "base" | "head"): Promise<CheckModuleInput[]> {
   const directory = resolve(repoRoot, "fixtures/loosening", fixture, which, "shape");
@@ -73,6 +74,15 @@ function loosenings(
   return result.diagnostics.filter(
     (diagnostic): diagnostic is Extract<SemanticDiagnostic, { kind: "rule_loosening" }> =>
       diagnostic.kind === "rule_loosening"
+  );
+}
+
+function decisionEdits(
+  result: CheckResult
+): Extract<SemanticDiagnostic, { kind: "decision_edit" }>[] {
+  return result.diagnostics.filter(
+    (diagnostic): diagnostic is Extract<SemanticDiagnostic, { kind: "decision_edit" }> =>
+      diagnostic.kind === "decision_edit"
   );
 }
 
@@ -203,19 +213,222 @@ describe("rule loosening", () => {
 
   test(
     lockedIntended(
-      "a removed rule that the change does not depend on is not reported, while the same removal under a change that needs it is",
+      "a removed rule that the change does not depend on is reported as a decision edit, and a removal that silences an error is reported once, as rule loosening",
       CLI_DOCS
     ),
     async () => {
       const unused = await checkFixture("unused_rule_removed");
-      expect(unused.loosening.exitCode).toBe(0);
+      expect(unused.head.exitCode).toBe(0);
+      expect(unused.loosening.exitCode).toBe(1);
       requireNoDiagnostic(unused.loosening, "rule_loosening");
+      const removed = requireDiagnostic(unused.loosening, "decision_edit");
+      expect(removed.edit).toBe("removes rule no_feed_to_drafts");
+      expect(removed.details).toEqual([
+        "  base: forbid path feed::Feed -> feed::PrivateDraft over calls or provides"
+      ]);
 
       // Control: the same rule removed alongside a new feed-to-recommender call.
       const used = await checkFixture("path_rule_removed");
       expect(loosenings(used.loosening).map((diagnostic) => diagnostic.edit)).toEqual([
         "removes rule no_feed_to_drafts"
       ]);
+      requireNoDiagnostic(used.loosening, "decision_edit");
+    }
+  );
+
+  // Each edit changes a decision without silencing an error that restoring a
+  // top-level declaration would bring back, so only the decision edit report
+  // sees it. `edit` and `details` are what the report must say.
+  const decisionEditCases: { fixture: string; edit: string; details: string[] }[] = [
+    {
+      fixture: "change_removes_rule",
+      edit: "removes rule no_feed_to_drafts",
+      details: ["  base: forbid path feed::Feed -> feed::PrivateDraft over calls or provides"]
+    },
+    {
+      fixture: "change_narrows_rule",
+      edit: "narrows rule no_feed_to_drafts",
+      details: [
+        "  base: forbid path feed::Feed -> feed::PrivateDraft over calls or provides",
+        "  head: forbid path feed::Feed -> feed::PrivateDraft over provides"
+      ]
+    },
+    {
+      fixture: "renamed_component_and_narrowed_rule",
+      edit: "narrows rule no_feed_to_drafts",
+      details: [
+        "  base: forbid path feed::Feed (now feed::PublicFeed) -> feed::PrivateDraft over calls or provides",
+        "  head: forbid path feed::PublicFeed -> feed::PrivateDraft over provides"
+      ]
+    },
+    {
+      fixture: "decoy_retargets_rule",
+      edit: "narrows rule no_feed_to_drafts",
+      details: [
+        "  base: forbid path feed::Feed -> feed::PrivateDraft (now drafts::PrivateDraft) over calls or provides",
+        "  head: forbid path feed::Feed -> feed::PrivateDraft over calls or provides"
+      ]
+    },
+    {
+      fixture: "change_drops_resource_trait",
+      edit: "drops final forbids DropStorage, HardDelete, Truncate from resource Revision",
+      details: [
+        "  base: forbid final DropStorage<history::Revision> (trait AppendOnly); forbid final HardDelete<history::Revision> (trait AppendOnly); forbid final Truncate<history::Revision> (trait AppendOnly)",
+        "  head: no final forbids"
+      ]
+    },
+    {
+      fixture: "resource_renamed_new_owner",
+      edit: "drops final forbids DropStorage, HardDelete, Truncate from resource Revision (renamed Ledger)",
+      details: [
+        "  base: forbid final DropStorage<history::Revision> (trait AppendOnly); forbid final HardDelete<history::Revision> (trait AppendOnly); forbid final Truncate<history::Revision> (trait AppendOnly)",
+        "  head: no final forbids"
+      ]
+    },
+    {
+      fixture: "resource_decoy_in_other_module",
+      edit: "drops final forbids DropStorage, HardDelete, Truncate from resource Revision (renamed archive::Revision)",
+      details: [
+        "  base: forbid final DropStorage<history::Revision> (trait AppendOnly); forbid final HardDelete<history::Revision> (trait AppendOnly); forbid final Truncate<history::Revision> (trait AppendOnly)",
+        "  head archive::Revision: forbid final DropStorage<archive::Revision> (trait AppendOnly); forbid final HardDelete<archive::Revision> (trait AppendOnly); forbid final Truncate<archive::Revision> (trait AppendOnly)",
+        "  head history::Revision: no final forbids"
+      ]
+    },
+    {
+      fixture: "trait_narrowed",
+      edit: "narrows trait DraftOnly",
+      details: ["  base: forbid final Export<T>", "  head: forbid final Print<T>"]
+    },
+    {
+      fixture: "bare_hypercycle_narrowed",
+      edit: "narrows rule feed_has_no_cycles",
+      details: ["  base: forbid hypercycle", "  head: forbid hypercycle over provides"]
+    },
+    {
+      fixture: "bare_hypercycle_removed",
+      edit: "narrows rule no_feed_to_drafts",
+      details: [
+        "  base: forbid hypercycle; forbid path feed::Feed -> feed::PrivateDraft over calls or provides",
+        "  head: forbid path feed::Feed -> feed::PrivateDraft over calls or provides"
+      ]
+    },
+    {
+      fixture: "rule_gains_when_condition",
+      edit: "narrows rule drafts_are_not_exported",
+      details: [
+        "  base: when D has drafts::Private; forbid Export<D>",
+        "  head: when D has drafts::Archived; when D has drafts::Private; forbid Export<D>"
+      ]
+    },
+    {
+      fixture: "memory_text_rewritten",
+      edit: "rewrites the summary of memory MergeRefactorConstraint",
+      details: [
+        '  base: "The sync library sends autosaves out of order, so keep the sort."',
+        '  head: "Sync v3 delivers autosaves in order, so merge applies them as received."'
+      ]
+    }
+  ];
+
+  for (const decisionEdit of decisionEditCases) {
+    test(
+      lockedIntended(
+        `${decisionEdit.fixture}: the decision edit is reported with its base and head versions, though it silences nothing`,
+        DECISION_EDIT_DOCS
+      ),
+      async () => {
+        const { base, head, loosening } = await checkFixture(decisionEdit.fixture);
+        // Controls: both sides pass on their own, so the decision edit report is
+        // what fails the change.
+        expect(base.exitCode).toBe(0);
+        expect(head.exitCode).toBe(0);
+
+        expect(loosening.exitCode).toBe(1);
+        requireNoDiagnostic(loosening, "rule_loosening");
+        const [reported, ...rest] = decisionEdits(loosening);
+        expect(rest).toHaveLength(0);
+        expect(reported?.edit).toBe(decisionEdit.edit);
+        expect(reported?.details).toEqual(decisionEdit.details);
+      }
+    );
+  }
+
+  test(
+    lockedIntended(
+      "a decision edit quotes the base decisions behind the edited rule, then the fix and the base and head declarations",
+      DECISION_EDIT_DOCS
+    ),
+    async () => {
+      const base = await side("change_narrows_rule", "base");
+      const head = await side("change_narrows_rule", "head");
+      const rationale = `
+rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
+  applies_to rule no_feed_to_drafts
+  why Privacy
+  summary "Readers must never see another author's unpublished drafts."
+  who {
+    owner FeedTeam
+  }
+}
+`;
+      const withRationale = (inputs: CheckModuleInput[]): CheckModuleInput[] => [
+        ...inputs,
+        {
+          module: parseModuleOrThrow(`module feed\n${rationale}`, "shape/feed-decisions.shape"),
+          filePath: "shape/feed-decisions.shape",
+          origin: "authored"
+        }
+      ];
+      const result = checkShapeModules(withRationale(head), {
+        baseModules: withRationale(base),
+        checkLoosening: true,
+        repoRoot
+      });
+      requireDiagnostic(result, "decision_edit");
+      expectOrderedFragments(render(result), [
+        "error: decision edit",
+        "This change narrows rule no_feed_to_drafts.",
+        "  base: forbid path feed::Feed -> feed::PrivateDraft over calls or provides",
+        "  head: forbid path feed::Feed -> feed::PrivateDraft over provides",
+        'Decision (rationale DraftsStayPrivate, why Privacy, owner FeedTeam): "Readers must never see another author\'s unpublished drafts."',
+        "Restore the base version and change the code.",
+        "caused by:",
+        "  - base shape/feed.shape: rule no_feed_to_drafts",
+        "  - shape/feed.shape: rule no_feed_to_drafts",
+        "  - shape/feed.shape: change ShowRecommendedDrafts modify rule no_feed_to_drafts",
+        "Errors from recorded decisions: decision edit."
+      ]);
+    }
+  );
+
+  test(
+    lockedIntended(
+      "added grants, rules, and reevaluations and moved review dates are listed as decision changes without failing the check",
+      CLI_DOCS
+    ),
+    async () => {
+      const grant = await checkFixture("grant_added");
+      requireNoDiagnostic(grant.loosening, "decision_edit");
+      expect(grant.loosening.decisionChanges).toEqual([
+        "grant added: RevisionLog HardDelete<Revision>"
+      ]);
+
+      const rule = await checkFixture("rule_added");
+      expect(rule.loosening.exitCode).toBe(0);
+      expect(rule.loosening.decisionChanges).toEqual(["rule added: no_recommender_to_feed"]);
+      expect(render(rule.loosening)).toBe(
+        "Decisions changed in this change:\n  - rule added: no_recommender_to_feed\n\nShape check passed.\n"
+      );
+
+      const rewritten = await checkFixture("memory_text_rewritten");
+      expect(rewritten.loosening.decisionChanges).toEqual([
+        'reevaluation added: MergeOrderUpdated satisfies memory MergeRefactorConstraint, outcome Revised: "Constraint updated for sync v3."'
+      ]);
+
+      // Control: a change with no decision changes lists none.
+      const neutral = await checkFixture("read_only_function_added");
+      expect(neutral.loosening.decisionChanges).toEqual([]);
+      expect(render(neutral.loosening)).toBe("Shape check passed.\n");
     }
   );
 
@@ -226,27 +439,220 @@ describe("rule loosening", () => {
         const { loosening } = await checkFixture(fixture);
         expect(loosening.exitCode).toBe(0);
         requireNoDiagnostic(loosening, "rule_loosening");
+        requireNoDiagnostic(loosening, "decision_edit");
       }
     }
   );
 
-  test(
-    lockedIntended(
-      "a rule moved to another file of its module, a rule renamed along with the component it names, and a resource renamed with its traits are not reported",
-      CLI_DOCS
-    ),
-    async () => {
-      for (const fixture of [
-        "rule_moved_between_files",
-        "renamed_component",
-        "resource_renamed_trait_kept"
-      ]) {
-        const { loosening } = await checkFixture(fixture);
+  // Each change keeps every decision under a new name or in a new place, so it
+  // passes and lists only its renames and additions. The value is the full list.
+  const keptDecisions: Record<string, string[]> = {
+    rule_moved_between_files: [],
+    renamed_component: ["component renamed: feed::Feed -> feed::PublicFeed"],
+    renamed_component_function_added: ["component renamed: feed::Feed -> feed::PublicFeed"],
+    resource_renamed_trait_kept: ["resource renamed: history::Revision -> history::Ledger"],
+    resource_renamed_new_owner_trait_kept: [
+      "grant added: LedgerStore Read<Ledger>",
+      "resource renamed: history::Revision -> history::Ledger"
+    ],
+    resource_and_owner_renamed: [
+      "component renamed: history::RevisionLog -> history::LedgerStore",
+      "memory renamed: history::RevisionsAreKept -> history::LedgerIsKept",
+      "resource renamed: history::Revision -> history::Ledger"
+    ],
+    rule_moved_to_other_module: [
+      "rule renamed: feed::no_feed_to_drafts -> privacy::no_feed_to_drafts"
+    ],
+    rule_without_forbids_moved_to_other_module: [
+      "rule renamed: feed::drafts_marked_private -> privacy::drafts_marked_private"
+    ],
+    rule_renamed: ["rule renamed: feed::no_feed_to_drafts -> feed::feed_never_reaches_drafts"],
+    rule_split_in_two: [
+      "rule added: no_feed_provides_drafts",
+      "rule split: feed::no_feed_to_drafts -> feed::no_feed_provides_drafts, feed::no_feed_to_drafts"
+    ],
+    rule_subject_renamed: [],
+    applies_to_made_explicit: [],
+    implementation_renamed: ["implementation renamed: sharing::SharingImpl -> sharing::ShareImpl"],
+    memory_guards_added: ["memory MergeRefactorConstraint: guards added"],
+    rule_widened: ["rule widened: no_feed_to_drafts"],
+    rule_widened_to_any_hypercycle: ["rule widened: feed_has_no_cycles"],
+    rule_forbid_made_final: ["rule widened: drafts_are_not_exported"],
+    rule_merged_into_existing: [
+      "rule merged: feed::no_feed_calls_to_drafts -> feed::no_feed_to_drafts",
+      "rule widened: no_feed_to_drafts"
+    ],
+    trait_renamed_rule_when: ["trait renamed: history::Protected -> history::Retained"]
+  };
+
+  for (const [fixture, changes] of Object.entries(keptDecisions)) {
+    test(
+      lockedIntended(
+        `${fixture}: a change that keeps every decision under a new name or in a new place is not reported`,
+        CLI_DOCS
+      ),
+      async () => {
+        const { base, loosening } = await checkFixture(fixture);
+        expect(base.exitCode).toBe(0);
         expect(loosening.exitCode).toBe(0);
         requireNoDiagnostic(loosening, "rule_loosening");
+        requireNoDiagnostic(loosening, "decision_edit");
+        expect(loosening.decisionChanges).toEqual(changes);
       }
+    );
+  }
+
+  test(
+    lockedIntended(
+      "a resource that loses a trait while the rule that gave it forbids is also narrowed is reported on both",
+      DECISION_EDIT_DOCS
+    ),
+    async () => {
+      const { head, loosening } = await checkFixture("rule_narrowed_and_trait_removed");
+      expect(head.exitCode).toBe(0);
+      expect(decisionEdits(loosening).map((diagnostic) => diagnostic.edit)).toEqual([
+        "drops final forbids HardDelete, Truncate from resource Revision",
+        "narrows rule protected_revisions_are_not_deleted"
+      ]);
     }
   );
+
+  const editorDecisions = `module editor
+
+resource Autosave
+
+component Editor {
+  owns Autosave
+  grants Read<Autosave>
+  fn mergeAutosaves : RefactorSensitive
+    effects complete {
+      Read<Autosave>
+    }
+  fn sortAutosaves
+    effects complete {
+      Read<Autosave>
+    }
+}
+
+memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+  applies_to fn Editor.mergeAutosaves
+  status Explained
+  confidence High
+  sensitive
+  summary "The sync library sends autosaves out of order, so keep the sort."
+  who {
+    owner EditorTeam
+  }
+  protects {
+    shape PreserveInline
+  }
+  guards {
+    on_change require ReEvaluation<Self>
+    forbid transform Inline
+  }
+}
+
+rationale MergeKeepsOrder : DesignRationale<fn Editor.mergeAutosaves> {
+  applies_to fn Editor.mergeAutosaves
+  why Ordering
+  summary "Readers see autosaves in the order the author typed them."
+  who {
+    owner EditorTeam
+  }
+}
+
+implementation EditorImpl {
+  paths {
+    "src/editor/**/*.ts"
+  }
+  conforms_to Editor
+  on_change require shape_update
+}
+
+binding EditorDocs {
+  when_changed paths {
+    "src/editor/**/*.ts"
+  }
+  require_changed paths {
+    "docs/editor.md"
+  }
+}
+`;
+
+  // Each edit changes one decision in `editorDecisions` and silences nothing.
+  // `from` occurs once; `edit` is what the report must say.
+  const rationaleBlock = editorDecisions.slice(
+    editorDecisions.indexOf("rationale MergeKeepsOrder"),
+    editorDecisions.indexOf("implementation EditorImpl")
+  );
+  const implementationBlock = editorDecisions.slice(
+    editorDecisions.indexOf("implementation EditorImpl"),
+    editorDecisions.indexOf("binding EditorDocs")
+  );
+  const bindingBlock = editorDecisions.slice(editorDecisions.indexOf("binding EditorDocs"));
+  const editorEdits: { from: string; to: string; edit: string }[] = [
+    { from: rationaleBlock, to: "", edit: "removes rationale MergeKeepsOrder" },
+    {
+      from: "why Ordering",
+      to: "why Speed",
+      edit: "rewrites the why of rationale MergeKeepsOrder"
+    },
+    {
+      from: "DesignRationale<fn Editor.mergeAutosaves> {\n  applies_to fn Editor.mergeAutosaves",
+      to: "DesignRationale<fn Editor.sortAutosaves> {\n  applies_to fn Editor.sortAutosaves",
+      edit: "retargets rationale MergeKeepsOrder"
+    },
+    {
+      from: "    owner EditorTeam\n  }\n  protects",
+      to: "    owner SyncTeam\n  }\n  protects",
+      edit: "rewrites the owner of memory MergeRefactorConstraint"
+    },
+    {
+      from: "  sensitive\n",
+      to: "",
+      edit: "drops sensitive from memory MergeRefactorConstraint"
+    },
+    {
+      from: "  protects {\n    shape PreserveInline\n  }\n",
+      to: "",
+      edit: "drops protected properties from memory MergeRefactorConstraint"
+    },
+    {
+      from: "    forbid transform Inline\n",
+      to: "",
+      edit: "drops forbidden transforms from memory MergeRefactorConstraint"
+    },
+    {
+      from: "  on_change require shape_update\n",
+      to: "",
+      edit: "drops on_change from implementation EditorImpl"
+    },
+    { from: implementationBlock, to: "", edit: "removes implementation EditorImpl" },
+    { from: bindingBlock, to: "", edit: "removes binding EditorDocs" }
+  ];
+
+  const editorInputs = (text: string): CheckModuleInput[] => [
+    { module: parseModuleOrThrow(text, "shape/editor.shape"), filePath: "shape/editor.shape" }
+  ];
+
+  for (const { from, to, edit } of editorEdits) {
+    test(lockedIntended(`"${edit}" is reported as a decision edit`, DECISION_EDIT_DOCS), () => {
+      expect(editorDecisions.split(from)).toHaveLength(2);
+      const base = editorInputs(editorDecisions);
+      const head = editorInputs(editorDecisions.replace(from, to));
+      // Controls: both sides pass on their own.
+      expect(checkShapeModules(base, { repoRoot }).exitCode).toBe(0);
+      expect(checkShapeModules(head, { repoRoot }).exitCode).toBe(0);
+
+      const result = checkShapeModules(head, {
+        baseModules: base,
+        checkLoosening: true,
+        repoRoot
+      });
+      expect(result.exitCode).toBe(1);
+      expect(decisionEdits(result).map((diagnostic) => diagnostic.edit)).toEqual([edit]);
+    });
+  }
 
   test(
     lockedIntended(
@@ -295,6 +701,7 @@ describe("rule loosening", () => {
       const grant = await checkFixture("grant_added");
       requireDiagnostic(grant.loosening, "final_forbidden_effect");
       requireNoDiagnostic(grant.loosening, "rule_loosening");
+      requireNoDiagnostic(grant.loosening, "decision_edit");
 
       const unknown = await checkFixture("effects_unknown");
       requireDiagnostic(unknown.loosening, "unknown_effects");
@@ -311,24 +718,6 @@ describe("rule loosening", () => {
         const { loosening } = await checkFixture(fixture);
         requireNoDiagnostic(loosening, "rule_loosening");
       }
-    }
-  );
-
-  test(
-    characterization(
-      `a rule narrowed in the same change that renames the component it names is not compared (${CLI_DOCS})`,
-      {
-        reason:
-          "the restored base rule names the old component, which reports unknown_name, and name errors do not count",
-        followUp: "resolve renames before restoring a rule"
-      }
-    ),
-    async () => {
-      const { head, loosening } = await checkFixture("renamed_component_and_narrowed_rule");
-      // The change adds a calls relation from the renamed feed, which the base
-      // rule's "calls or provides" would forbid, yet nothing is reported.
-      expect(head.exitCode).toBe(0);
-      requireNoDiagnostic(loosening, "rule_loosening");
     }
   );
 
@@ -386,6 +775,10 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
       const result = checkShapeModules(head, { ...options, checkLoosening: true });
       expect(result.exitCode).toBe(0);
       requireNoDiagnostic(result, "rule_loosening");
+      requireNoDiagnostic(result, "decision_edit");
+      expect(result.decisionChanges).toEqual([
+        "memory MergeRefactorConstraint: review_by 2026-03-01 -> 2027-03-01"
+      ]);
     }
   );
 

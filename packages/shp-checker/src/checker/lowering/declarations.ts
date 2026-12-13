@@ -34,6 +34,7 @@ import {
   isConformsToDecl,
   isExpiresDecl,
   isFingerprintDecl,
+  isStorageDecl,
   isFunctionRequiresDecl,
   isFunctionSummary,
   isGrantsDecl,
@@ -151,10 +152,17 @@ export function lowerResource(
     });
   }
 
+  const storage = (resource.body?.members ?? []).filter(isStorageDecl).map((member) => ({
+    provider: member.provider,
+    value: unquoteShapeString(member.value),
+    provenance: provenance(context.filePath, `resource ${name} storage ${member.provider}`)
+  }));
+
   model.resources.set(name, {
     name,
     traits,
     fingerprints,
+    storage,
     generatedAstCandidate: context.generatedAst,
     provenance: prov
   });

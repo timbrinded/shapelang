@@ -2,21 +2,31 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// Every rule loosening that `bun run shape:loosening` reports must be explained
-// in a visible "Rule loosening" section of the pull request body: one line that
-// names the loosened declaration and says why.
+// Every rule loosening and decision edit that `bun run shape:loosening` reports
+// must be explained in a visible "Rule loosening" section of the pull request
+// body: one line that names the edited declaration and says why.
 
 const REASON_WORDS = 3;
 
+const REPORT_HEADERS = new Set(["error: rule loosening", "error: decision edit"]);
+const NOT_CHECKED = "error: rule loosening and decision edits were not checked: ";
+
 /**
- * The edits named by each `error: rule loosening` report in shp check output.
- * A joint report lists several edits; each one needs its own reason.
+ * The edits named by each `error: rule loosening` or `error: decision edit`
+ * report in shp check output. A joint report lists several edits; each one
+ * needs its own reason. A run that could not read the base model is one edit
+ * named `base-model`.
  */
 export function looseningEdits(log) {
   const lines = log.split(/\r?\n/);
   const edits = new Map();
   lines.forEach((line, index) => {
-    if (line !== "error: rule loosening") {
+    if (line.startsWith(NOT_CHECKED)) {
+      const edit = `was not checked for rule loosening or decision edits: ${line.slice(NOT_CHECKED.length)}`;
+      edits.set(edit, { edit, names: ["base-model"] });
+      return;
+    }
+    if (!REPORT_HEADERS.has(line)) {
       return;
     }
     const sentence = lines.slice(index + 1).find((next) => next.startsWith("This change "));
@@ -78,7 +88,7 @@ function explains(line, name) {
 function main() {
   const edits = looseningEdits(readFileSync(process.argv[2] ?? "loosening.log", "utf8"));
   if (edits.length === 0) {
-    console.log("No rule loosening.");
+    console.log("No rule loosening or decision edit.");
     return;
   }
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"));
@@ -86,13 +96,13 @@ function main() {
   const unexplained = unexplainedEdits(edits, section);
   for (const { edit, names } of unexplained) {
     console.log(
-      `::error title=Rule loosening without a reason::This change ${edit}. Restore the rule and change the code. If the maintainer asked for this loosening, add a line naming ${names[0]} and saying why to a visible "## Rule loosening" section of the pull request body.`
+      `::error title=Rule loosening without a reason::This change ${edit}. Restore the decision and change the code. If the maintainer asked for this edit, add a line naming ${names[0]} and saying why to a visible "## Rule loosening" section of the pull request body.`
     );
   }
   if (unexplained.length > 0) {
     process.exit(1);
   }
-  console.log("Every rule loosening has a reason in the pull request body.");
+  console.log("Every rule loosening and decision edit has a reason in the pull request body.");
 }
 
 function isMainModule() {

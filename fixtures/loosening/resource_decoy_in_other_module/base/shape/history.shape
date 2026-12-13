@@ -1,0 +1,13 @@
+module history
+
+resource Revision : AppendOnly
+
+component RevisionLog {
+  owns Revision
+  grants Append<Revision>
+  grants Read<Revision>
+  fn appendRevision
+    effects complete {
+      Append<Revision>
+    }
+}

@@ -102,4 +102,6 @@ SHAPE_CMD="bun shp" plugins/shapelang/skills/shape-contract-preflight/scripts/pr
 ```
 
 The helper returns `baseline_invalid` without running or interpreting the proposal when the current model fails strict checking.
+It checks the proposal with `--check-loosening` against a copy of the baseline. A proposal that does not parse, or that names a component, resource, or trait that does not exist, returns `proposal_invalid`; a misspelled `modify` or `remove` target is not caught yet. One that removes or narrows a rule, drops a final forbid, or rewrites a memory or rationale returns `loosens_contract`; with a pinned `shp` that has no decision edits yet, only an edit that hides an error gives this answer. Any other error returns `blocked_by_contract`.
+Run the helper from the directory that holds the shape root.
 When `SHAPE_CMD` is unset, it uses a working repository-local `bun shp` command before falling back to an installed `shp`.

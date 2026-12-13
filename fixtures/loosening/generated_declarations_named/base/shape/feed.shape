@@ -1,0 +1,17 @@
+module feed
+
+import shape.generated.ast.src.feed.recommender
+
+resource PrivateDraft
+
+rule no_recommender_to_drafts {
+  forbid path Recommender -> PrivateDraft over calls or provides
+}
+
+memory RecommendStaysPublic : RefactorConstraint<fn Recommender.recommend> {
+  applies_to fn Recommender.recommend
+  summary "Recommendations only read published stories."
+  who {
+    owner FeedTeam
+  }
+}

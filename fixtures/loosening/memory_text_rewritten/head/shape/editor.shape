@@ -1,0 +1,34 @@
+module editor
+
+resource Autosave
+
+component Editor {
+  owns Autosave
+  grants Read<Autosave>
+  fn mergeAutosaves : RefactorSensitive
+    effects complete {
+      Read<Autosave>
+    }
+}
+
+memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+  applies_to fn Editor.mergeAutosaves
+  status Explained
+  confidence High
+  summary "Sync v3 delivers autosaves in order, so merge applies them as received."
+  who {
+    owner EditorTeam
+  }
+  guards {
+    on_change require ReEvaluation<Self>
+  }
+}
+
+reevaluation MergeOrderUpdated {
+  satisfies memory MergeRefactorConstraint
+  outcome Revised
+  summary "Constraint updated for sync v3."
+  reviewer EditorTeam
+  decided_on "2026-12-10"
+  evidence test("tests/editor/merge.test.ts")
+}

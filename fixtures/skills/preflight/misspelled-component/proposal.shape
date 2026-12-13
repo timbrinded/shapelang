@@ -1,0 +1,8 @@
+module history
+
+change AddRevisionBatch {
+  add fn RevisonLog.appendBatch
+    effects complete {
+      Append<Revision>
+    }
+}

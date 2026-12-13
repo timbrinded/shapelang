@@ -13,7 +13,7 @@ Use this when choosing, sequencing, or interpreting `shp` commands. The released
 
 | Command | Use it for | Do not use it for |
 | --- | --- | --- |
-| `shp check [--allow-unknown-effects] [--changed-files changed.txt] [--base-ref REF \| --base-model DIR] [--check-loosening] [--check-cited-paths] [--as-of YYYY-MM-DD \| --strict-freshness] [files...]` | Full model validation and diagnostics. Draft mode makes only explicit unknown effects non-fatal; a base counts only current attestations; `--check-loosening` detects rule edits that let a change pass; `--check-cited-paths` rejects missing cited files; freshness flags make stale design memory fail. | Formatting or source analysis. |
+| `shp check [--allow-unknown-effects] [--changed-files changed.txt] [--base-ref REF \| --base-model DIR] [--check-loosening] [--check-cited-paths] [--as-of YYYY-MM-DD \| --strict-freshness] [files...]` | Full model validation and diagnostics. Draft mode makes only explicit unknown effects non-fatal; a base counts only current attestations; `--check-loosening` reports rule edits that let a change pass and every edit to a recorded decision; `--check-cited-paths` rejects missing cited files; freshness flags make stale design memory fail. | Formatting or source analysis. |
 | `shp coverage --changed-files changed.txt [--base-ref REF \| --base-model DIR] [files...]` | Enforcing global model updates or attestations for governed changed files. | Normal validation without a changed-files list. |
 | `shp attest prune (--base-ref REF \| --base-model DIR) [files...]` | Deleting attestations that are unchanged from the base, the ones `check` reports as stale. | Removing an attestation written for the current change. |
 | `shp fmt [--check] [files...]` | Canonical formatting or review-safe format checks. | Semantic validation. |
@@ -75,10 +75,18 @@ changed-file list, editing a guarded function's source file requires a current
 reevaluation even when its Shape declaration is unchanged.
 
 `--check-loosening` needs `--base-ref` or `--base-model`. It restores individual
-base rule-layer declarations and reports edits whose restoration makes the
-check fail. Passing it does not prove that every semantic weakening is safe;
-use contract review for that question. Restore a rule that was weakened to
-make a check pass unless the maintainer explicitly requested that change.
+base rule-layer declarations and reports, as `error: rule loosening`, each edit
+whose restoration makes the check fail. It also compares the base and head
+models and reports, as `error: decision edit`, a removed or narrowed rule or
+trait, a final forbid a resource lost, a removed or rewritten memory or
+rationale, and a removed `on_change` implementation or binding, whether or not
+the edit hides an error. Renames and additions are listed under `Decisions
+changed in this change:` and do not fail. A base file that does not parse fails
+the check. Decision edits and the base-parse failure are not in the pinned
+release yet; there, only rule loosening is reported. Passing it does not prove
+that every semantic weakening is safe; use contract review for that question.
+Restore a weakened rule or decision unless the maintainer explicitly requested
+that change.
 
 Guarded refactor review:
 

@@ -1,0 +1,15 @@
+module history
+
+import archive
+
+resource Revision
+
+component RevisionLog {
+  owns archive::Revision
+  grants Append<archive::Revision>
+  grants Read<archive::Revision>
+  fn appendRevision
+    effects complete {
+      Append<archive::Revision>
+    }
+}

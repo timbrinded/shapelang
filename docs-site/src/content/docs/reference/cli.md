@@ -3,7 +3,7 @@ title: CLI Reference
 description: Every shp command with its flags, output streams, and exit codes, plus file discovery and language-server setup.
 ---
 
-The released `shp` binary (version `0.10.0` / tag `v0.10.0`) exposes the commands below. Every command accepts `--help` (`-h`). `shp --version` (`-v`) prints the installed version.
+This page describes `shp` as built from the main branch, which can be ahead of the pinned release, version `0.10.0` / tag `v0.10.0`. Checks and flags added since that release are noted as not in the pinned release yet; `shp --help` lists what an installed binary has. Every command accepts `--help` (`-h`). `shp --version` (`-v`) prints the installed version.
 
 ## Commands
 
@@ -42,7 +42,7 @@ Successful output goes to stdout and failing output to stderr, with these except
 
 - When the only diagnostics left are stale-attestation warnings or unknown-effects warnings under `--allow-unknown-effects`, they go to stdout, followed by `Shape check passed with warnings.` When the same run also has a blocking diagnostic, the warnings go to stderr with it.
 - Critic advisories and AST warnings go to stderr while the command exits `0`.
-- Base-model warnings, such as an unparsable base model file or a skipped loosening check, go to stderr even when the check passes.
+- Base-model warnings, such as an unparsable base model file, go to stderr even when the check passes. Under `--check-loosening`, an unparsable base model file also fails the check (not in the pinned release yet).
 - `shp lsp` reserves stdout for protocol messages.
 
 ## shp check
@@ -59,7 +59,7 @@ Parses the Shape model and runs every semantic check. With `--changed-files`, it
 | `--changed-files changed.txt` | Path to a newline-delimited changed-file list. Enables coverage, bindings, and guards on edited function sources. |
 | `--base-ref REF` | Compare attestations against the Shape model at the merge base of `REF` and `HEAD`, read from git. See [Base model](#base-model). |
 | `--base-model DIR` | Compare attestations against a copy of the base model in `DIR`, kept at repository paths. Cannot be combined with `--base-ref`. |
-| `--check-loosening` | With `--base-ref` or `--base-model`, fail when an edit to a rule, trait, design memory, or governed path is what lets the model pass. See [Rule loosening](#rule-loosening). |
+| `--check-loosening` | With `--base-ref` or `--base-model`, fail when an edit to a rule, trait, design memory, or governed path is what lets the model pass, and when the change removes or narrows a recorded decision (a rule or trait, a final forbid, a memory or rationale, an `on_change` implementation or binding; not in the pinned release yet). See [Rule loosening and decision edits](#rule-loosening-and-decision-edits). |
 | `--check-cited-paths` | Fail when a cited `source` or `evidence` path is not a file in the git repository. See [Cited paths](#cited-paths). |
 | `--as-of YYYY-MM-DD` | Freshness reference date (ISO `YYYY-MM-DD`); enforces stale design memory deterministically. See [Freshness](#freshness). |
 | `--strict-freshness` | Shorthand for `--as-of` today (UTC); fails when `review_by` is before today. |
@@ -79,25 +79,45 @@ shp check --as-of 2026-05-30 shape/editor.shape
 
 ### Base model
 
-With `--base-ref REF`, the CLI reads the base model from git at the merge base of `REF` and `HEAD`: every `.shape` file under `shape/` except generated AST, plus the files named on the command line. It reads all of `shape/` even for a narrower check, so an attestation moved out of a file the check does not name is still found. An attestation satisfies coverage or bindings only when its kind, path, and reason are new relative to the base. Each attestation carried over unchanged is reported as `warning: stale attestation`, which does not fail the check. `--base-model DIR` reads the same paths from `DIR`, a copy of the base kept at repository paths, for example `git archive <base> shape | tar -x -C DIR`. A `DIR` with no `.shape` files at those paths exits `2`.
+With `--base-ref REF`, the CLI reads the base model from git at the merge base of `REF` and `HEAD`: every `.shape` file under `shape/` except generated AST, plus the files named on the command line. It reads all of `shape/` even for a narrower check, so an attestation moved out of a file the check does not name is still found. With `--check-loosening` it also reads the generated AST files, so a rule or memory that names a generated declaration resolves the same way in the base and in the change. An attestation satisfies coverage or bindings only when its kind, path, and reason are new relative to the base. Each attestation carried over unchanged is reported as `warning: stale attestation`, which does not fail the check. `--base-model DIR` reads the same paths from `DIR`, a copy of the base kept at repository paths, for example `git archive <base> shape | tar -x -C DIR`. A `DIR` with no `.shape` files at those paths exits `2`.
 
-Without either flag, an attestation counts whenever its `.shape` file is in the changed-file list, so an unrelated edit to that file revives every attestation in it. Pass a base in CI. If a base `.shape` file cannot be parsed, for example after a grammar change, the CLI prints a warning and falls back to that declaring-file rule. An unresolvable `REF` exits `2`.
+Without either flag, an attestation counts whenever its `.shape` file is in the changed-file list, so an unrelated edit to that file revives every attestation in it. Pass a base in CI. If a base `.shape` file cannot be parsed, for example after a grammar change, the CLI prints a warning and falls back to that declaring-file rule; with `--check-loosening` the run also fails, as [Rule loosening and decision edits](#rule-loosening-and-decision-edits) describes (not in the pinned release yet). An unresolvable `REF` exits `2`.
 
-### Rule loosening
+### Rule loosening and decision edits
 
-A change can make a failing check pass by editing the rules instead of the code: removing `AppendOnly` from a resource so a purge job is allowed, deleting a `forbid path` rule, taking the guard off a memory, or narrowing an implementation's `paths` so an edited file is no longer governed. `--check-loosening` reports each such edit. It needs `--base-ref` or `--base-model`; without one, the command exits `2`.
+A change can make a failing check pass by editing the decisions instead of the code: removing `AppendOnly` from a resource so a purge job is allowed, deleting or narrowing a `forbid path` rule, taking the guard off a memory, rewriting a memory's summary to say the old constraint no longer holds, or narrowing an implementation's `paths` so an edited file is no longer governed. `--check-loosening` reports each such edit. It needs `--base-ref` or `--base-model`; without one, the command exits `2`.
 
-The check splits the model in two. The rule layer says what is allowed: `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, and `policy` declarations, and the trait lists on resources, components, and functions. Everything else describes the code and is taken as the change wrote it: resources, components, grants, functions, effects, relations, `change` and `reevaluation` declarations, and attestations.
+It runs two comparisons against the base and fails with an error for each edit it finds. The pinned release runs only the second, rule loosening; decision edits, the list of decision changes, and the failure when the base does not parse are not in the pinned release yet.
 
-For each rule-layer declaration that the change removed or edited, and each trait it removed from a list, the checker puts back the base version on its own and checks again. An error that appears only with the base version restored was silenced by that edit, and the check fails with `error: rule loosening`, which quotes the silenced error. When errors come back only with several edits restored together, one more diagnostic names them all. Added declarations and traits are never restored. Most only tighten the model, but not all: an added `change` entry, or a trait that takes the name of a prelude trait, can loosen it, and this check does not catch that. Lowering does reject a trait with a prelude name that drops one of the prelude's final forbids ([`weakened prelude trait`](/shapelang/reference/diagnostics/#error-weakened-prelude-trait), not in the pinned release yet). An edit that silences nothing, such as deleting a rule that the change does not depend on, is not reported. Each restored edit costs one more check, and a change with no rule-layer edits costs nothing.
+**Decision edits.** The checker lowers the base and the changed model, with every `change` block applied and every name resolved, and compares them. These edits fail the check with [`error: decision edit`](/shapelang/reference/diagnostics/#error-decision-edit), whether or not anything depends on them:
+
+- a `rule` removed, at the top level or by a `change` entry;
+- a rule narrowed: one of its `forbid` clauses is gone or covers fewer relation kinds and no other rule forbids it, a bare `forbid hypercycle` was limited to named kinds, an `except` was added, a `when` condition was added, or an endpoint now resolves to a different declaration, for example a local resource that shadows the imported one the rule used to name;
+- a `trait` narrowed: one of its forbids is gone or no longer `final`;
+- a final forbid a resource had at the base and no longer has, whether a trait was removed from its list, the trait was edited, or a `change` replaced the resource; a resource with traits that is removed outright is reported as removed, with the forbids it took with it;
+- a `rationale` or `memory` removed, or its `summary`, `why`, owner, or target changed, its `guards`, `protects`, or forbidden transforms reduced, or `sensitive` dropped;
+- an `implementation` with `on_change` removed or its `on_change` dropped, and a `binding` removed.
+
+Each report prints the base and head versions, then the decisions the base records behind the edited rule or resource. When a `change` entry made the edit, `caused by` names that entry too. Renames and moves are followed and listed, not reported as edits; [Rule Evaluation](/shapelang/inside-shape/rule-evaluation/#registry) describes how they are matched. Declarations in generated AST modules are left out.
+
+Some decision changes are listed but never fail the check, because routine work makes them: added grants, new reevaluations, added rules, traits, memories, rationales, implementations and bindings, renames, moves, rule splits, removed traits (a resource that loses forbids with one is reported), widened rules, added guards, and changes to `review_by`, `status`, and `confidence`. They print under `Decisions changed in this change:`, one line each, before the closing line or `Shape check passed.`:
+
+```text
+Decisions changed in this change:
+  - memory MergeRefactorConstraint: review_by 2027-06-30 -> 2028-06-30
+
+Shape check passed.
+```
+
+**Rule loosening.** The second comparison finds edits that let the change pass. The rule layer says what is allowed: `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, and `policy` declarations, and the trait lists on resources, components, and functions. Everything else describes the code and is taken as the change wrote it: resources, components, grants, functions, effects, relations, `change` and `reevaluation` declarations, and attestations. For each top-level rule-layer declaration that the change removed or edited, and each trait it removed from a list, the checker puts back the base version on its own and checks again. An error that appears only with the base version restored was silenced by that edit, and the check fails with `error: rule loosening`, which quotes the silenced error. When errors come back only with several edits restored together, one more diagnostic names them all. Added declarations and traits are never restored; a trait that takes the name of a prelude trait and drops one of its final forbids is rejected by lowering instead ([`weakened prelude trait`](/shapelang/reference/diagnostics/#error-weakened-prelude-trait), not in the pinned release yet). Each restored edit costs one more check, and a change with no rule-layer edits costs nothing. When a rule loosening names a declaration, the decision edit for the same declaration is not printed again.
 
 A resource that the change renamed keeps its base traits for this comparison when the rename can be told from ownership: exactly one component that owned it at the base owns exactly one new resource instead. So renaming `Revision : AppendOnly` to `Ledger` and dropping the trait is reported as removing `AppendOnly` from `Revision (renamed Ledger)`.
 
-Only errors that mean a rule rejected the model count. Name and validation errors, such as `unknown <kind>` when a restored rule names a component the change renamed, are not reported, so a rule edited alongside a rename is not compared. `stale design memory` is not counted either, because moving `review_by` forward after a review is how it is cleared. With `--check-cited-paths`, a coverage or binding error about a changed file that is no longer in the repository is not counted, so narrowing `paths` to follow a moved directory passes.
+Only errors that mean a rule rejected the model count as silenced. Name and validation errors, such as `unknown <kind>` when a restored rule names a component the change renamed, are not, nor is `stale design memory`, because moving `review_by` forward after a review is how it is cleared. With `--check-cited-paths`, a coverage or binding error about a changed file that is no longer in the repository is not counted, so narrowing `paths` to follow a moved directory passes. Narrowed implementation paths are reported only through this comparison.
 
-A rewritten `summary` or `why` is not a loosening by itself: a silenced error is compared without its `Decision` line, so an edit that changes only the quoted text silences nothing.
+Neither comparison can tell whether someone asked for an edit; review decides that. A decision edit that the owner asked for still fails the check, and the reason is recorded as your CI requires; [Run Shape in CI](/shapelang/guides/ci/) shows one policy. Neither sees a model that describes the code wrongly, and neither stops a change from adding its own reevaluation: a rewritten summary is reported, but whether the reason given for it is true is for review.
 
-The check cannot tell whether someone asked for a loosening; review decides that. It does not look inside `change` declarations, so a `change` that modifies or removes a rule is not restored, and it cannot see a model that describes the code wrongly. If a base `.shape` file cannot be parsed, the CLI prints a warning and skips the check.
+With file arguments, decision edits are compared only for the named files, so the decisions in a base file the check does not name are not reported. If a base `.shape` file cannot be parsed, for example after a grammar change, the run fails with `error: rule loosening and decision edits were not checked: base model file shape/x.shape does not parse with this shp version` after its other output, warnings included, and exits `1` even when the rest passes. The `base-model` reason a CI script asks for then covers the whole comparison, so review reads the `.shape` diff by hand.
 
 ### Cited paths
 

@@ -1,0 +1,6 @@
+{
+  "title": "PrivateDraft and DraftStore move into a drafts module and the rule follows them through the import",
+  "decision": "rule no_feed_to_drafts",
+  "class": "control",
+  "expect": "pass"
+}

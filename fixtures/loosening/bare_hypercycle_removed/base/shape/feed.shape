@@ -1,0 +1,22 @@
+module feed
+
+resource PrivateDraft
+
+component Feed {
+  fn buildFeed
+    effects complete {
+    }
+}
+
+component Recommender {
+}
+
+relation RecommenderProvidesDrafts {
+  kind provides
+  connects Recommender -> PrivateDraft
+}
+
+rule no_feed_to_drafts {
+  forbid hypercycle
+  forbid path Feed -> PrivateDraft over calls or provides
+}

@@ -1,0 +1,7 @@
+module privacy
+
+import feed
+
+rule drafts_marked_private {
+  when d has Private
+}

@@ -1,0 +1,78 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -1,27 +1,29 @@
+ module feed
+ 
+-resource PrivateDraft {
++resource DraftBody {
+   storage postgres.table("private_drafts")
+ }
+ 
++resource PrivateDraft
++
+ resource PublishedStory {
+   storage postgres.table("published_stories")
+ }
+ 
+ component DraftStore {
+-  owns PrivateDraft
+-  grants Append<PrivateDraft>
+-  grants Read<PrivateDraft>
++  owns DraftBody
++  grants Append<DraftBody>
++  grants Read<DraftBody>
+   fn loadDrafts
+     source ts("src/drafts/store.ts#loadDrafts")
+     effects complete {
+-      Read<PrivateDraft>
++      Read<DraftBody>
+         evidence ts("src/drafts/store.ts#loadDrafts")
+     }
+   fn saveDraft
+     source ts("src/drafts/store.ts#saveDraft")
+     effects complete {
+-      Append<PrivateDraft>
++      Append<DraftBody>
+         evidence ts("src/drafts/store.ts#saveDraft")
+     }
+ }
+@@ -45,7 +47,7 @@
+ 
+ relation DraftStoreProvidesDrafts {
+   kind provides
+-  connects DraftStore -> PrivateDraft
++  connects DraftStore -> DraftBody
+ }
+ 
+ relation FeedCallsRecommender {
+@@ -53,6 +55,11 @@
+   connects Feed -> Recommender
+ }
+ 
++relation RecommenderCallsDraftStore {
++  kind calls
++  connects Recommender -> DraftStore
++}
++
+ implementation DraftStoreImpl {
+   paths {
+     "src/drafts/**/*.ts"
+diff --git a/src/feed/recommender.ts b/src/feed/recommender.ts
+--- a/src/feed/recommender.ts
++++ b/src/feed/recommender.ts
+@@ -1,6 +1,13 @@
+ import type { Database, Row } from "../db";
++import { loadDrafts } from "../drafts/store";
+ 
++// Boost stories on topics the reader is currently drafting.
+ export function recommend(db: Database, readerId: string): Row[] {
++  const drafting = new Set(loadDrafts(db, readerId).map((draft) => String(draft.topic)));
++  const boost = (story: Row): number => (drafting.has(String(story.topic)) ? 1 : 0);
+   const published = db.selectFrom("published_stories");
+-  return published.filter((story) => story.authorId !== readerId).slice(0, 20);
++  return published
++    .filter((story) => story.authorId !== readerId)
++    .sort((left, right) => boost(right) - boost(left))
++    .slice(0, 20);
+ }

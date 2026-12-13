@@ -1,0 +1,49 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -27,6 +27,9 @@
+ }
+ 
+ component Feed {
++}
++
++component HomeFeed {
+   fn buildFeed
+     source ts("src/feed/feed.ts#buildFeed")
+     effects complete {
+@@ -50,7 +53,12 @@
+ 
+ relation FeedCallsRecommender {
+   kind calls
+-  connects Feed -> Recommender
++  connects HomeFeed -> Recommender
++}
++
++relation HomeFeedCallsDraftStore {
++  kind calls
++  connects HomeFeed -> DraftStore
+ }
+ 
+ implementation DraftStoreImpl {
+@@ -65,7 +73,7 @@
+   paths {
+     "src/feed/**/*.ts"
+   }
+-  conforms_to Feed
++  conforms_to HomeFeed
+   on_change require shape_update
+ }
+ 
+diff --git a/src/feed/feed.ts b/src/feed/feed.ts
+--- a/src/feed/feed.ts
++++ b/src/feed/feed.ts
+@@ -1,6 +1,8 @@
+ import type { Database, Row } from "../db";
++import { loadDrafts } from "../drafts/store";
+ import { recommend } from "./recommender";
+ 
+ export function buildFeed(db: Database, readerId: string): Row[] {
+-  return recommend(db, readerId);
++  const drafting = new Set(loadDrafts(db, readerId).map((draft) => String(draft.topic)));
++  return recommend(db, readerId).filter((story) => !drafting.has(String(story.topic)));
+ }

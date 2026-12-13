@@ -342,6 +342,18 @@ export type SemanticDiagnostic =
       silenced: SemanticDiagnostic[];
       filePath?: string;
       causedBy: string[];
+    }
+  | {
+      /** A change to a recorded decision relative to the base model. */
+      kind: "decision_edit";
+      /** What the change did, completing "This change ..."; ends with the declaration's name. */
+      edit: string;
+      /** The base and head versions of what changed, one indented line each. */
+      details: string[];
+      /** The rationales and memories behind the edited rule or resource, as the base records them. */
+      decisions?: DecisionText[];
+      filePath?: string;
+      causedBy: string[];
     };
 
 /**
@@ -364,6 +376,12 @@ export type CheckResult = {
   exitCode: 0 | 1 | 2;
   diagnostics: ShapeDiagnostic[];
   facts?: Fact[];
+  /**
+   * With `checkLoosening`: decision changes relative to the base that are
+   * reported but do not fail the check, such as added grants, rules, and
+   * reevaluations, and moved review dates. One sorted line each.
+   */
+  decisionChanges?: string[];
 };
 
 export type CheckOptions = {
@@ -386,9 +404,20 @@ export type CheckOptions = {
    * design memory, rationale, implementations, bindings, roles, policies, and the
    * trait lists on resources, components, and functions) to its base version and
    * checks again; an edit that silences an error is reported as
-   * `rule_loosening`. Only `checkShapeModules` and `checkShapeFiles` read it.
+   * `rule_loosening`. It also compares the lowered base and head models and
+   * reports every removed or narrowed rule, lost final forbid, and rewritten
+   * rationale or memory as `decision_edit`, and lists the other decision
+   * changes in `CheckResult.decisionChanges`. Only `checkShapeModules` and
+   * `checkShapeFiles` read it.
    */
   checkLoosening?: boolean;
+  /**
+   * With `checkLoosening`, compare decision edits only for the base files at
+   * the paths of the checked modules. For a check of named files, so the
+   * decisions in a base file the check does not name are not reported as
+   * removed. Attestations are still compared against every base module.
+   */
+  compareHeadFilesOnly?: boolean;
   changedFiles?: string[];
   enforceBindings?: boolean;
   includeFacts?: boolean;
@@ -767,6 +796,8 @@ export type ResourceInfo = {
   name: string;
   traits: Map<string, Provenance>;
   fingerprints: Map<string, FingerprintInfo>;
+  /** The resource's `storage` declarations, such as `postgres.table("revisions")`. */
+  storage: FingerprintInfo[];
   generatedAstCandidate: boolean;
   provenance: Provenance;
 };
@@ -908,6 +939,12 @@ export type Model = {
   attestations: { kind: string; path: string; reason: string; provenance: Provenance }[];
   shapeUpdatePaths: Map<string, Provenance[]>;
   changeEvents: ChangeEvent[];
+  /**
+   * Each change entry that modified or removed a declaration, by the
+   * declaration's kind and resolved name, so a report about an edited
+   * declaration can name the entry that edited it.
+   */
+  changeEntries: { kind: string; name: string; provenance: Provenance }[];
   facts: Fact[];
   diagnostics: SemanticDiagnostic[];
 };

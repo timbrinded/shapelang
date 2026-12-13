@@ -249,7 +249,7 @@ describe("guards on edited function sources", () => {
   test(
     lockedIntended(
       "removing the guard while editing its source is reported as rule loosening",
-      "docs-site/src/content/docs/reference/cli.md (Rule loosening)"
+      "docs-site/src/content/docs/reference/cli.md (Rule loosening and decision edits)"
     ),
     () => {
       const unguarded = editor().replace(

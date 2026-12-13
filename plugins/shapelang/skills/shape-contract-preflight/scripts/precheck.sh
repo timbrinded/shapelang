@@ -8,9 +8,12 @@ Usage:
   precheck.sh [--shape-root DIR] [--strict] [--json] CHANGE_FILE.shape
 
 Creates a temporary Shape change-file template or validates the strict current
-baseline before checking that baseline plus one temporary proposal. Draft
-proposal checks allow explicit unknown effects while keeping every other
-diagnostic blocking. Use --strict only when the proposal has no unknown effects.
+baseline before checking that baseline plus one temporary proposal. The
+proposal is checked with --check-loosening against a copy of the baseline, so a
+proposal that removes or narrows a recorded decision is reported as
+loosens_contract. Draft proposal checks allow explicit unknown effects while
+keeping every other diagnostic blocking. Use --strict only when the proposal
+has no unknown effects. Run it from the directory that holds the shape root.
 
 Set SHAPE_CMD to the repository's canonical wrapper, for example:
   SHAPE_CMD="bun shp" precheck.sh --json CHANGE_FILE.shape
@@ -240,7 +243,26 @@ if [[ "$baseline_status_code" -ne 0 ]]; then
   exit "$baseline_status_code"
 fi
 
-proposal_args=(check)
+# The baseline, copied at the paths the check reads it from, is the base model
+# that the proposal's decision edits and rule loosening are compared against.
+base_model_dir="$(mktemp -d "${TMPDIR:-/tmp}/shape-preflight-base.XXXXXX")"
+trap 'rm -rf "$base_model_dir"' EXIT
+working_dir="$(pwd -P)"
+for file in "${shape_files[@]}"; do
+  relative="${file#./}"
+  if [[ "$relative" == /* ]]; then
+    relative="$(canonical_path "$relative")"
+    relative="${relative#"$working_dir"/}"
+  fi
+  if [[ "$relative" == /* || "$relative" == ../* || "$relative" == */../* ]]; then
+    echo "precheck.sh: run from a directory that contains the shape root: $file" >&2
+    exit 2
+  fi
+  mkdir -p "$base_model_dir/$(dirname -- "$relative")"
+  cp "$file" "$base_model_dir/$relative"
+done
+
+proposal_args=(check --base-model "$base_model_dir" --check-loosening)
 if [[ "$strict" -eq 0 ]]; then
   proposal_args+=(--allow-unknown-effects)
 fi
@@ -252,10 +274,24 @@ proposal_status_code=$?
 set -e
 
 if [[ "$proposal_status_code" -ne 0 ]]; then
+  # A proposal that does not parse, or names something that does not exist,
+  # says nothing yet about the contract. One that edits a recorded decision
+  # loosens the contract. Any other error is a contract the proposal breaks.
+  if [[ "$proposal_status_code" -eq 2 ]] ||
+    grep -Eq '^error: (unknown (resource|component|trait|relation_endpoint)|ambiguous |duplicate )' <<<"$proposal_output"; then
+    decision="proposal_invalid"
+    proposal_status="invalid"
+  elif grep -Eq '^error: (decision edit|rule loosening)$' <<<"$proposal_output"; then
+    decision="loosens_contract"
+    proposal_status="blocked"
+  else
+    decision="blocked_by_contract"
+    proposal_status="blocked"
+  fi
   emit_result \
-    "blocked_by_contract" "$shape_cmd_text" "$allow_unknown" \
+    "$decision" "$shape_cmd_text" "$allow_unknown" \
     "valid" 0 "$baseline_output" \
-    "blocked" "$proposal_status_code" "$proposal_output"
+    "$proposal_status" "$proposal_status_code" "$proposal_output"
   exit "$proposal_status_code"
 fi
 

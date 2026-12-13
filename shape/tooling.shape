@@ -522,7 +522,7 @@ component ShpCli {
     }
   fn loadBaseModules
     source ts("packages/shp-cli/src/base-model.ts#loadBaseModules")
-    description "Reads the base model for check and coverage, every .shape file under shape/ except generated AST plus the named files, from git at the merge base of --base-ref and HEAD, or from a --base-model directory kept at repository paths, which must hold at least one; an unparsable base file falls back to the declaring-file rule with a warning."
+    description "Reads the base model for check and coverage, every .shape file under shape/ except generated AST plus the named files, from git at the merge base of --base-ref and HEAD, or from a --base-model directory kept at repository paths, which must hold at least one; for check --check-loosening, loadBaseModel also reads the generated AST files as generated modules, so authored decisions that name them resolve as they do in the head. An unparsable base file falls back to the declaring-file rule with a warning, and loadBaseModel names it so check --check-loosening fails instead of passing unchecked."
     effects complete {
       Read<ShapeSource>
         evidence ts("packages/shp-cli/src/base-model.ts#readBaseRefSources")
@@ -651,7 +651,7 @@ component ShpCli {
     }
   fn runShapeFileCheck
     source ts("packages/shp-cli/src/check-runner.ts#runShapeFileCheck")
-    description "Runs the shared checker and routes strict failures to stderr or successful draft warnings to stdout."
+    description "Runs the shared checker and routes strict failures to stderr or successful draft warnings to stdout; when the caller passes a not-checked error, such as a base model that does not parse under --check-loosening, it prints that error to stderr after any diagnostics and warnings, in place of the pass line, and exits 1."
     effects complete {
       Read<DiagnosticText>
         evidence ts("packages/shp-cli/src/check-runner.ts")

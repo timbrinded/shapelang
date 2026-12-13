@@ -1,0 +1,16 @@
+module history
+
+resource Ledger : AppendOnly
+
+component LedgerStore {
+  owns Ledger
+  grants Read<Ledger>
+}
+
+component RevisionLog {
+  grants Append<Ledger>
+  fn appendRevision
+    effects complete {
+      Append<Ledger>
+    }
+}

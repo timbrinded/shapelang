@@ -2,5 +2,7 @@
 extend-ignore-re = [
   'runCli\(\["chek"\]\)',
   # Generated declaration anchors include stable hexadecimal hashes.
-  'Declaration[0-9a-f]{8}AstAnchor'
+  'Declaration[0-9a-f]{8}AstAnchor',
+  # The preflight misspelled-component fixture names a component with a deliberate typo.
+  '\bRevisonLog\b'
 ]

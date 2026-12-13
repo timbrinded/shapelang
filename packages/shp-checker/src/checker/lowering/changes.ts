@@ -276,6 +276,11 @@ function applyDeclarationEntry(
     );
     return [];
   }
+  model.changeEntries.push({
+    kind,
+    name: resolvedName,
+    provenance: provenance(context.filePath, label)
+  });
   const before = snapshotDeclarationChange(kind, resolvedName, model);
   apply();
   return transitionsAfter(before, provenance(context.filePath, label), model);

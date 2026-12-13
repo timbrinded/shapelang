@@ -87,7 +87,7 @@ Trace the requested outcome end to end before simulating it. A simulation may re
 
 When a proposal or recommended final update names implementation behavior, carry the stable `source` anchor and matching effect `evidence` into the declaration. Do not shorten `file#symbol` to a file-only reference when the symbol is known.
 
-The helper must validate the strict baseline first. If it reports `baseline_invalid`, do not attribute those diagnostics to the proposal.
+The helper must validate the strict baseline first. If it reports `baseline_invalid`, do not attribute those diagnostics to the proposal. It then checks the proposal against a copy of the baseline with `--check-loosening`, so `loosens_contract` and `proposal_invalid` come from the checker's own output.
 
 Use draft simulation when explicit unknown effects remain:
 
@@ -109,6 +109,8 @@ Return exactly one decision:
 
 - `proceed`: the strict baseline is valid, the conservative proposal represents the complete requested outcome, and the applicable proposal check passes.
 - `blocked_by_contract`: the proposal conflicts with a current deterministic contract.
+- `loosens_contract`: the proposal removes or narrows a recorded decision (a rule, a final forbid, a memory or rationale), so it passes only by changing the contract. With a pinned `shp` that has no decision edits yet, only an edit that hides an error gives this answer. Plan the change so the decision holds, or report that the decision's owner must decide.
+- `proposal_invalid`: the proposal is malformed: it does not parse, or it names a component, resource, or trait that does not exist. Fix it and re-run; this says nothing yet about the contract. A misspelled `modify` or `remove` target is not caught yet, so check those names by hand.
 - `architecture_decision_required`: two materially different supported architectures remain.
 - `model_gap`: missing model information prevents determining whether the current contract permits or represents the planned work.
 - `baseline_invalid`: the current model fails before the proposal is added.
@@ -144,7 +146,7 @@ orientation | contract-simulation
 
 ## Decision
 
-proceed | blocked_by_contract | architecture_decision_required | model_gap | baseline_invalid | tooling_unavailable
+proceed | blocked_by_contract | loosens_contract | proposal_invalid | architecture_decision_required | model_gap | baseline_invalid | tooling_unavailable
 ```
 
 ## References

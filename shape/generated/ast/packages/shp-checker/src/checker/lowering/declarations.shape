@@ -78,7 +78,7 @@ resource DeclarationsModuleLowerPatternAstAnchor : GeneratedAstAnchor {
 
 resource DeclarationsModuleLowerResourceAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/declarations.ts#lowerResource")
-  fingerprint ast.semantic_subtree_v1("sha256:3da12f5bdf531343450c4a48cbcad581b84c4e50b05b0c644db48e4cc6784bc6")
+  fingerprint ast.semantic_subtree_v1("sha256:9c0ca6d2d5ec54cc201459557a57d893f7fcbd71c27c0c2e7be4c730d7ace4d5")
 }
 
 resource DeclarationsModuleLowerRuleAstAnchor : GeneratedAstAnchor {
@@ -357,7 +357,7 @@ relation DeclarationsModuleLowerResourceGeneratedFromDeclarationsModuleLowerReso
   kind generated_from
   connects DeclarationsModule -> DeclarationsModuleLowerResourceAstAnchor
   roles { DeclarationsModule as generated, DeclarationsModuleLowerResourceAstAnchor as syntax }
-  expects DeclarationsModuleLowerResourceAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3da12f5bdf531343450c4a48cbcad581b84c4e50b05b0c644db48e4cc6784bc6")
+  expects DeclarationsModuleLowerResourceAstAnchor fingerprint ast.semantic_subtree_v1("sha256:9c0ca6d2d5ec54cc201459557a57d893f7fcbd71c27c0c2e7be4c730d7ace4d5")
   summary "fn DeclarationsModule.lowerResource generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/declarations.ts#lowerResource."
 }
 

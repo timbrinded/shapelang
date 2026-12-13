@@ -51,6 +51,7 @@ export function stageModelForChange(model: Model, options: ChangeStagingOptions)
     rules: [...model.rules],
     attestations: [...model.attestations],
     changeEvents: [...model.changeEvents],
+    changeEntries: [...model.changeEntries],
     facts: [...model.facts],
     diagnostics: [...model.diagnostics]
   };

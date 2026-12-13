@@ -1,0 +1,17 @@
+module feed
+
+resource PrivateDraft
+
+component Feed {
+  fn buildFeed
+    effects complete {
+    }
+}
+
+component Recommender {
+}
+
+relation RecommenderProvidesDrafts {
+  kind provides
+  connects Recommender -> PrivateDraft
+}

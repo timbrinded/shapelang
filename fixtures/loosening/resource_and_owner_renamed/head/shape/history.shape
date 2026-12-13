@@ -1,0 +1,17 @@
+module history
+
+resource Ledger : AppendOnly
+
+component LedgerStore {
+  owns Ledger
+  grants Append<Ledger>
+  grants Read<Ledger>
+  fn appendRevision
+    effects complete {
+      Append<Ledger>
+    }
+}
+
+memory LedgerIsKept : RetentionConstraint<resource Ledger> {
+  summary "Writers recover earlier revisions, so revisions are never deleted."
+}

@@ -242,6 +242,7 @@ function checkOptionsKey(options: CheckOptions): string {
         ? null
         : summarizeBaseModel(options.baseModules, resolve(options.repoRoot ?? process.cwd())),
     checkLoosening: options.checkLoosening ?? null,
+    compareHeadFilesOnly: options.compareHeadFilesOnly ?? null,
     changedFiles: options.changedFiles ?? null,
     enforceBindings: options.enforceBindings ?? null,
     includeFacts: options.includeFacts ?? null,

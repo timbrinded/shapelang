@@ -24,7 +24,7 @@ export const checkCommand = buildCommand<CheckFlags, string[], CliContext>({
         kind: "boolean",
         optional: true,
         brief:
-          "With --base-ref or --base-model, fail when an edit to a rule, trait, memory, or governed path is what lets the model pass."
+          "With --base-ref or --base-model, fail when the change removes or narrows a recorded decision, when an edit to a rule, trait, memory, or governed path is what lets the model pass, or when the base model does not parse."
       },
       checkCitedPaths: {
         kind: "boolean",
@@ -52,7 +52,7 @@ export const checkCommand = buildCommand<CheckFlags, string[], CliContext>({
   docs: {
     brief: "Run Shape semantic checks.",
     fullDescription:
-      "Parses modules, lowers facts, and runs semantic checks. With --allow-unknown-effects, effects unknown is reported as a non-fatal draft warning while all other diagnostics remain blocking. With --changed-files, also runs coverage and bindings, and fires a function's guard when its source file changed until a reevaluation new to this change exists. With --base-ref or --base-model, only attestations new relative to that base count, and unchanged ones are reported as stale warnings. With --check-loosening, each edit to the rule layer (traits, rules, design memory, rationale, implementations, bindings, roles, policies, and trait lists) is reverted to the base in turn, and an edit whose revert makes the check fail is reported as rule loosening. With --check-cited-paths, every source and evidence path the model cites must be a file in the git repository. With --as-of (or --strict-freshness for today), stale design memory becomes a check failure.",
+      "Parses modules, lowers facts, and runs semantic checks. With --allow-unknown-effects, effects unknown is reported as a non-fatal draft warning while all other diagnostics remain blocking. With --changed-files, also runs coverage and bindings, and fires a function's guard when its source file changed until a reevaluation new to this change exists. With --base-ref or --base-model, only attestations new relative to that base count, and unchanged ones are reported as stale warnings. With --check-loosening, each edit to the rule layer (traits, rules, design memory, rationale, implementations, bindings, roles, policies, and trait lists) is reverted to the base in turn, and an edit whose revert makes the check fail is reported as rule loosening; a removed or narrowed rule or trait, a dropped final forbid, a rewritten or retargeted memory or rationale, and a removed on_change or binding are reported as decision edits, and other differences are listed as decision changes. With --check-loosening, a base model that does not parse fails the check. With --check-cited-paths, every source and evidence path the model cites must be a file in the git repository. With --as-of (or --strict-freshness for today), stale design memory becomes a check failure.",
     customUsage: [
       {
         input:

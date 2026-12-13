@@ -303,7 +303,7 @@ component CiPipeline {
     }
   fn runRuleLooseningCheck
     source yaml(".github/workflows/shape-loosening.yml")
-    description "Runs shape:loosening on each pull request event, including body edits, and fails when a reported rule loosening has no line in the body's visible Rule loosening section that names it and gives a reason; HTML comments and collapsed details blocks do not count."
+    description "Runs shape:loosening on each pull request event, including body edits, and fails when a reported rule loosening or decision edit, or a base model the check could not read, has no line in the body's visible Rule loosening section that names it and gives a reason; HTML comments and collapsed details blocks do not count."
     effects complete {
       Read<ChangeBaseRevision>
         evidence json("package.json")
@@ -1247,27 +1247,17 @@ reevaluation WindowsNativeParserPackagingRechecked {
   evidence yaml(".github/workflows/shape.yml")
 }
 
-attest docs_not_needed {
-  source shape("shape/language.shape")
-  reason "Adds a rationale for the existing single-parser rule and a reevaluation for the end-of-file parse location; the grammar is unchanged, so CONTRIBUTING.md and the Langium grammar page that the docs verifier binding names need no edit."
-}
-
-attest docs_not_needed {
-  source shape("shape/runtime.shape")
-  reason "Adds a rationale that records why the semantic kernel stays isolated; the experiment and its README are unchanged."
-}
-
 attest no_shape_change {
-  source ts("packages/shp-checker/src/checker/rules/functions.ts")
-  reason "checkFunctions copies the rule name that deriveFinalForbidsForResource now returns onto final_forbidden_effect, so attachDecisions can quote the rule's decisions; which effects fail and why is unchanged."
+  source md("plugins/shapelang/skills/shape-contract-preflight/SKILL.md")
+  reason "The preflight skill now lists the loosens_contract and proposal_invalid answers that precheck.sh returns after checking the proposal with --check-loosening, and says that a misspelled modify or remove target is not caught yet; the skill's workflow and the release canary claims that cite it are unchanged."
 }
 
 attest no_shape_change {
   source md("plugins/shapelang/skills/shape-contract-preflight/references/change-blocks.md")
-  reason "The preflight change-block reference now says to use modify fn rather than add fn for an existing function, and to keep one entry per target, matching the new invalid change and conflicting change errors; the skill's workflow and the claims about it are unchanged."
+  reason "The change-block reference now says precheck.sh checks a proposal with --check-loosening against a copy of the baseline and returns proposal_invalid or loosens_contract, and that a misspelled modify or remove target is not caught yet; the claims that cite it are unchanged."
 }
 
 attest no_shape_change {
-  source ts("packages/shp-checker/src/checker/inspection.test.ts")
-  reason "Adds a test that inspect reports a file under shape/generated/ast as generated_ast when its module name is not in the generated namespace; the inspection schema and the claims about inspectShapeModules are unchanged."
+  source sh("plugins/shapelang/skills/shape-contract-preflight/scripts/precheck.sh")
+  reason "precheck.sh now checks the proposal against a copy of the baseline with --check-loosening and returns proposal_invalid for an unknown, ambiguous or duplicate name and loosens_contract for a decision edit or rule loosening; the baseline step and the release canary claims that cite it are unchanged."
 }
