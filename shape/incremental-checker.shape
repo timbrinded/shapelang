@@ -155,8 +155,3 @@ reevaluation ObservedEdgesInvalidateDiagnostics {
   evidence test("packages/shp-checker/src/checker/incremental.test.ts")
   evidence ts("packages/shp-checker/src/checker/incremental.ts#checkOptionsKey")
 }
-
-attest no_shape_change {
-  source ts("packages/shp-checker/src/checker/incremental.test.ts")
-  reason "The new tests compare cached and fresh decision checks and verify reuse after a rejected option. They add no runtime behaviour."
-}

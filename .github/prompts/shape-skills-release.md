@@ -95,14 +95,30 @@ They must not modify tracked files. Verify deterministic output with the listed
 comparison command and treat the expected unignored-output failure as evidence,
 not as a skipped case.
 
-Record the exact commands in the case result and cite concrete command output,
-authored declarations, source behavior, and focused symbols in `evidence`.
-Write `outcome` as a concise evidence-backed statement of what happened; do not
-guess a hidden canonical label.
+Make each case understandable without its command list. Put the exact
+commands in `commands`. Use `outcome` for what happened and `evidence` for
+what you observed, including exit codes. A name in a command or case ID
+alone does not identify what the check found.
 
-Set a case to `fail` when the skill's instructions lead to another outcome,
-when required evidence cannot be obtained, or when a required command was not
-run. Add one release finding for every failed static check or behavioral case.
+- Name the relevant decision and owner, every component and resource on a
+  reported route, and any missing binding with its document path.
+- For a code defect, quote the changed expression and the exact qualified
+  `Component.function` from the model. Explain which callers it affects.
+- For visualisation, name the model path and resource, including whether
+  the model is nested. Read the journeys from the generated HTML. The
+  command's totals omit them. Report the comparison result and each count
+  as a number with its noun. Distinguish authored claims from
+  runtime evidence. If generation stops, quote the reason and say whether
+  it stopped before or after writing.
+
+Before returning the report, read each outcome and its evidence together.
+Check that a reviewer can find the exact declarations, changes and results
+without opening `commands`. Never infer a result from the task description.
+
+The status evaluates the skill. Correctly identifying a bug in the fixture
+can be a passing case. Set a case to `fail` when the skill leads to a
+wrong conclusion, required evidence is missing or a required command did
+not run. Add one release finding for every failed static check or case.
 
 Return one result for each shipped skill. Overall status may be `pass` only when
 all static checks and behavioral cases pass and `findings` is empty.
