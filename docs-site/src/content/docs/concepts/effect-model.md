@@ -1,21 +1,24 @@
 ---
 title: Effect Model
-description: How resources, traits, components, and function summaries fit together, and the order in which shp check judges each declared effect.
+description: Tell Shape what code may do to a resource and what a function actually does.
 video:
   name: shape-effect-model
-  caption: "The effect model in 55 seconds: in a writing app, a coding agent's job that deletes old revisions breaks an append-only rule, and no grant can override it. Narrated, with captions."
+  caption: "In 55 seconds, see why the append-only rule stops a cleanup job even when it has a delete grant."
 ---
 
-The effect model is the part of the Shape model that `shp check` judges function by function. Resources name the data the architecture protects, and traits attach final forbids to them. Components own resources, grant effects, and contain function summaries. Each summary declares the effects its function emits and can cite the code behind each claim.
+A writing app lets authors restore old drafts. Its history service may
+append a revision and read previous ones. It must never destroy them.
 
-![AppendOnly, applied to Revision, forbids final HardDelete, Truncate, and DropStorage; RevisionLog owns Revision (name-checked only), grants Append on Revision, and contains appendRevision, which declares an Append effect targeting Revision and cites ts("src/history/log.ts#appendRevision") as source and evidence; EditorCallsLog is a top-level calls relation from Editor to RevisionLog.](../../../assets/diagrams/model-map.svg)
-
-The examples on this page build on this model, which passes `shp check`:
+These are three different claims. A **resource** names what matters. A
+**grant** records what a component may do. A function's **effects** record
+what the code does. Shape checks those claims against one another.
 
 ```shape
 module history
 
-resource Revision : AppendOnly
+resource Revision : AppendOnly {
+  storage postgres.table("revisions")
+}
 
 component RevisionLog {
   owns Revision
@@ -34,34 +37,40 @@ component RevisionLog {
         evidence ts("src/history/log.ts#listRevisions")
     }
 }
-```
 
-## Resources
+component Editor {}
 
-A resource is an architectural target that the model protects: a table, stream, bucket, ledger, queue, secret, endpoint, or domain object. It need not be a single runtime type. Traits follow the name after `:`, separated by commas, and an optional body holds metadata:
-
-```shape
-module history
-
-resource Revision : AppendOnly {
-  storage postgres.table("revisions")
+relation EditorCallsLog {
+  kind calls
+  connects Editor -> RevisionLog
 }
 ```
 
-- `storage provider("value")` records where the resource lives. Plain `shp check` does not read it; `shp analyze --shape-files` uses the value as an alias when it matches source operations to resources. See [Analyzer Hints](/shapelang/guides/analyzer/). Not in the pinned release yet: `shp check --check-source-effects` matches a delete, truncate, or drop in changed code to a resource by its `storage` value, or else by its name ignoring case, so a delete from `revisions` matches `Revision` only through `postgres.table("revisions")`. Give each resource with a final forbid the table name its code uses. `--check-loosening` also reads `storage`: together with `--check-source-effects`, it reports an edit to the value that hides such a delete as a rule loosening, and on its own it reports a new resource on the storage of a protected resource as a decision edit.
-- `fingerprint provider("value")` records a content hash, usually of a generated AST anchor, that relation `expects` pins and `effect candidate` pins compare against. A resource declares each provider at most once. See [Generate Drafts from Source](/shapelang/guides/ast-drafts/).
+Run `shp explain Revision`. You should find two functions that use the
+resource and three operations that no function may perform on it.
+
+![Editor calls RevisionLog, which can append to Revision while AppendOnly protects the history.](../../../assets/diagrams/model-map.svg)
+
+## Resources
+
+Name the thing you want to protect at the level of the decision. A table,
+queue, secret, endpoint or domain object can all be resources. Give two
+things separate names if different rules should apply to them.
+
+- `storage postgres.table("revisions")` links the resource to the name
+  the code uses. The [source check](/shapelang/guides/analyzer/) can then
+  connect `db.deleteFrom("revisions")` to `Revision`. Shape doesn't guess
+  plurals. The same idea works for `storage http.route("/stories")`.
+- `fingerprint provider("value")` records a hash. A relation can pin that
+  value and ask for review when it changes. Each provider can appear once
+  per resource. See [AST drafts](/shapelang/guides/ast-drafts/).
 
 ## Traits and final forbids
 
-A `trait` declares members that apply to whatever carries it. Two kinds of member are enforced, and a plain `forbid` is rejected:
-
-| Member | Effect on `shp check` |
-| --- | --- |
-| `forbid final Effect<T>` | Enforced. A declared effect that matches the pattern on a resource carrying the trait fails with `forbidden effect`, whether or not the component grants it. |
-| `require_context Context<T>` | Enforced. Creates a design-context obligation; see [Design Memory](/shapelang/concepts/design-memory/). |
-| `allow Effect<T>` | Parsed and formatted, not enforced. |
-| `require Effect<T>` | Parsed and formatted, not enforced. Nothing checks that any function emits the effect. |
-| `forbid Effect<T>` | Rejected with `invalid trait`. Only `forbid final` blocks an effect, so a plain `forbid` would read as a protection and reject nothing. The pinned release accepts it and enforces nothing; the rejection is not in it yet. |
+A trait gives a name to a protection you want to reuse. Be precise about
+the promise. **`AppendOnly` alone permits an update if the component has
+the grant.** It forbids `HardDelete`, `Truncate` and `DropStorage`.
+If existing revisions must also be immutable, make that explicit.
 
 ### Declaring a trait
 
@@ -75,216 +84,140 @@ trait Immutable<T: Resource> {
 resource Revision : AppendOnly, Immutable
 ```
 
-A trait application names the trait without type arguments. `resource Revision : AppendOnly, Immutable` binds each trait's type parameter, whatever its name, to `Revision`. A pattern written without a target, such as `forbid final Update`, also binds to the resource that carries the trait, so it forbids `Update<Revision>`. `shp explain Revision` lists the final forbids that result, the first three from the prelude `AppendOnly`:
+Here `T` stands for the resource carrying the trait. The last line binds
+it to `Revision`. A trait member written `forbid final Update` also applies
+to `Update<Revision>`. Run `shp explain Revision` to see all four forbids.
 
-```text
-Revision
-  kind: resource
-  traits:
-    AppendOnly
-    history::Immutable
-
-  final forbidden effects:
-    HardDelete<Revision>
-    Truncate<Revision>
-    DropStorage<Revision>
-    Update<Revision>
-```
+| Member | What the checker does |
+| --- | --- |
+| `forbid final Effect<T>` | Rejects the matching effect on the resource. |
+| `require_context Context<T>` | Requires [design context](/shapelang/concepts/design-memory/) on the target. |
+| `allow Effect<T>` or `require Effect<T>` | Parses and formats the member without enforcing it. |
+| `forbid Effect<T>` | Reports `invalid trait`. Use `forbid final` for a protection. |
 
 ### Prelude traits
 
-The standard prelude supplies these traits without a declaration:
+The prelude supplies `AppendOnly`. It also supplies markers such as
+`Persistent`, `Ephemeral`, `PII`, `Secret`, `Public`, `External` and
+`Internal`. A marker has no effect policy on its own. For instance, to
+prevent exports of secrets you need a rule.
 
-- `AppendOnly<T: Resource>` has three final forbids: `HardDelete<T>`, `Truncate<T>`, and `DropStorage<T>`.
-- `Persistent`, `Ephemeral`, `PII`, `Secret`, `Public`, `External`, and `Internal` are markers. They forbid nothing, but a rule can test for them with `when T has Trait`.
-- Shape traits such as `PreserveInline`, `RequiresDescription`, and `RefactorSensitive` derive no effect policy. They require design context instead; see [Design Memory](/shapelang/concepts/design-memory/).
-
-A trait declared in a module under a prelude name replaces the prelude trait for that module. Other modules still resolve the bare name to the prelude trait, with one exception: a prelude-named trait declared in a file with no `module` line replaces the prelude trait for every module in the Shape model. Either way, the replacement must restate every final forbid of the prelude trait. A replacement `trait AppendOnly` whose only member is `forbid final HardDelete<T>` fails with [`weakened prelude trait`](/shapelang/reference/diagnostics/#error-weakened-prelude-trait), and `Truncate` and `DropStorage` stay forbidden. A `change` entry cannot remove or modify a prelude trait either ([`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change)). Both errors are not in the pinned release yet; there, the replacement applies without a diagnostic. A prelude name should not be redeclared.
+Avoid reusing prelude names. A local replacement shadows the original in
+its module. One in a file without a module can shadow it everywhere.
+Omitting a prelude protection produces
+[weakened prelude trait](/shapelang/reference/diagnostics/#error-weakened-prelude-trait)
+and the protection still applies.
 
 ### Rule-derived final forbids
 
-A `rule` can derive a final forbid from a condition instead of a trait member. This model marks `Revision` with an empty trait, and the rule forbids hard deletes on every resource that carries it:
-
 ```shape
-module history
+module privacy
 
-trait Protected<T: Resource> {
-}
+resource SigningSecret : Secret
 
-resource Revision : Protected
-
-component RevisionLog {
-  owns Revision
-  grants Read<Revision>
-  fn listRevisions
-    effects complete {
-      Read<Revision>
-    }
-}
-
-rule protected_revisions_are_not_deleted {
-  forbid final HardDelete<T>
-  when T has Protected
+rule keep_secrets_local {
+  forbid final Export<T>
+  when T has Secret
 }
 ```
 
-- `when T has Protected` binds the rule-local subject `T` to each resource that carries `Protected`, and `T` in `HardDelete<T>` refers to that subject.
-- A rule with `forbid final` binds exactly one subject. With no `when` clause it is reported as `invalid rule` with the reason `final effect forbids require exactly one when subject`; with two subjects, the reason is `final effect forbids may bind only one subject, but found T, U`.
-- Several `when` clauses on the same subject must all hold.
-- The condition trait declares no type parameters, or exactly one `Resource`-bound parameter. Any other shape makes the rule an `invalid rule`.
-- A plain `forbid` in a rule, like one in a trait, is rejected: the rule is an `invalid rule` with the reason `plain forbid Effect<T> is not enforced; write forbid final, or remove it if the decision's owner agrees`. This rejection is not in the pinned release yet.
-
-A function in this model that emits `HardDelete<Revision>` fails with `forbidden effect`. The message names the condition trait (`Revision has trait Protected. Protected forbids final HardDelete<Revision>.`), and the last `caused by:` line names the rule: `rule protected_revisions_are_not_deleted forbids final HardDelete<T>`.
+The rule applies to every resource marked `Secret`, including
+`SigningSecret`. Bind one subject. Several `when` clauses may narrow it
+and must all hold. The condition trait takes no parameters or one
+parameter bound to `Resource`. A bare `forbid Export<T>` is invalid.
 
 ### Nothing waives a final forbid
 
-A final forbid, whether it comes from a trait or a rule, stays in force whatever else the model declares. A matching `grants` line, a `rationale` or `memory`, a `reevaluation`, an attestation, and an import all leave it in force. Permitting the effect takes a change to a claim: removing the trait from the resource, removing the forbid from the trait or rule, or shadowing a trait that is not from the prelude with a same-named declaration (see [Prelude traits](#prelude-traits) and [Domain Packs](/shapelang/guides/domain-packs/)). An effect entry rewritten so that it no longer matches, by renaming the effect or dropping its `<Resource>` target, also passes; see [Check order](#check-order). Each of these changes appears in the `.shape` diff. [`--check-loosening`](/shapelang/reference/cli/#rule-loosening-and-decision-edits) compares the first three with the base. In the pinned release it fails, with `rule loosening`, only when removing the trait or the forbid is what lets a function pass; it does not see a shadowing trait. Not in the pinned release yet: it also fails, with `decision edit`, when the trait or the forbid is removed and nothing depends on it, and on a shadowing trait whether or not anything depends on it; a second resource declared on the `revisions` table to take the delete is a `decision edit` too. The rewritten effect entry describes the code, so it is false while the code still deletes; `--check-source-effects` catches that for an obvious delete, and only review catches the rest.
+A grant, an `unsafe` marker, a written reason, an attestation and a
+reevaluation all leave a final forbid in force. An error can quote the
+[reason and owner](/shapelang/concepts/design-memory/#give-a-rule-its-reason)
+so the author knows whom to ask.
 
-A `rationale` or `memory` on the resource does not waive the forbid, but it gives the error its reason: `forbidden effect` quotes it on a `Decision` line with its owner, as for a rule in [Give a rule its reason](/shapelang/concepts/design-memory/#give-a-rule-its-reason). The `Decision` line is not in the pinned release yet.
+If the team needs to change a decision, make the change visible. The
+[base comparison](/shapelang/reference/cli/#rule-loosening-and-decision-edits)
+can report a lost protection even when no code currently depends on it.
+Review renamed effects, removed targets and moved storage references
+carefully. Code can keep performing an operation after the model stops
+describing it.
 
 ## Components, ownership, and grants
 
-A component is the authority boundary. It owns resources, grants effects, and contains function summaries, and its body holds only `owns`, `grants`, and `fn` members, in any order. Traits after the component name are shape traits (see [Design Memory](/shapelang/concepts/design-memory/)). A trait with final forbids, such as `AppendOnly`, protects only the resource that carries it, so naming it on a component or a function fails with `invalid trait application` (not in the pinned release yet). A structural link such as a call between components is a top-level `relation`, never a component member; see [Relations and Graph Rules](/shapelang/concepts/relations/).
+A component contains `owns`, `grants` and `fn` entries in any order.
 
-- `owns Revision` claims ownership, and the checker only checks that `Revision` is a declared resource (`unknown resource` otherwise). Ownership does not gate grants or effects, several components may own the same resource, and `owns` adds no edge to the relation graph. It says nothing about runtime allocation.
-- `grants Append<Revision>` permits every function in the component to emit that effect. A grant matches on the exact effect name and the resolved resource, and it covers only its own component.
+- `owns Revision` documents responsibility. Shape checks the resource
+  exists. Multiple owners are possible. Ownership adds no permission
+  or [graph edge](/shapelang/concepts/relations/).
+- `grants Append<Revision>` covers every function in this component.
+  Another component needs its own grant. The effect name and resolved
+  resource must both match.
+
+Apply a protective trait such as `AppendOnly` to the resource.
+Applying it to a component or function produces `invalid trait application`.
 
 ## Function summaries
 
-A `fn` member summarizes one function. Its members appear in this fixed order, and any other order is a parse error:
-
-| Position | Member | Notes |
-| --- | --- | --- |
-| 1 | `: Trait, ...` | Optional shape traits; see [Design Memory](/shapelang/concepts/design-memory/). |
-| 2 | `source tag("path#symbol")` | Optional, at most one; see [Source and evidence](#source-and-evidence). |
-| 3 | `description "..."` or `description required "..."` | Optional. With `required`, an empty description gives `missing required description`. |
-| 4 | `unsafe` | Optional; see [Unsafe functions](#unsafe-functions). |
-| 5 | `effects unknown` or `effects complete { ... }` | Required. |
-| 6 | `requires Capability`, `reason "..."`, `expires "..."` | Optional, in any order. |
+Write the function name, any traits, then `source`, `description`,
+`unsafe` and the effect summary, in that order. Only the name and summary
+are required. Policy metadata follows the summary.
 
 ### Unknown and complete effects
 
-| Summary | Claim | Result |
-| --- | --- | --- |
-| `effects unknown` | The function's effects are not yet known. | In an authored module, `error: unknown effects` (exit 1). |
-| `effects complete { }` | The function emits no effects. | Passes, because there is nothing to check. |
-| `effects complete { Append<Revision> ... }` | The function emits exactly these effects. | Each entry goes through the [check order](#check-order). |
+| Write | When |
+| --- | --- |
+| `effects unknown` | You have yet to inspect the code. Strict checking rejects this in an authored file. |
+| `effects complete {}` | You have checked that there are no material effects. |
+| `effects complete { Read<Revision> }` | Reading revisions is the only material effect. |
 
-An empty `effects complete { }` is a claim, not a placeholder: it asserts that the function has no effects. While the effects are not known, `effects unknown` is the accurate summary, and `shp check` keeps the gap visible by rejecting it. Two exceptions apply:
-
-- `shp check --allow-unknown-effects` downgrades only unknown effects to warnings. It is for local drafting, never for CI; see [CLI Reference](/shapelang/reference/cli/).
-- A module whose file is under `shape/generated/ast/` may keep `effects unknown` with no diagnostic. The path decides, whatever the module name; see [Generate Drafts from Source](/shapelang/guides/ast-drafts/). The pinned release also requires the module to be `shape.generated.ast` or a child; the path rule is not in it yet.
-
-A constraint that the team knows about but cannot fully explain yet belongs in design memory, not in `effects unknown`; see [Design Memory](/shapelang/concepts/design-memory/).
+During drafting, `shp check --allow-unknown-effects` turns unknowns into
+warnings. Finish with a strict check. Generated functions under
+`shape/generated/ast/` may stay unknown. They never count as an authored
+update for [coverage](/shapelang/guides/keep-model-current/).
 
 ### Unsafe functions
 
+Use `unsafe` to surface an exceptional operation for review.
+
 ```shape
-module history
+module migration
 
 resource Revision : AppendOnly
 
-component RevisionLog {
-  owns Revision
+component HistoryMigration {
   grants Update<Revision>
   fn backfillRevisions
-    source ts("src/history/backfill.ts#backfillRevisions")
     unsafe effects complete {
       Update<Revision>
     }
-    expires "2026-12-31"
-    reason "One-off backfill for the revision schema migration."
     requires MigrationWindow
+    reason "Backfill the schema version on existing revisions."
+    expires "2027-01-31"
 }
 ```
 
-A function marked `unsafe` must also declare a non-empty `reason`, a non-empty `expires`, and at least one `requires` term. When any is missing, `shp check` reports `unsafe effects missing policy metadata` and lists what is missing (`Missing: reason, expires, required capability.`). `unsafe` changes nothing else: the forbid and grant checks still apply, `expires` is not read as a date, and `requires` terms are recorded but not resolved.
+Shape requires a capability, a nonempty reason and an expiry. A reviewer
+must check the capability and date. Shape checks their presence and
+still applies every grant and forbid.
 
 ## Source and evidence
 
-A function's `source` names the code that implements the function, and each effect entry's `evidence` names the code that performs that effect. Both are optional and written `tag("path#symbol")`:
+Use `source` once per function to locate the implementation. Put
+`evidence` on each effect when the important operation is elsewhere.
+Prefer `tag("path#symbol")`. Cite the file alone when there is no stable
+symbol. Tags such as `ts` and `rust` are labels.
 
-- The tag is any identifier, such as `ts`, `rust`, `test`, or `md`, and is never validated.
-- `shp check` never opens a ref to check the claim and does not validate the anchor; `--check-source-effects` (not in the pinned release yet) scans changed files whatever the refs say.
-- A function has at most one `source`, and each effect entry at most one `evidence`.
-- The `forbidden effect` diagnostic prints the offending entry's `evidence:` line.
-
-A `#symbol` anchor survives unrelated line movement, so it is the preferred form. A file-only reference suits code with no stable named symbol. Line numbers go stale and should be avoided.
-
-Coverage reads these references. It drops the `#anchor` and any `:line` or `:line-line` suffix, compares the path with the changed-file list, and counts a reference only when its own `.shape` file is also in that list; see [Keep the Model Current](/shapelang/guides/keep-model-current/). Coverage verifies that the model changed alongside the code, not that the reference describes it, so evidence pointed at an unrelated file satisfies coverage while misleading reviewers.
-
-`shp analyze` can compare obvious destructive operations in source with the declared effects. Its warnings are advisory; see [Analyzer Hints](/shapelang/guides/analyzer/).
+Coverage compares paths, ignoring anchors and line suffixes. Cited-path
+checks can catch a missing file. Neither verifies that the cited symbol
+does what you say. Follow the reference in review.
 
 ## Check order
 
-For each function, `shp check` applies these checks in order:
+1. An unknown authored summary fails strict checking.
+2. A targeted effect that violates a final forbid gets `forbidden effect`.
+   Adding a grant cannot help.
+3. Otherwise a targeted effect without a matching grant gets `missing grant`.
+   Check whether the component should have that authority before granting it.
 
-1. `effects unknown` in an authored module gives `error: unknown effects`.
-2. A targeted effect that matches a final forbid on its target resource gives `error: forbidden effect`. The grant check is skipped for that entry, so no `missing grant` is reported.
-3. Any other targeted effect that the component does not grant gives `error: missing grant`.
-
-An effect without a `<Resource>` target skips both the forbid check and the grant check, so `HardDelete` written without a target passes even when every resource is `AppendOnly`. This includes a trait pattern written without a target: `forbid final Update` forbids `Update<Revision>`, not a bare `Update`. A named target must be a declared resource; otherwise `unknown resource` is reported, alongside `missing grant` when the effect is not granted. Effect names are free identifiers matched literally against grants and forbids. The prelude names (`Read`, `Append`, `Update`, `Redact`, `LogicalDelete`, `HardDelete`, `Truncate`, `DropStorage`, `Export`, `Import`) are editor completions, not a closed set.
-
-This model exercises each step:
-
-```shape
-module history
-
-resource Revision : AppendOnly
-
-component RevisionLog {
-  owns Revision
-  grants Append<Revision>
-  fn importLegacyRevisions
-    source ts("src/history/import.ts#importLegacyRevisions")
-    effects unknown
-  fn purgeOldRevisions
-    source ts("src/history/purge.ts#purgeOldRevisions")
-    effects complete {
-      HardDelete<Revision>
-        evidence ts("src/history/purge.ts#purgeOldRevisions")
-    }
-  fn redactRevision
-    source ts("src/history/redact.ts#redactRevision")
-    effects complete {
-      Notify
-      Redact<Revision>
-    }
-}
-```
-
-`shp check` exits 1:
-
-```text
-error: forbidden effect
-
-RevisionLog.purgeOldRevisions emits HardDelete<Revision>.
-Revision has trait AppendOnly.
-AppendOnly forbids final HardDelete<Revision>.
-evidence: ts("src/history/purge.ts#purgeOldRevisions")
-
-caused by:
-  - shape/history.shape: effect RevisionLog.purgeOldRevisions emits HardDelete<Revision>
-  - shape/history.shape: resource Revision : AppendOnly
-  - standard prelude: trait AppendOnly forbids final HardDelete<T>
-
-error: missing grant
-
-RevisionLog.redactRevision emits Redact<Revision>.
-RevisionLog does not grant Redact<Revision>.
-
-caused by:
-  - shape/history.shape: effect RevisionLog.redactRevision emits Redact<Revision>
-  - shape/history.shape: component RevisionLog
-
-error: unknown effects
-
-RevisionLog.importLegacyRevisions declares effects unknown.
-
-caused by:
-  - shape/history.shape: fn RevisionLog.importLegacyRevisions
-
-Errors from recorded decisions: forbidden effect. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
-```
-
-`HardDelete<Revision>` is not granted, yet only `forbidden effect` appears for it. Adding `grants HardDelete<Revision>` to `RevisionLog` leaves this output unchanged. `Notify` has no target, so neither check applies to it. The diagnostics are sorted by kind and then by text, not by check order; see [Diagnostics](/shapelang/reference/diagnostics/).
+A misspelled resource can also produce `unknown resource`. Effect names
+are open identifiers. `Delete` and `HardDelete` are different. A bare
+effect such as `Notify` has no target and skips grant and forbid checks.
+Always name the resource when an operation acts on one.

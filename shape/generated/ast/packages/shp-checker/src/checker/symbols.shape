@@ -38,7 +38,7 @@ resource SymbolsModuleModuleContextAstAnchor : GeneratedAstAnchor {
 
 resource SymbolsModuleModuleOriginForShapeFileAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/symbols.ts#moduleOriginForShapeFile")
-  fingerprint ast.semantic_subtree_v1("sha256:dbc7485c8c1ecf649f23436c7ccbd4f118f815749cea3150b362b7da5736b279")
+  fingerprint ast.semantic_subtree_v1("sha256:c2f226ca2a8649a48d5de9ae6cb720c4e60197c5d786d86005e6ca7b1fb9a414")
 }
 
 resource SymbolsModuleResolveContextObjectNameAstAnchor : GeneratedAstAnchor {
@@ -173,7 +173,7 @@ relation SymbolsModuleModuleOriginForShapeFileGeneratedFromSymbolsModuleModuleOr
   kind generated_from
   connects SymbolsModule -> SymbolsModuleModuleOriginForShapeFileAstAnchor
   roles { SymbolsModule as generated, SymbolsModuleModuleOriginForShapeFileAstAnchor as syntax }
-  expects SymbolsModuleModuleOriginForShapeFileAstAnchor fingerprint ast.semantic_subtree_v1("sha256:dbc7485c8c1ecf649f23436c7ccbd4f118f815749cea3150b362b7da5736b279")
+  expects SymbolsModuleModuleOriginForShapeFileAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c2f226ca2a8649a48d5de9ae6cb720c4e60197c5d786d86005e6ca7b1fb9a414")
   summary "fn SymbolsModule.moduleOriginForShapeFile generated from typescript function_declaration at packages/shp-checker/src/checker/symbols.ts#moduleOriginForShapeFile."
 }
 

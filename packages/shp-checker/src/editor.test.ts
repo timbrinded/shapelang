@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { resolve } from "node:path";
 import {
+  IncrementalShapeChecker,
   formatOnSave,
   getCompletions,
   getDefinitionLocation,
@@ -43,6 +45,44 @@ describe("Shape editor support", () => {
 
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.message).toContain("unknown effects");
+  });
+
+  test("applies the same generated directory boundary as the CLI, regardless of module name", () => {
+    const draft = "module draft component A { fn read effects unknown }";
+    const file = "shape/generated/ast/src/model.shape";
+    expect(getEditorDiagnostics(draft, file)).toEqual([]);
+    expect(
+      getEditorDiagnostics("rule Unexpected { forbid hypercycle }", file)[0]?.message
+    ).toContain("invalid generated declaration");
+    for (const path of [
+      "shape/app.shape",
+      "shape/generated/ast-extra/app.shape",
+      "shape/generated/ast/../../app.shape"
+    ]) {
+      expect(
+        getEditorDiagnostics(draft.replace("draft", "shape.generated.ast"), path)[0]?.message
+      ).toContain("unknown effects");
+    }
+  });
+
+  test("checks each workspace root and refreshes open buffers without leaking generated status", () => {
+    const checker = new IncrementalShapeChecker();
+    const roots = [resolve("example/one"), resolve("example/two")];
+    const source = "component A { fn read effects unknown }";
+    const document = { filePath: resolve("example/two/shape/generated/ast/data.shape"), source };
+    const options = { checker, workspaceRoots: roots };
+    expect(getEditorDiagnosticsForDocuments([document], options)).toEqual([]);
+    const edited = { ...document, source: "rule Hidden { forbid hypercycle }" };
+    expect(getEditorDiagnosticsForDocuments([edited], options)[0]?.message).toContain(
+      "invalid generated declaration"
+    );
+    expect(getEditorDiagnosticsForDocuments([document], options)).toEqual([]);
+    expect(
+      getEditorDiagnosticsForDocuments([document], {
+        checker,
+        workspaceRoots: roots.slice(0, 1)
+      })[0]?.message
+    ).toContain("unknown effects");
   });
 
   test("checks imported modules as one editor document set", async () => {

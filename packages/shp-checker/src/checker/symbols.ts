@@ -3,6 +3,7 @@
 // (declarations, relation endpoints, function targets, context objects) into
 // module-qualified keys, recording ambiguous-name diagnostics on the model. It
 // does not lower declarations or evaluate semantic rules.
+import { posix } from "node:path";
 import type { ShapeModule } from "../language/generated/ast.ts";
 import {
   isAttestationDecl,
@@ -71,7 +72,9 @@ export function moduleOriginForShapeFile(
   filePath: string,
   normalizationRoot: string
 ): CheckModuleOrigin {
-  return normalizeGeneratedAstPath(filePath, normalizationRoot).startsWith(`${GENERATED_AST_DIR}/`)
+  return posix
+    .normalize(normalizeGeneratedAstPath(filePath, normalizationRoot))
+    .startsWith(`${GENERATED_AST_DIR}/`)
     ? "generated_ast"
     : "authored";
 }

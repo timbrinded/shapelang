@@ -1,0 +1,17 @@
+diff --git a/src/clean.ts b/src/clean.ts
+new file mode 100644
+index 0000000..8fd29c6
+--- /dev/null
++++ b/src/clean.ts
+@@ -0,0 +1,11 @@
++import type { Database } from "./db";
++
++const table = "revisions";
++export function count(db: Database) {
++  return db.selectFrom(table).length;
++}
++
++export function clearCache(db: Database) {
++  const table = "revision_cache";
++  db.deleteFrom(table);
++}

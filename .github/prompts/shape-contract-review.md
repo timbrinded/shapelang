@@ -14,7 +14,7 @@ fields. Do not print a prose explanation.
 5. Run or inspect the Shape checks. `<base>` is the commit in
    `changed-base.txt`, the base that `changed.txt` was diffed against. Without
    it, a memory the change adds reads as an existing guard:
-   - `bun shp check --changed-files changed.txt --base-ref <base> --check-loosening --check-source-effects`
+   - `bun shp check --changed-files changed.txt --base-ref <base> --check-cited-paths --check-loosening --check-source-effects --check-source-relations`
    - `bun shp decisions --changed-files changed.txt`
    - `bun shp obligations`
    - `bun shp memory`

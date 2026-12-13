@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 544" role="img" aria-labelledby="t d">
   <title id="t">How effect model declarations connect</title>
-  <desc id="d">The prelude trait AppendOnly applies to the resource Revision and finally forbids HardDelete, Truncate, and DropStorage. The component RevisionLog owns Revision (name-checked only), grants Append of Revision, and contains the function appendRevision. The function declares the effect Append of Revision in its complete effect list, and that effect targets Revision. The function's source and the effect's evidence both point at ts("src/history/log.ts#appendRevision"). The relation EditorCallsLog, of kind calls, connects the component Editor to RevisionLog as a top-level declaration outside any component.</desc>
+  <desc id="d">Editor calls RevisionLog. Its appendRevision function declares a permitted append. AppendOnly forbids hard deletion, truncation and dropping storage for Revision.</desc>
   <style>
     .paper{fill:#f6f4ee}.grid{stroke:#e6e1d4}.gridM{stroke:#dbd4c4}
     .ink{fill:#1d2b34}.inkS{stroke:#1d2b34}.mute{fill:#5d6c74}.muteS{stroke:#8a959a}

@@ -356,7 +356,7 @@ function collectFunctionEffects(
   }
 }
 
-function parseSourceReference(sourceReference: string): ParsedSourceReference {
+export function parseSourceReference(sourceReference: string): ParsedSourceReference {
   const anchorStart = sourceReference.indexOf("#");
   const path = anchorStart < 0 ? sourceReference : sourceReference.slice(0, anchorStart);
   const anchor =

@@ -1,10 +1,12 @@
 import {
-  checkShapeModules,
+  IncrementalShapeChecker,
+  type CheckModuleOrigin,
   explainShapeModules,
   formatDiagnostics,
   type ShapeDiagnostic
 } from "./checker.ts";
 import { localNameOf } from "./checker/display.ts";
+import { moduleOriginForShapeFile } from "./checker/symbols.ts";
 import { formatShapeSource, type FormatResult } from "./formatter.ts";
 import {
   isAddDeclarationChange,
@@ -17,7 +19,6 @@ import {
   type AddableDeclaration,
   type ChangeEntry,
   type Declaration,
-  type ShapeModule,
   isFunctionSummary,
   isImplementationDecl,
   isMemoryDecl,
@@ -123,59 +124,48 @@ function formatPreludeShapeTraitHover(rule: PreludeContextRule): string {
   ].join("\n");
 }
 
+function editorOrigin(filePath: string, roots: readonly string[]): CheckModuleOrigin {
+  return roots.some((root) => moduleOriginForShapeFile(filePath, root) === "generated_ast")
+    ? "generated_ast"
+    : "authored";
+}
+
 export function getEditorDiagnostics(
   source: string,
   filePath = "memory.shape"
 ): EditorDiagnostic[] {
-  const parsed = parseShapeModule(source, filePath);
-  if (!parsed.ok) {
-    return parsed.diagnostics.map((diagnostic) => ({
-      message: diagnostic.message,
-      severity: "error",
-      line: diagnostic.line,
-      column: diagnostic.column
-    }));
-  }
-
-  const result = checkShapeModules([{ module: parsed.module, filePath }]);
-  return result.diagnostics.map((diagnostic) => diagnosticToEditorDiagnostic(diagnostic));
+  return getEditorDiagnosticsForDocuments([{ source, filePath }]).map(
+    ({ filePath: _filePath, ...diagnostic }) => diagnostic
+  );
 }
 
 export function getEditorDiagnosticsForDocuments(
-  documents: readonly EditorDocumentInput[]
+  documents: readonly EditorDocumentInput[],
+  {
+    workspaceRoots = [process.cwd()],
+    checker = new IncrementalShapeChecker()
+  }: { workspaceRoots?: readonly string[]; checker?: IncrementalShapeChecker } = {}
 ): EditorDocumentDiagnostic[] {
-  const orderedDocuments = documents.toSorted((left, right) =>
-    compareCodepointStrings(left.filePath, right.filePath)
-  );
-  const parsedModules: { module: ShapeModule; filePath: string }[] = [];
-  const parseDiagnostics: EditorDocumentDiagnostic[] = [];
-
-  for (const document of orderedDocuments) {
-    const parsed = parseShapeModule(document.source, document.filePath);
-    if (parsed.ok) {
-      parsedModules.push({ module: parsed.module, filePath: document.filePath });
-    } else {
-      parseDiagnostics.push(
-        ...parsed.diagnostics.map((diagnostic) => ({
-          ...diagnosticToEditorDiagnostic(diagnostic),
-          filePath: document.filePath
-        }))
-      );
-    }
-  }
-
-  if (parseDiagnostics.length > 0) {
-    return parseDiagnostics;
-  }
-
-  const fallbackFilePath = orderedDocuments[0]?.filePath ?? "memory.shape";
-  return checkShapeModules(parsedModules).diagnostics.map((diagnostic) => ({
+  const inputs = documents.map(({ filePath, source }) => ({
+    filePath,
+    source,
+    origin: editorOrigin(filePath, workspaceRoots)
+  }));
+  const { result } = checker.check(inputs, { repoRoot: workspaceRoots[0] });
+  const fallbackFilePath =
+    inputs.map(({ filePath }) => filePath).toSorted(compareCodepointStrings)[0] ?? "memory.shape";
+  return result.diagnostics.map((diagnostic) => ({
     ...diagnosticToEditorDiagnostic(diagnostic),
     filePath: diagnostic.filePath ?? fallbackFilePath
   }));
 }
 
-export function getHoverText(source: string, symbol: string, filePath = "memory.shape"): string {
+export function getHoverText(
+  source: string,
+  symbol: string,
+  filePath = "memory.shape",
+  workspaceRoots: readonly string[] = [process.cwd()]
+): string {
   const preludeHover = PRELUDE_SHAPE_TRAIT_HOVERS.get(symbol);
   if (preludeHover) {
     return preludeHover;
@@ -186,7 +176,10 @@ export function getHoverText(source: string, symbol: string, filePath = "memory.
     return `No shape facts found for ${symbol}.\n`;
   }
 
-  return explainShapeModules([{ module: parsed.module, filePath }], symbol);
+  return explainShapeModules(
+    [{ module: parsed.module, filePath, origin: editorOrigin(filePath, workspaceRoots) }],
+    symbol
+  );
 }
 
 export function getDefinitionLocation(

@@ -1,3 +1,4 @@
+import type { RemoveDeclarationChange } from "../../language/generated/ast.ts";
 import type { FunctionInfo, Model, Provenance } from "../model.ts";
 import { functionKey } from "../display.ts";
 import { requirementsForTarget, shapeTraitBearers } from "../derivations.ts";
@@ -71,9 +72,60 @@ export function removeFunctionFacts(model: Model, component: string, functionNam
   });
 }
 
+/**
+ * Drop facts owned by the old declaration before applying its replacement.
+ * Keep references owned by others, such as grants on a removed resource.
+ * Trait forbids, context requirements and update paths are derived afterwards.
+ */
+export function removeDeclarationFacts(
+  model: Model,
+  kind: RemoveDeclarationChange["kind"],
+  name: string
+): void {
+  model.facts = model.facts.filter((fact) => {
+    switch (fact.kind) {
+      case "resource":
+      case "component":
+      case "implementation":
+      case "binding":
+      case "rule":
+        return fact.kind !== kind || fact.name !== name;
+      case "resource_trait":
+      case "resource_fingerprint":
+        return kind !== "resource" || fact.resource !== name;
+      case "owns":
+      case "grants":
+      case "function":
+      case "effect":
+      case "effect_unknown":
+        return kind !== "component" || fact.component !== name;
+      case "shape_trait":
+      case "description":
+        if (fact.targetKind === "fn")
+          return kind !== "component" || !fact.target.startsWith(name + ".");
+        return fact.targetKind !== kind || fact.target !== name;
+      case "hyperedge":
+        return kind !== "relation" || fact.name !== name;
+      case "hyperedge_member":
+      case "hyperedge_fingerprint_expectation":
+        return kind !== "relation" || fact.hyperedge !== name;
+      case "implementation_path":
+      case "conforms_to":
+        return kind !== "implementation" || fact.implementation !== name;
+      case "binding_when_changed":
+      case "binding_require_changed":
+      case "binding_allow_attest":
+        return kind !== "binding" || fact.binding !== name;
+      default:
+        return true;
+    }
+  });
+}
+
 export function emitDerivedFacts(model: Model): void {
   for (const trait of model.traits.values()) {
     for (const forbid of trait.finalForbids) {
+      if (!forbid.final) continue;
       model.facts.push({
         kind: "trait_final_forbid",
         trait: trait.name,

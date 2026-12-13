@@ -2,6 +2,8 @@ module shape.tooling
 
 import shape.checker
 
+import shape.checker.incremental
+
 import shape.language
 
 resource AnalyzerHint
@@ -64,9 +66,18 @@ component ShapeAnalyzer {
   grants Read<AnalyzerHint>
   grants Read<LanguageSource>
   grants Read<NormalizedShapeReference>
+  fn analyzeSourceBindings
+    source ts("packages/shp-checker/src/analyzer-bindings.ts#analyzeSourceBindings")
+    description "Binds one JavaScript or TypeScript file in memory without reading imports, configuration or libraries. Returns constant string arguments, calls through relative named or namespace imports and static HTTP registrations. Resolves earlier local constant aliases and records the call line and enclosing function. A syntax error leaves the observations empty and identifies the first affected line."
+    effects complete {
+      Append<AnalyzerHint>
+        evidence ts("packages/shp-checker/src/analyzer-bindings.ts#analyzeSourceBindings")
+      Read<LanguageSource>
+        evidence ts("packages/shp-checker/src/analyzer-bindings.ts#analyzeSourceBindings")
+    }
   fn analyzeSourceText
     source ts("packages/shp-checker/src/analyzer.ts#analyzeSourceText")
-    description "Lexically emits advisory destructive-operation hints with quote-aware direct static targets, one hint per supported SQL list target, and conservative balanced TypeScript function anchors, and marks a hint as rollback code when it sits in a function named down at any depth, a function assigned to down, a .down.sql file, or the down section of a SQL migration, while excluding comments, inert literals including SQL dollar-quoted text, malformed scopes, and dynamic target guesses; raw-SQL string literals are scanned as their decoded runtime value, and text passed to .query or .raw on any receiver, or written as a bare sql-tagged template, is scanned only when its first statement is a delete, truncate, or table drop."
+    description "Lexically emits advisory destructive-operation hints with direct static targets including strings bound by an earlier local const, one hint per supported SQL list target, and conservative balanced TypeScript function anchors, and marks a hint as rollback code when it sits in a function named down at any depth, a function assigned to down, a .down.sql file, or the down section of a SQL migration, while excluding comments, inert literals including SQL dollar-quoted text, malformed scopes, and dynamic target guesses; raw-SQL literals and earlier local string constants are scanned as their decoded runtime value at the call site, and text passed to .query or .raw on any receiver, or written as a bare sql-tagged template, is scanned only when its first statement is a delete, truncate, or table drop."
     effects complete {
       Append<AnalyzerHint>
         evidence ts("packages/shp-checker/src/analyzer.ts")
@@ -85,7 +96,7 @@ component ShapeAnalyzer {
     }
   fn compareAnalyzerHintsToShape
     source ts("packages/shp-checker/src/analyzer-shape.ts#compareAnalyzerHintsToShape")
-    description "Compares advisory hints against exact function-anchored or path-scoped complete Shape effects, preserving explicit SQL quote identity and reporting ambiguity instead of unioning divergent scoped targets. Its target comparison is exported so the source-effect check matches targets the same way."
+    description "Compares advisory hints against exact function-anchored or path-scoped complete Shape effects, preserving explicit SQL quote identity and reporting ambiguity instead of unioning divergent scoped targets. The source checks reuse its target comparison and file anchor parser."
     effects complete {
       Append<AnalyzerWarning>
         evidence ts("packages/shp-checker/src/analyzer-shape.ts")
@@ -392,6 +403,7 @@ component ShapeEditorServices {
     }
   fn getEditorDiagnostics
     source ts("packages/shp-checker/src/editor.ts#getEditorDiagnostics")
+    description "Checks a single document through the same workspace diagnostics path."
     effects complete {
       Append<EditorOutput>
         evidence ts("packages/shp-checker/src/editor.ts")
@@ -400,7 +412,7 @@ component ShapeEditorServices {
     }
   fn getEditorDiagnosticsForDocuments
     source ts("packages/shp-checker/src/editor.ts#getEditorDiagnosticsForDocuments")
-    description "Checks an ordered workspace document set together so imports resolve before diagnostics are associated with their source files."
+    description "Uses the incremental checker across the document set. The generated directory in each workspace root has the same restrictions and unknown-effect treatment as the CLI. Other documents remain authored."
     effects complete {
       Append<EditorOutput>
         evidence ts("packages/shp-checker/src/editor.ts")
@@ -444,7 +456,7 @@ component ShapeLanguageServer {
   grants Read<ShapeSource>
   fn serve
     source ts("packages/shp-cli/src/lsp/server.ts#startShapeLanguageServer")
-    description "Adapts standard-input Language Server Protocol requests to deterministic workspace-aware editor services, with open documents overriding disk sources."
+    description "Validates open buffers over disk files with one incremental checker per language server. Each workspace root determines its own generated directory."
     effects complete {
       Append<EditorOutput>
         evidence ts("packages/shp-cli/src/lsp/positions.ts")
@@ -486,7 +498,7 @@ component ShpCli {
   grants Update<ShapeSource>
   fn analyzeChangedSources
     source ts("packages/shp-cli/src/commands/check/impl.ts#analyzeChangedSources")
-    description "For check --check-source-effects, which needs --changed-files, reads each changed file that still exists and ends in .ts, .tsx, .mts, .cts, .js, .jsx, .mjs, .cjs, or .sql, governed or not, runs the lexical analyzer over it, and passes the hints to the checker as sourceEffectHints; the checker itself opens no files. With any changed-file list, check also passes the changed paths that no longer exist as deletedFiles, so coverage can tell a moved file from one left behind."
+    description "Reads changed JavaScript and TypeScript files for the requested source checks and SQL files for effects. It reports unavailable bindings on syntax errors and passes observations to the checker, which opens no files. With --since it refuses source paths that resolve outside the repository. Deleted paths go to coverage without a source scan."
     effects complete {
       Read<ChangedFileList>
         evidence ts("packages/shp-cli/src/commands/check/impl.ts#analyzeChangedSources")
@@ -501,6 +513,13 @@ component ShpCli {
         evidence ts("packages/shp-cli/src/commands/attest/impl.ts#attestPrune")
       Update<ShapeSource>
         evidence ts("packages/shp-cli/src/commands/attest/impl.ts#attestPrune")
+    }
+  fn changedFilesSince
+    source ts("packages/shp-cli/src/git.ts#changedFilesSince")
+    description "Reads the Git diff against the supplied merge base and lists non-ignored untracked files. Returns the sorted, deduplicated paths, including both ends of moves."
+    effects complete {
+      Read<ChangedFileList>
+        evidence ts("packages/shp-cli/src/git.ts#changedFilesSince")
     }
   fn defaultShapeFiles : RefactorSensitive
     source ts("packages/shp-cli/src/shape-files.ts#defaultShapeFiles")
@@ -544,8 +563,10 @@ component ShpCli {
     }
   fn loadBaseModules
     source ts("packages/shp-cli/src/base-model.ts#loadBaseModules")
-    description "Reads the base model for check and coverage, every .shape file under shape/ except generated AST plus the named files, from git at the merge base of --base-ref and HEAD, or from a --base-model directory kept at repository paths, which must hold at least one; for check --check-loosening, loadBaseModel also reads the generated AST files as generated modules, so authored decisions that name them resolve as they do in the head. An unparsable base file falls back to the declaring-file rule with a warning, and loadBaseModel names it so check --check-loosening fails instead of passing unchecked."
+    description "Reads the base model for check and coverage, every .shape file under shape/ except generated AST plus the named files, in a single Git blob batch at the merge base of --base-ref and HEAD, or from a --base-model directory kept at repository paths, which must hold at least one; for check --check-loosening, loadBaseModel also reads the generated AST files as generated modules, so authored decisions that name them resolve as they do in the head. An unparsable base file falls back to the declaring-file rule with a warning, and loadBaseModel names it so check --check-loosening fails instead of passing unchecked."
     effects complete {
+      Read<ShapeSource>
+        evidence ts("packages/shp-cli/src/git.ts#readBlobs")
       Read<ShapeSource>
         evidence ts("packages/shp-cli/src/base-model.ts#readBaseRefSources")
       Read<ShapeSource>
@@ -757,13 +778,19 @@ relation ShapeAuthoringUsesStringHelpers {
 relation ShapeEditorUsesChecker {
   kind calls
   connects ShapeEditorServices -> ShapeChecker
-  summary "EditorDiagnostics"
+  summary "The editor explains declarations with the same origins as the checker."
 }
 
 relation ShapeEditorUsesFormatter {
   kind calls
   connects ShapeEditorServices -> ShapeFormatter
   summary "EditorFormatting"
+}
+
+relation ShapeEditorUsesIncrementalChecker {
+  kind calls
+  connects ShapeEditorServices -> ShapeIncrementalChecker
+  summary "Reuse parsed documents while checking imports and authored decisions across the workspace."
 }
 
 relation ShapeEditorUsesParser {

@@ -48,6 +48,9 @@
   border-radius: 4px;
   background: color-mix(in srgb, var(--shape-blue), transparent 94%);
   padding: 0.08rem 0.28rem;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 /* Diagram plates paint their own background and border (see DESIGN.md). */

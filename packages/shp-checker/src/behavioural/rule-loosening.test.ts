@@ -1100,3 +1100,75 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
     );
   });
 });
+
+test(
+  lockedIntended(
+    "adding an implementation over another component's file can hide a violation, renaming a shared mapping cannot",
+    CLI_DOCS
+  ),
+  () => {
+    const base = `module library
+component Exporter {
+  fn list source ts("exports/list.ts#list") effects complete {}
+}
+component Importer {
+  fn load source ts("imports/load.ts#load") effects complete {}
+}
+implementation ExportFiles { paths { "exports/**" } conforms_to Exporter }
+implementation ImportFiles { paths { "imports/**" } conforms_to Importer }
+`;
+    const shared =
+      'implementation SharedFile { paths { "imports/load.ts" } conforms_to Exporter }\n';
+    const expanded =
+      base.replace(
+        "fn list",
+        'fn load source ts("imports/load.ts#load") effects complete {}\n fn list'
+      ) + shared;
+    const module = (source: string) => [parseModuleOrThrow(source, "shape/library.shape")];
+    const compare = (before: string, after: string) =>
+      checkShapeModules(module(after), { baseModules: module(before), checkLoosening: true });
+    expect(checkShapeModules(module(base)).ok).toBe(true);
+    expect(checkShapeModules(module(expanded)).ok).toBe(true);
+    expect(requireDiagnostic(compare(base, expanded), "rule_loosening")).toMatchObject({
+      edit: "adds implementation SharedFile",
+      silenced: [{ kind: "function_outside_implementation", source: "imports/load.ts" }]
+    });
+    const added = expanded.replace(shared, `change Extend { add ${shared} }`);
+    const moved = expanded.replace(shared, "");
+    const widened =
+      moved +
+      `change Extend {
+      modify implementation ExportFiles { paths { "exports/**" "imports/load.ts" } conforms_to Exporter }
+    }`;
+    const removed = moved + "change Extend { remove implementation ExportFiles }";
+    const combined =
+      base +
+      `change Extend {
+      add fn Exporter.load source ts("imports/load.ts#load") effects complete {}
+      add ${shared}
+    }`;
+    for (const [source, edit] of [
+      [added, "adds implementation SharedFile"],
+      [widened, "edits implementation ExportFiles"],
+      [removed, "removes implementation ExportFiles"],
+      [combined, "adds implementation SharedFile"]
+    ] as const) {
+      expect(checkShapeModules(module(source)).ok).toBe(true);
+      expect(requireDiagnostic(compare(base, source), "rule_loosening")).toMatchObject({
+        edit,
+        silenced: [{ kind: "function_outside_implementation", source: "imports/load.ts" }]
+      });
+    }
+    // A new project, a legitimate extra mapping and moving the same effective
+    // mapping between forms cannot weaken an existing boundary.
+    for (const [before, after] of [
+      ["", expanded],
+      [base, base + shared],
+      [expanded, expanded.replace("SharedFile", "CommonFile")],
+      [added, expanded],
+      [expanded, added],
+      [added, added.replace("Extend", "MoreFiles")]
+    ] as const)
+      expect(compare(before, after).ok).toBe(true);
+  }
+);

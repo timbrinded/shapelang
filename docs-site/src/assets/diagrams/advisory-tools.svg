@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 544" role="img" aria-labelledby="t d">
   <title id="t">Who decides</title>
-  <desc id="d">Drafts, analyzer hints, and critic advisories inform the author; only shp check --changed-files accepts or rejects the Shape model. Generated drafts under shape/generated/ast are loaded into the Shape model as candidate context, with unknown effects allowed.</desc>
+  <desc id="d">Drafts, analyzer hints, and critic advisories inform the author. The strict change check judges the model. Generated drafts under shape/generated/ast are loaded into the Shape model as candidate context, with unknown effects allowed.</desc>
   <style>
     .paper{fill:#f6f4ee}.grid{stroke:#e6e1d4}.gridM{stroke:#dbd4c4}
     .ink{fill:#1d2b34}.inkS{stroke:#1d2b34}.mute{fill:#5d6c74}.muteS{stroke:#8a959a}
@@ -124,7 +124,7 @@
   <path d="M804 336V356" class="blueS" stroke-width="1.4" marker-end="url(#aB)"/>
   <rect x="688" y="360" width="232" height="56" class="card" stroke-width="1.6"/>
   <text x="704" y="382" class="mono ink" font-size="13" font-weight="700">shp check</text>
-  <text x="704" y="403" class="mono ink" font-size="12">--changed-files changed.txt</text>
+  <text x="704" y="403" class="mono ink" font-size="12">--since origin/main</text>
 
   <path d="M752 416C752 428 744 430 744 436" fill="none" class="passS" stroke-width="1.4"/>
   <path d="M856 416C856 428 864 430 864 436" fill="none" class="failS" stroke-width="1.6"/>

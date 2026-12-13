@@ -1,4 +1,4 @@
 interface:
-  display_name: "Shape Lang"
-  short_description: "Operate incremental Shape language work"
-  default_prompt: "Use $shape-lang for this incremental Shape task. Inspect local conventions, make only evidence-backed claims, preserve explicit uncertainty, and report the exact deterministic validation performed."
+  display_name: "Shape Language"
+  short_description: "Write and check architecture decisions"
+  default_prompt: "Use $shape-lang to check the decisions for this change, verify the affected claims in source, and run the strict check against the target branch. Report any unchecked paths or effects."

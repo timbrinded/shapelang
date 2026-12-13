@@ -1,4 +1,9 @@
 export {
+  analyzeSourceBindings,
+  type SourceBindings,
+  type SourceRelationHint
+} from "./analyzer-bindings.ts";
+export {
   analyzeSourceText,
   compareAnalyzerHintsToShape,
   formatAnalyzerWarnings,

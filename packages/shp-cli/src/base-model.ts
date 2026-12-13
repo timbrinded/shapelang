@@ -3,7 +3,7 @@ import { join, relative, resolve } from "node:path";
 import { parseShapeModule, type CheckModuleInput } from "@shape/shp-checker";
 import type { CliContext } from "./context";
 import { CliDiagnosticError } from "./errors";
-import { git } from "./git";
+import { git, readBlobs } from "./git";
 import { stderr } from "./io";
 import { readCliTextFile } from "./shape-files";
 
@@ -40,6 +40,8 @@ export type LoadedBaseModel = {
   modules?: CheckModuleInput[];
   /** The first base file that did not parse, at its repository path. */
   unparsedFile?: string;
+  /** Use this same commit to compute the working-tree diff for --since. */
+  mergeBase?: string;
 };
 
 /**
@@ -66,8 +68,12 @@ export async function loadBaseModel(
     selection.some((entry) => path === entry || path.startsWith(`${entry}/`));
 
   let sources: { filePath: string; text: string }[];
+  let mergeBase: string | undefined;
   if (flags.baseRef !== undefined) {
-    sources = await readBaseRefSources(flags.baseRef, selected);
+    mergeBase = (
+      await git(["merge-base", "--", flags.baseRef, "HEAD"], `resolve --base-ref ${flags.baseRef}`)
+    ).trim();
+    sources = await readBaseRefSources(mergeBase, selected);
   } else if (flags.baseModel !== undefined) {
     sources = await readBaseModelSources(flags.baseModel, selected);
     // An empty base would count every attestation as new without a word.
@@ -88,7 +94,7 @@ export async function loadBaseModel(
         context,
         `warning: could not parse base model file ${source.filePath}; attestations count when their .shape file changed\n`
       );
-      return { unparsedFile: source.filePath };
+      return { unparsedFile: source.filePath, mergeBase };
     }
     modules.push({
       module: parsed.module,
@@ -96,25 +102,26 @@ export async function loadBaseModel(
       origin: source.filePath.startsWith(GENERATED_AST_PREFIX) ? "generated_ast" : "authored"
     });
   }
-  return { modules };
+  return { modules, mergeBase };
 }
 
 async function readBaseRefSources(
-  ref: string,
+  commit: string,
   selected: (path: string) => boolean
 ): Promise<{ filePath: string; text: string }[]> {
-  const commit = (await git(["merge-base", ref, "HEAD"], `resolve --base-ref ${ref}`)).trim();
-  const listing = await git(
-    ["ls-tree", "-r", "-z", "--name-only", commit],
-    `list .shape files at ${commit}`
-  );
-  const paths = listing.split("\0").filter(selected).sort();
-  return Promise.all(
-    paths.map(async (path) => ({
-      filePath: path,
-      text: await git(["show", `${commit}:./${path}`], `read ${path} at ${commit}`)
-    }))
-  );
+  const listing = await git(["ls-tree", "-r", "-z", commit], `list .shape files at ${commit}`);
+  const files = listing.split("\0").flatMap((record) => {
+    const separator = record.indexOf("\t");
+    const filePath = record.slice(separator + 1);
+    if (!selected(filePath)) return [];
+    const [, type, oid] = record.slice(0, separator).split(" ");
+    if (type !== "blob" || !oid) {
+      throw new CliDiagnosticError(`error: expected a file at ${commit}:${filePath}\n`);
+    }
+    return [{ filePath, oid }];
+  });
+  files.sort((a, b) => (a.filePath < b.filePath ? -1 : a.filePath > b.filePath ? 1 : 0));
+  return readBlobs(files);
 }
 
 async function readBaseModelSources(

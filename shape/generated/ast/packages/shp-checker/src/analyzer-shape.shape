@@ -73,7 +73,7 @@ resource AnalyzerShapeModuleLibraryNameKeyAstAnchor : GeneratedAstAnchor {
 
 resource AnalyzerShapeModuleParseSourceReferenceAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/analyzer-shape.ts#parseSourceReference")
-  fingerprint ast.semantic_subtree_v1("sha256:55cc3dd6c7aa6226957c1dda996f63cb7507f1b6f86bb9af3677baf9fb0f6275")
+  fingerprint ast.semantic_subtree_v1("sha256:ebe1c7ac7b0aec6f0bb136ea6ca2bf5145187ef61842829960f9b21ecaa82672")
 }
 
 resource AnalyzerShapeModuleResolveDeclaredResourcesAstAnchor : GeneratedAstAnchor {
@@ -261,7 +261,7 @@ relation AnalyzerShapeModuleParseSourceReferenceGeneratedFromAnalyzerShapeModule
   kind generated_from
   connects AnalyzerShapeModule -> AnalyzerShapeModuleParseSourceReferenceAstAnchor
   roles { AnalyzerShapeModule as generated, AnalyzerShapeModuleParseSourceReferenceAstAnchor as syntax }
-  expects AnalyzerShapeModuleParseSourceReferenceAstAnchor fingerprint ast.semantic_subtree_v1("sha256:55cc3dd6c7aa6226957c1dda996f63cb7507f1b6f86bb9af3677baf9fb0f6275")
+  expects AnalyzerShapeModuleParseSourceReferenceAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ebe1c7ac7b0aec6f0bb136ea6ca2bf5145187ef61842829960f9b21ecaa82672")
   summary "fn AnalyzerShapeModule.parseSourceReference generated from typescript function_declaration at packages/shp-checker/src/analyzer-shape.ts#parseSourceReference."
 }
 

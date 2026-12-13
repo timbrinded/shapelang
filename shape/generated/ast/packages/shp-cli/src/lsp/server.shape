@@ -38,7 +38,7 @@ resource ServerModuleIdentityForUriAstAnchor : GeneratedAstAnchor {
 
 resource ServerModuleRegisterShapeLanguageServerAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/lsp/server.ts#registerShapeLanguageServer")
-  fingerprint ast.semantic_subtree_v1("sha256:f74761c53c4506e337341b1d9a06fe0f6a7719c2c3fe3f8b6ec50cb31f037ff8")
+  fingerprint ast.semantic_subtree_v1("sha256:2726d83798fa443018c068070d0304b8d109a37b5450effd996661aa94e3cb1b")
 }
 
 resource ServerModuleSnapshotWithOpenDocumentsAstAnchor : GeneratedAstAnchor {
@@ -165,7 +165,7 @@ relation ServerModuleRegisterShapeLanguageServerGeneratedFromServerModuleRegiste
   kind generated_from
   connects ServerModule -> ServerModuleRegisterShapeLanguageServerAstAnchor
   roles { ServerModule as generated, ServerModuleRegisterShapeLanguageServerAstAnchor as syntax }
-  expects ServerModuleRegisterShapeLanguageServerAstAnchor fingerprint ast.semantic_subtree_v1("sha256:f74761c53c4506e337341b1d9a06fe0f6a7719c2c3fe3f8b6ec50cb31f037ff8")
+  expects ServerModuleRegisterShapeLanguageServerAstAnchor fingerprint ast.semantic_subtree_v1("sha256:2726d83798fa443018c068070d0304b8d109a37b5450effd996661aa94e3cb1b")
   summary "fn ServerModule.registerShapeLanguageServer generated from typescript function_declaration at packages/shp-cli/src/lsp/server.ts#registerShapeLanguageServer."
 }
 

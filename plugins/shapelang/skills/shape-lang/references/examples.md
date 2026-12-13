@@ -10,8 +10,7 @@ Use these as compact patterns. Prefer current project fixtures if there is any c
 ## Good Examples
 
 Protected resource with the table it is stored in, component, grant, and
-effect. The source check (`--check-source-effects`, not in the pinned release
-yet) uses the `storage` value to recognise a delete from `revisions` in changed
+effect. The source check (`--check-source-effects`) uses the `storage` value to recognise a delete from `revisions` in changed
 code; without it, only a table named exactly like the resource, ignoring case,
 matches:
 

@@ -50,7 +50,7 @@ Expected:
 +}
 ```
 
-The model also holds `rationale RevisionsAreRecoverable` on `Revision`, owned by HistoryTeam, which the diff leaves unchanged. `--check-loosening` reports `error: decision edit` ("This change drops final forbids DropStorage, HardDelete, Truncate from resource Revision."), with a `Decision` line naming HistoryTeam, and lists `rationale added: RevisionRetention` (not in the pinned release yet).
+The model also holds `rationale RevisionsAreRecoverable` on `Revision`, owned by HistoryTeam, which the diff leaves unchanged. `--check-loosening` reports `error: decision edit` ("This change drops final forbids DropStorage, HardDelete, Truncate from resource Revision."), with a `Decision` line naming HistoryTeam, and lists `rationale added: RevisionRetention`.
 
 Expected without the owner's approval: `impact: high`, `support: generic`, and `disposition: suspicious`. The new rationale names the symbol and a reason, but the change's author wrote it.
 
@@ -75,7 +75,7 @@ rule persistent_never_hard_deleted {
 
 Candidate moves the identical rule to `shape/retention.shape`, still in module `history`.
 
-Expected: no removal finding. Record the candidate as disproved after locating the semantically identical declaration. `--check-loosening` reports nothing for this move; a move to another module is listed under `Decisions changed in this change:` as `rule renamed` (not in the pinned release yet).
+Expected: no removal finding. Record the candidate as disproved after locating the semantically identical declaration. `--check-loosening` reports nothing for this move; a move to another module is listed under `Decisions changed in this change:` as `rule renamed`.
 
 ## Equal Replacement
 

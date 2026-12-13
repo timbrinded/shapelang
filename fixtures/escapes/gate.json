@@ -8,6 +8,7 @@
     "base",
     "--check-cited-paths",
     "--check-loosening",
-    "--check-source-effects"
+    "--check-source-effects",
+    "--check-source-relations"
   ]
 }

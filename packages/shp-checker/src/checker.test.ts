@@ -16,6 +16,95 @@ import { checkShapeSource, contextRef, fnTarget } from "./test-support.ts";
 const repoRoot = resolve(import.meta.dir, "../../..");
 
 describe("Shape checker", () => {
+  test("facts follow declaration replacements and removals without deleting unrelated claims", () => {
+    const common = `module archive
+      trait LocalMarker {}
+      resource Retained
+      component Keeper {
+        grants Read<Retained>
+        fn load effects complete { Read<Retained> }
+      }
+    `;
+    const original = `
+      resource Document : Persistent { fingerprint file.sha("earlier") }
+      resource Retired : AppendOnly
+      component Store : LocalMarker {
+        owns Document
+        grants Read<Document>
+        fn load : LocalMarker
+          source ts("src/old.ts#load")
+          description "Read the old archive."
+          effects complete { Read<Document> }
+      }
+      relation Entry { kind calls connects Keeper -> Store }
+      implementation Files { paths { "src/old.ts" } conforms_to Store }
+      binding Manual { when_changed paths { "src/old.ts" } require_changed paths { "old.md" } allow attest docs_not_needed }
+      rule NoCycles { forbid hypercycle over calls }
+    `;
+    const replacements = [
+      'resource Document { fingerprint file.sha("current") }',
+      `component Store {
+        grants Read<Retained>
+        fn inspect source ts("src/new.ts#inspect") effects complete { Read<Retained> }
+      }`,
+      "relation Entry { kind calls connects Store -> Keeper }",
+      'implementation Files { paths { "src/new.ts" } conforms_to Store }',
+      'binding Manual { when_changed paths { "src/new.ts" } require_changed paths { "current.md" } }'
+    ];
+    const changed = `${common} ${original}
+      change Migrate {
+        remove resource Retired
+        remove rule NoCycles
+        ${replacements.map((declaration) => `modify ${declaration}`).join("\n")}
+      }
+    `;
+    const expected = checkShapeSource(common + replacements.join("\n"), { includeFacts: true });
+    const actual = checkShapeSource(changed, { includeFacts: true });
+    expect(expected.diagnostics).toEqual([]);
+    expect(actual.diagnostics).toEqual([]);
+    expect(actual.facts).toEqual(expected.facts);
+  });
+
+  test("removing a declaration keeps facts that cite it from another declaration", () => {
+    const result = checkShapeSource(
+      `
+      resource Document : AppendOnly
+      component Store {
+        grants Read<Document>
+        fn read effects complete { Read<Document> }
+      }
+      component Legacy { fn process effects unknown }
+      change Retire { remove resource Document remove component Legacy }
+    `,
+      { includeFacts: true }
+    );
+    expect(result.ok).toBe(false);
+    expect(result.facts).toContainEqual(
+      expect.objectContaining({ kind: "grants", component: "Store", target: "Document" })
+    );
+    expect(result.facts).toContainEqual(
+      expect.objectContaining({ kind: "effect", functionName: "read", target: "Document" })
+    );
+    expect(
+      result.facts?.some(
+        (fact) =>
+          fact.kind === "resource" ||
+          fact.kind === "resource_trait" ||
+          fact.kind === "effect_unknown"
+      )
+    ).toBe(false);
+  });
+
+  test("a rejected non-final forbid never appears as a final protection in exported facts", () => {
+    const result = checkShapeSource("trait Policy<T: Resource> { forbid Delete<T> }", {
+      includeFacts: true
+    });
+    expect(result.ok).toBe(false);
+    expect(
+      result.facts?.filter((fact) => fact.kind === "trait_final_forbid" && fact.trait === "Policy")
+    ).toEqual([]);
+  });
+
   test("keeps declarations module scoped and resolves imports explicitly", () => {
     const left = parseShapeModule(`
       module left

@@ -1,4 +1,5 @@
 import {
+  IncrementalShapeChecker,
   compareCodepointStrings,
   formatOnSave,
   getCompletions,
@@ -55,6 +56,7 @@ function registerShapeLanguageServer(
   documents: TextDocuments<TextDocument>,
   fallbackRoot: string
 ): void {
+  const checker = new IncrementalShapeChecker();
   let workspaceRoots = [resolve(fallbackRoot)];
   let supportsDynamicFileWatching = false;
   let validationGeneration = 0;
@@ -108,7 +110,7 @@ function registerShapeLanguageServer(
       return;
     }
 
-    const diagnostics = getEditorDiagnosticsForDocuments(snapshot);
+    const diagnostics = getEditorDiagnosticsForDocuments(snapshot, { workspaceRoots, checker });
     if (generation !== validationGeneration) {
       return;
     }
@@ -170,7 +172,12 @@ function registerShapeLanguageServer(
     }
 
     const identity = identityForUri(document.uri);
-    const localHover = getHoverText(document.getText(), reference.text, identity.filePath);
+    const localHover = getHoverText(
+      document.getText(),
+      reference.text,
+      identity.filePath,
+      workspaceRoots
+    );
     if (hasShapeFacts(localHover)) {
       return {
         contents: {
@@ -194,7 +201,12 @@ function registerShapeLanguageServer(
     if (!match) {
       return null;
     }
-    const externalHover = getHoverText(match.source, reference.text, match.filePath);
+    const externalHover = getHoverText(
+      match.source,
+      reference.text,
+      match.filePath,
+      workspaceRoots
+    );
     if (!hasShapeFacts(externalHover)) {
       return null;
     }

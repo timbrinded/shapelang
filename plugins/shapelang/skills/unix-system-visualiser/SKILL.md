@@ -23,7 +23,7 @@ Do not:
 - edit authored Shape or application source as part of visualization;
 - commit the generated HTML unless the user explicitly requests it.
 
-The generator requires inspection schema version `1`. Fail clearly when the installed Shape CLI does not support that schema. Do not add a parser fallback.
+The atlas shows the stored graph. Calls and routes observed only by `shp check --since REF` do not appear in it. The generator requires inspection schema version `1`. Fail clearly when the installed Shape CLI does not support that schema. Do not add a parser fallback.
 
 The generator excludes declarations classified as `generated_ast`. They remain available from `shp inspect --json` as navigation evidence, but this atlas presents only authored declarations as architecture claims.
 

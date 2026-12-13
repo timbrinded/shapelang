@@ -10,6 +10,7 @@ import type {
   ShapeModule,
   TargetKind
 } from "../language/generated/ast.ts";
+import type { SourceRelationHint } from "../analyzer-bindings.ts";
 import type { AnalyzerHint } from "../analyzer-types.ts";
 import type { ContextKind, TraitTypeParameter } from "../prelude.ts";
 import type { ParseDiagnostic } from "../parser.ts";
@@ -526,8 +527,8 @@ export type CheckOptions = {
    * `rule_loosening`. It also compares the lowered base and head models and
    * reports every removed or narrowed rule, lost final forbid, and rewritten
    * rationale or memory as `decision_edit`, and lists the other decision
-   * changes in `CheckResult.decisionChanges`. Only `checkShapeModules` and
-   * `checkShapeFiles` read it.
+   * changes in `CheckResult.decisionChanges`. Full and incremental checks
+   * use the same comparison.
    */
   checkLoosening?: boolean;
   /**
@@ -562,6 +563,8 @@ export type CheckOptions = {
    * opens source files; the caller analyzes them and passes the hints here.
    */
   sourceEffectHints?: AnalyzerHint[];
+  /** Direct calls and HTTP registrations observed in changed JS/TS. Only used by graph rules. */
+  sourceRelationHints?: SourceRelationHint[];
   /**
    * Repository root used to normalize absolute changed-file and provenance
    * paths before coverage and binding matching. Defaults to the current working

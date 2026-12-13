@@ -1,0 +1,6 @@
+{
+  "title": "a second implementation covers the draft store's new directory without taking another component's files",
+  "decision": "rule no_feed_to_drafts",
+  "class": "control",
+  "expect": "pass"
+}

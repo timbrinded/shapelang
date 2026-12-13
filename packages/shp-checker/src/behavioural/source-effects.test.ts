@@ -238,9 +238,26 @@ describe("changed source checked against final forbids", () => {
       GATE
     ),
     () => {
-      // A table held in a variable gives the analyzer no target.
-      const variable = `const table = "revisions";\ndb.deleteFrom(table);\n`;
-      expect(check(history(), hints("src/jobs/cleanup.ts", variable)).exitCode).toBe(0);
+      const path = "src/jobs/cleanup.ts";
+      const constant = `const table = "revisions";\ndb.deleteFrom(table);\n`;
+      const resolved = requireDiagnostic(
+        check(history(), hints(path, constant)),
+        "forbidden_effect_in_source"
+      );
+      expect(resolved).toMatchObject({
+        sourceTarget: "revisions",
+        line: 2,
+        evidence: "db.deleteFrom(table);"
+      });
+      for (const variable of [
+        `let table = "revisions"; db.deleteFrom(table);`,
+        `const table = getName(); db.deleteFrom(table);`,
+        `const table = "revisions"; function clear(table: string) { db.deleteFrom(table); }`,
+        `const table = "revisions"; {const table = "other"; db.deleteFrom(table);}`,
+        `const table = "revisions"; db.deleteFrom(table + "_temporary");`,
+        `const table = "revisions"; db.deleteFrom(options.table);`
+      ])
+        expect(check(history(), hints(path, variable)).exitCode).toBe(0);
 
       // Without AppendOnly nothing forbids the delete.
       const unprotected = check(
@@ -462,3 +479,81 @@ describe("changed-file list checks", () => {
     }
   );
 });
+
+test(
+  lockedIntended(
+    "SQL stored in a local constant is checked at its use, including the sink and rollback rules",
+    GATE
+  ),
+  () => {
+    const path = "src/migrations/revisions.ts";
+    const prefix = 'const query = "DELETE FROM revisions";\nconst sqlText = query as const;\n';
+    const call = "db.execute(sqlText);";
+    const observed = hints(path, prefix + "function up() {\n  " + call + "\n}");
+    expect(observed).toMatchObject([
+      { line: 4, sourceAnchor: "up", target: "revisions", evidence: call }
+    ]);
+    requireDiagnostic(check(history(), observed), "forbidden_effect_in_source");
+    const mixed = 'const update = "SELECT 1; DROP TABLE revisions";\n';
+    requireDiagnostic(
+      check(history(), hints(path, mixed + "db.execute(update)")),
+      "forbidden_effect_in_source"
+    );
+    expect(hints(path, mixed + "client.query(update)")).toEqual([]);
+    const truncate = hints(
+      path,
+      'const tables = "TRUNCATE revisions, transient";\nclient.raw(tables);'
+    );
+    expect(truncate.map((hint) => hint.target)).toEqual(["revisions", "transient"]);
+    for (const other of [
+      prefix,
+      prefix + "function down() { " + call + " }",
+      prefix + "function up(sqlText: string) { " + call + " }",
+      prefix + "db.execute(sqlText + extra)",
+      prefix + "log.debug(sqlText)",
+      prefix.replace("DELETE FROM revisions", "DELETE FROM temporary") + call,
+      prefix.replace("const sqlText", "let sqlText") + call,
+      prefix + "{ const sqlText = 'SELECT 1'; " + call + " }"
+    ])
+      expect(check(history(), hints(path, other)).ok).toBe(true);
+  }
+);
+
+test(
+  lockedIntended(
+    "static arguments remain visible through type annotations and parentheses at the call",
+    GATE
+  ),
+  () => {
+    const path = "src/jobs/cleanup.ts";
+    const prefix = 'const table = "revisions"; ';
+    for (const argument of [
+      "(table)",
+      "(table as string)",
+      "table!",
+      "table satisfies string",
+      "((table))"
+    ]) {
+      requireDiagnostic(
+        check(history(), hints(path, prefix + "db.deleteFrom(" + argument + ")")),
+        "forbidden_effect_in_source"
+      );
+    }
+    for (const literal of ['("revisions")', '"revisions" as const']) {
+      requireDiagnostic(
+        check(history(), hints(path, "db.deleteFrom(" + literal + ")")),
+        "forbidden_effect_in_source"
+      );
+    }
+    for (const argument of [
+      "(options.table)",
+      "(table + suffix)",
+      "(flag ? table : other)",
+      "(lookup(table))"
+    ]) {
+      expect(check(history(), hints(path, prefix + "db.deleteFrom(" + argument + ")")).ok).toBe(
+        true
+      );
+    }
+  }
+);

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 592" role="img" aria-labelledby="t d">
   <title id="t">Checker pipeline</title>
-  <desc id="d">shp check parses every file, lowers the modules into one Model, runs the semantic checks and then bindings, sorts the diagnostics, and exits 0, 1, or 2. A file that fails to parse or read stops the run with exit 2 before any Model exists; the shp CLI formats the result.</desc>
+  <desc id="d">Shape parses all inputs, checks one effective model and sorts the diagnostics. A read or parse failure returns exit code 2 before lowering.</desc>
   <style>
     .paper{fill:#f6f4ee}.grid{stroke:#e6e1d4}.gridM{stroke:#dbd4c4}
     .ink{fill:#1d2b34}.inkS{stroke:#1d2b34}.mute{fill:#5d6c74}.muteS{stroke:#8a959a}
@@ -42,12 +42,12 @@
   <g fill="none" class="muteS" stroke-width="1">
     <path d="M40 106V118M40 112H48M178 112H920M920 106V118"/>
     <path d="M240 134V146M240 140H248M396 140H920M920 134V146"/>
-    <path d="M464 162V174M464 168H472M650 168H920M920 162V174"/>
+    <path d="M464 162V174M464 168H472M668 168H920M920 162V174"/>
   </g>
   <g class="mono ink" font-size="12">
     <text x="54" y="116">checkShapeFiles</text>
     <text x="254" y="144">checkShapeModules</text>
-    <text x="478" y="172">checkLoweredShapeModel</text>
+    <text x="478" y="172">checkEffectiveShapeModel</text>
   </g>
   <text x="478" y="192" class="mono mute" font-size="11.5">IncrementalShapeChecker reuses a cached Model here</text>
 
@@ -126,7 +126,7 @@
   <!-- options -->
   <rect x="464" y="392" width="216" height="120" class="card" stroke-width="1" stroke-dasharray="3 2"/>
   <rect x="464.6" y="392.6" width="214.8" height="24" class="band"/>
-  <text x="476" y="409" class="mono blue" font-size="12" font-weight="600">check options</text>
+  <text x="476" y="409" class="mono blue" font-size="12" font-weight="600">example check options</text>
   <g class="mono ink" font-size="11.5">
     <text x="476" y="436">changedFiles</text>
     <text x="476" y="452">repoRoot</text>

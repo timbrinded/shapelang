@@ -90,6 +90,12 @@ test("serves core LSP requests over stdio", async () => {
     // modules. The workspace-backed LSP must publish the real, empty result.
     expect(await diagnostics.waitFor(toolingUri, (items) => items.length === 0)).toEqual([]);
 
+    const generatedUri = pathToFileURL(
+      resolve(repoRoot, "shape/generated/ast/packages/shp-checker/src/editor.shape")
+    ).href;
+    // Generated functions are allowed to stay unknown in both the CLI and editor.
+    expect(await diagnostics.waitFor(generatedUri, () => true)).toEqual([]);
+
     const baseUri = "untitled:lsp-base.shape";
     const consumerUri = "untitled:lsp-consumer.shape";
     const completionUri = "untitled:lsp-completion.shape";

@@ -326,7 +326,7 @@ describe("Shape source analyzer", () => {
     expect(hints.map((hint) => [hint.effect, hint.target])).toEqual([["HardDelete", "revisions"]]);
   });
 
-  test("ignores inert TypeScript text and indirect or unrelated raw calls", () => {
+  test("checks a bound SQL statement at its call and ignores inert or unrelated uses", () => {
     const source = [
       "// db.delete(auditEvents); prisma.auditEvent.deleteMany({});",
       'const quoted = "db.deleteFrom(\\"audit_events\\")";',
@@ -342,7 +342,19 @@ describe("Shape source analyzer", () => {
       "await db.execute(`DELETE FROM ${tableName}`);"
     ].join("\n");
 
-    expect(analyzeSourceText("src/audit/report.ts", source)).toEqual([]);
+    const path = "src/audit/report.ts";
+    expect(withoutTargetIdentity(analyzeSourceText(path, source))).toEqual([
+      {
+        effect: "Truncate",
+        target: "audit_events",
+        sourcePath: path,
+        line: 10,
+        evidence: "await db.executeQuery(query);"
+      }
+    ]);
+    expect(analyzeSourceText(path, source.replace("await db.executeQuery(query);", ""))).toEqual(
+      []
+    );
   });
 
   test("uses TypeScript block-comment termination rather than SQL nesting rules", () => {

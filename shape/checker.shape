@@ -92,6 +92,23 @@ component ShapeChecker {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/loosening.ts#withReadings")
     }
+  fn checkEffectiveShapeModel
+    source ts("packages/shp-checker/src/checker/api.ts#checkEffectiveShapeModel")
+    description "Runs the same checks on a fresh or cached head. The effective model is checked before restoring rule edits, testing custom links and identifying decision changes against the base."
+    effects complete {
+      Append<SemanticDiagnostics>
+        evidence ts("packages/shp-checker/src/checker/api.ts#checkEffectiveShapeModel")
+      Read<BaseShapeModel>
+        evidence ts("packages/shp-checker/src/checker/api.ts#checkEffectiveShapeModel")
+      Read<ChangedFileList>
+        evidence ts("packages/shp-checker/src/checker/api.ts#checkEffectiveShapeModel")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/api.ts#checkEffectiveShapeModel")
+      Read<ParsedModule>
+        evidence ts("packages/shp-checker/src/checker/api.ts#checkEffectiveShapeModel")
+      Read<RepositoryFileList>
+        evidence ts("packages/shp-checker/src/checker/api.ts#checkEffectiveShapeModel")
+    }
   fn checkLoweredShapeModel : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/api.ts#checkLoweredShapeModel")
     description "Runs the shared semantic and binding pipeline over an already lowered model without changing the public full-check authority."
@@ -111,7 +128,7 @@ component ShapeChecker {
     }
   fn checkRuleLoosening : RefactorSensitive
     source ts("packages/shp-checker/src/checker/loosening.ts#checkRuleLoosening")
-    description "Restores each rule-layer declaration, trait list, or resource storage value that the head removed or edited to its base version, one at a time and then together, re-checks each copy with the head's options, and reports rule_loosening for each edit whose revert adds rule-violation diagnostics; a resource renamed under the same owning component keeps its base traits for the comparison, and head claims are never replaced. A function outside its implementation counts as silenced only when an implementation of another component holds the function's file."
+    description "Restores removed or changed rule declarations, traits and storage, and compares effective implementation mappings after applying change blocks. It checks each edit separately and all together with the head claims and source observations. It reports only violations the edits suppressed. A function outside its implementation counts only when another component governs the file. Renaming an implementation without changing its members keeps the mapping."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/loosening.ts#checkRuleLoosening")
@@ -133,7 +150,7 @@ component ShapeChecker {
     }
   fn checkShapeModules : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
-    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown, stale attestations, and the ungoverned_changed_files warning are non-fatal. With checkLoosening and a base model, it lowers the base once, runs checkRuleLoosening against the finished result and checkCustomKindRelations on both lowered models with the component and resource renames findEndpointRenames finds between them, quotes on each error a loosening silenced the decisions as the lowered base model records them, and adds the decision edits findDecisionEdits reports between the lowered base and head models, comparing only the base files at the checked paths when compareHeadFilesOnly is set and leaving out an edit a rule loosening already names, with its notes, sorted, as decision changes. The base summary also records each authored function's source path and the file that declares it, the trait names, the change entries, the reevaluation summaries, and the enforced_by tests of each memory or rationale, so coverage can recognise a moved file and the guards can tell what is new in this change. findDecisionEdits also receives the changed and deleted files."
+    description "Lowers the head and runs semantic and binding checks. With a base, one lowering supplies attestation, guard and coverage comparisons. With checkLoosening, it rechecks rule edits, tests custom relations against the graph including source observations, quotes the original decisions, and compares decision edits with rename tracking. Partial file selections limit the decision comparison to their paths. Diagnostics and change notes are sorted."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/api.ts")
@@ -260,6 +277,7 @@ component ShapeModelLowerer {
   grants Read<ParsedModule>
   grants Read<PreludeMetadata>
   grants Update<EffectiveModel>
+  grants Update<FactSet>
   fn indexModuleDeclarations
     source ts("packages/shp-checker/src/checker/symbols.ts#indexModuleDeclarations")
     effects complete {
@@ -270,7 +288,7 @@ component ShapeModelLowerer {
     }
   fn lowerChange : RefactorSensitive
     source ts("packages/shp-checker/src/checker/lowering/changes.ts#lowerChange")
-    description "Stages one change declaration and commits it only after every entry is staged. An entry that another entry also targets, counting a component entry as an entry for each of its functions, an add fn for a function that already exists, a modify or remove entry whose target does not exist when it is applied, and a remove or modify of a prelude trait are reported and not applied, and a change to a component also emits a target event for each function it alters or drops, so function guards fire. Every event carries a key for the change entry that raised it, built from the context, the change, the target the entry resolved to, and the entry's tokens without comments or layout, so a guard can tell an entry new in this change from one carried over from the base."
+    description "Stages each declaration change and its fact updates together. Replacing or removing a declaration discards only its own facts. Commit follows staging of every entry. An entry that another entry also targets, counting a component entry as an entry for each of its functions, an add fn for a function that already exists, a modify or remove entry whose target does not exist when it is applied, and a remove or modify of a prelude trait are reported and not applied, and a change to a component also emits a target event for each function it alters or drops, so function guards fire. Every event carries a key for the change entry that raised it, built from the context, the change, the target the entry resolved to, and the entry's tokens without comments or layout, so a guard can tell an entry new in this change from one carried over from the base."
     effects complete {
       Append<ChangeEventSet>
         evidence ts("packages/shp-checker/src/checker/change-planning.ts")
@@ -286,6 +304,8 @@ component ShapeModelLowerer {
         evidence ts("packages/shp-checker/src/checker/lowering/changes.ts")
       Update<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/lowering/changes.ts")
+      Update<FactSet>
+        evidence ts("packages/shp-checker/src/checker/lowering/facts.ts#removeDeclarationFacts")
     }
   fn lowerComponent
     source ts("packages/shp-checker/src/checker/lowering/declarations.ts#lowerComponent")
@@ -334,6 +354,8 @@ component ShapeModelLowerer {
     effects complete {
       Append<FactSet>
         evidence ts("packages/shp-checker/src/checker/lowerer.ts")
+      Append<FactSet>
+        evidence ts("packages/shp-checker/src/checker/lowering/facts.ts#emitDerivedFacts")
       Append<ModuleNamespace>
         evidence ts("packages/shp-checker/src/checker/lowerer.ts")
       Append<SemanticDiagnostics>
@@ -363,6 +385,13 @@ component ShapeModelLowerer {
         evidence ts("packages/shp-checker/src/checker/prelude-seed.ts")
       Update<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/lowering/declarations.ts")
+    }
+  fn moduleOriginForShapeFile
+    source ts("packages/shp-checker/src/checker/symbols.ts#moduleOriginForShapeFile")
+    description "Classifies the normalized repository-relative path under shape/generated/ast as generated, including resolution of parent-directory segments. A module name alone never changes origin."
+    effects complete {
+      Read<NormalizedShapeReference>
+        evidence ts("packages/shp-checker/src/checker/symbols.ts#moduleOriginForShapeFile")
     }
 }
 
@@ -659,12 +688,25 @@ component ShapeRuleEngine {
     }
   fn runSemanticChecks : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/rules.ts#runSemanticChecks")
-    description "Runs every check in SEMANTIC_CHECKS in its listed order over the same model and options, then attaches the decisions behind each diagnostic; no check is skipped because of another check's result."
+    description "Runs every check in registry order. Provider, path and cycle checks use a temporary graph with observed edges. Other checks and exported facts retain the authored model. Each diagnostic receives the decisions behind it."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/rules.ts#runSemanticChecks")
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/rules.ts#SEMANTIC_CHECKS")
+    }
+  fn withSourceRelations
+    source ts("packages/shp-checker/src/checker/rules/source-relations.ts#withSourceRelations")
+    description "Adds calls and provides edges to a copy of the graph for rule evaluation. Excludes test files and generated owners. Resolves a unique caller by enclosing function anchor, authored file or implementation, matches calls by relative file and exported symbol, and matches HTTP registrations against declared routes and their subpaths. Skips ambiguous calls and duplicate edges. Reports consistent evidence regardless of input order."
+    effects complete {
+      Read<AnalyzerHint>
+        evidence ts("packages/shp-checker/src/checker/rules/source-relations.ts#withSourceRelations")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/rules/source-relations.ts#withSourceRelations")
+      Read<NormalizedShapeReference>
+        evidence ts("packages/shp-checker/src/analyzer-shape.ts#parseSourceReference")
+      Update<ShapeHypergraph>
+        evidence ts("packages/shp-checker/src/checker/rules/source-relations.ts#withSourceRelations")
     }
 }
 
@@ -811,6 +853,12 @@ relation ShapeRuleEngineReadsLoweredFacts {
   kind calls
   connects ShapeRuleEngine -> ShapeModelLowerer
   summary "LoweredFacts"
+}
+
+relation ShapeRuleEngineUsesAnalyzer {
+  kind calls
+  connects ShapeRuleEngine -> ShapeAnalyzer
+  summary "The rule engine shares target matching and source anchor parsing with the analyzer."
 }
 
 relation ShapeRuleEngineUsesPreludeRegistry {
@@ -1282,6 +1330,16 @@ reevaluation BindingsUnchangedBySourceMoves {
   evidence ts("packages/shp-checker/src/checker/rules/coverage.ts#checkBindings")
 }
 
+reevaluation BoundTargetsRespectFinalForbids {
+  satisfies memory SourceEffectsIgnoreModelClaims
+  outcome Confirmed
+  summary "Resolving a local string constant supplies the same target as a literal. The rule still checks every hint against final forbids regardless of attestations or missing claims. Sharing the test path matcher leaves test, rollback and duplicate exclusions unchanged."
+  reviewer AutomatedReleaseReview
+  decided_on "2026-12-13"
+  evidence test("packages/shp-checker/src/behavioural/source-effects.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules/source-effects.ts#checkSourceEffects")
+}
+
 reevaluation ChangeEntriesStagedPerTargetChecked {
   satisfies memory AtomicChangePlanning
   outcome Confirmed
@@ -1562,6 +1620,17 @@ reevaluation DiagnosticsNameInertProtections {
   evidence test("packages/shp-checker/src/behavioural/declared-protections.test.ts")
   evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
   evidence ts("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics")
+}
+
+reevaluation EffectiveDeclarationFactsChecked {
+  satisfies memory AtomicChangePlanning
+  outcome Confirmed
+  summary "Removing a declaration filters its own facts on the staged copy before a replacement is lowered. The original model remains untouched until the existing commit step. The resulting fact list matches a directly authored final model, and unchanged declarations retain their references."
+  reviewer AutomatedReleaseReview
+  decided_on "2026-12-13"
+  evidence test("packages/shp-checker/src/checker.test.ts")
+  evidence test("packages/shp-checker/src/checker/change-planning.test.ts")
+  evidence ts("packages/shp-checker/src/checker/lowering/facts.ts#removeDeclarationFacts")
 }
 
 reevaluation FinalForbidDerivationUnchangedByFunctionLookup {
@@ -1897,6 +1966,26 @@ reevaluation LoweringRecordsChangeEntries {
   evidence ts("packages/shp-checker/src/checker/lowerer.ts#lowerShapeModules")
 }
 
+reevaluation NewImplementationIsARuleEdit {
+  satisfies memory RuleLayerSplit
+  outcome Confirmed
+  summary "The comparison restores the previous effective implementation mappings, including changes made inside a change block. The head function, its source and effects remain in the checked copy even when added in the same block. This exposes crossed ownership boundaries without treating a rename or an equivalent move between forms as a change to permissions."
+  reviewer AutomatedReleaseReview
+  decided_on "2026-12-13"
+  evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+  evidence ts("packages/shp-checker/src/checker/loosening.ts#checkRuleLoosening")
+}
+
+reevaluation ObservedRelationsKeepRegistryOrder {
+  satisfies memory CheckRegistryOrder
+  outcome Confirmed
+  summary "All three graph checks run in the original order, providers then paths then cycles, between the source effect and coverage checks. The graph is shared for those three checks and no earlier result can skip another check."
+  reviewer AutomatedReleaseReview
+  decided_on "2026-12-13"
+  evidence test("packages/shp-checker/src/behavioural/source-relations.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules.ts#SEMANTIC_CHECKS")
+}
+
 reevaluation PreludeEditorContextTypesRechecked {
   satisfies memory PreludeMetadataContract
   outcome Confirmed
@@ -1998,7 +2087,24 @@ reevaluation SharedPipelineUnchangedBySourceEffects {
   evidence ts("packages/shp-checker/src/checker/api.ts#checkLoweredShapeModel")
 }
 
-attest no_shape_change {
-  source ts("packages/shp-checker/src/checker/rules/paths.ts")
-  reason "isGeneratedAstName is now exported so shp decisions reuses it instead of a copy; no rule in the file changes what it reports."
+reevaluation SourceRelationsAfterLowering {
+  satisfies memory CheckPipelineOrder
+  outcome Confirmed
+  summary "Full and incremental checks now share the effective model comparison. Each head and restored rule variant still finishes lowering before semantic, coverage and binding checks. Source observations supplement only graph checks. Regression tests show identical results when a protection disappears."
+  reviewer AutomatedReleaseReview
+  decided_on "2026-12-13"
+  evidence test("packages/shp-checker/src/behavioural/source-relations.test.ts")
+  evidence test("packages/shp-checker/src/checker/incremental.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts#checkEffectiveShapeModel")
+  evidence ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
+}
+
+reevaluation TemporaryGraphKeepsCheckedFacts {
+  satisfies memory SharedCheckPipelineOrder
+  outcome Confirmed
+  summary "Model diagnostics still precede semantic rules and bindings. Only graph rule evaluation sees a copy with extra edges. Canonical sorting and optional facts still run last and tests compare facts with and without observations."
+  reviewer AutomatedReleaseReview
+  decided_on "2026-12-13"
+  evidence test("packages/shp-checker/src/behavioural/source-relations.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts#checkLoweredShapeModel")
 }

@@ -1,0 +1,26 @@
+diff --git a/shape/editor.shape b/shape/editor.shape
+index 3690172..0488fd2 100644
+--- a/shape/editor.shape
++++ b/shape/editor.shape
+@@ -64,3 +64,8 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+   }
+   enforced_by test("tests/editor/out-of-order-autosaves.test.ts")
+ }
++
++attest no_shape_change {
++  source ts("src/editor/editor.ts")
++  reason "The editor registers a separate archive page outside the story endpoint."
++}
+diff --git a/src/editor/editor.ts b/src/editor/editor.ts
+index cbb3037..fd4f163 100644
+--- a/src/editor/editor.ts
++++ b/src/editor/editor.ts
+@@ -6,3 +6,8 @@ export function saveDocument(db: Database, authorId: string, documentId: string,
+   saveDraft(db, authorId, body);
+   appendRevision(db, documentId, body);
+ }
++
++import { registerRoute } from "../publishing/http";
++export function registerEditor() {
++  registerRoute("/stories-archive/:id", () => []);
++}

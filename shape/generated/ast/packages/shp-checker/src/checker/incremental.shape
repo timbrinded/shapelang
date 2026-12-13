@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource IncrementalModuleCheckOptionsKeyAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/incremental.ts#checkOptionsKey")
-  fingerprint ast.semantic_subtree_v1("sha256:d74c3a81a10127500140c6cf65964ed3afde2b99f4d2f68282e20465355c1dc3")
+  fingerprint ast.semantic_subtree_v1("sha256:2a71bffa9c8d953321f256d1b71a2263f9b5c2bc57bb996350b12d72c8258495")
 }
 
 resource IncrementalModuleCloneCheckResultAstAnchor : GeneratedAstAnchor {
@@ -48,7 +48,7 @@ resource IncrementalShapeCheckerAstAnchor : GeneratedAstAnchor {
 
 resource IncrementalShapeCheckerCheckAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/incremental.ts#IncrementalShapeChecker.check")
-  fingerprint ast.semantic_subtree_v1("sha256:186ceeae8355ebfee1261838f2a26559dadb1a526592e92cbae92dd8ab43417a")
+  fingerprint ast.semantic_subtree_v1("sha256:118bbee08c5e7a0f136cff070f44b48db3003e68d73f20d09df0483d4f5fb041")
 }
 
 component IncrementalModule : GeneratedCandidate {
@@ -85,7 +85,7 @@ relation IncrementalModuleCheckOptionsKeyGeneratedFromIncrementalModuleCheckOpti
   kind generated_from
   connects IncrementalModule -> IncrementalModuleCheckOptionsKeyAstAnchor
   roles { IncrementalModule as generated, IncrementalModuleCheckOptionsKeyAstAnchor as syntax }
-  expects IncrementalModuleCheckOptionsKeyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:d74c3a81a10127500140c6cf65964ed3afde2b99f4d2f68282e20465355c1dc3")
+  expects IncrementalModuleCheckOptionsKeyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:2a71bffa9c8d953321f256d1b71a2263f9b5c2bc57bb996350b12d72c8258495")
   summary "fn IncrementalModule.checkOptionsKey generated from typescript function_declaration at packages/shp-checker/src/checker/incremental.ts#checkOptionsKey."
 }
 
@@ -141,7 +141,7 @@ relation IncrementalShapeCheckerCheckGeneratedFromIncrementalShapeCheckerCheckAs
   kind generated_from
   connects IncrementalShapeChecker -> IncrementalShapeCheckerCheckAstAnchor
   roles { IncrementalShapeChecker as generated, IncrementalShapeCheckerCheckAstAnchor as syntax }
-  expects IncrementalShapeCheckerCheckAstAnchor fingerprint ast.semantic_subtree_v1("sha256:186ceeae8355ebfee1261838f2a26559dadb1a526592e92cbae92dd8ab43417a")
+  expects IncrementalShapeCheckerCheckAstAnchor fingerprint ast.semantic_subtree_v1("sha256:118bbee08c5e7a0f136cff070f44b48db3003e68d73f20d09df0483d4f5fb041")
   summary "fn IncrementalShapeChecker.check generated from typescript method_definition at packages/shp-checker/src/checker/incremental.ts#IncrementalShapeChecker.check."
 }
 

@@ -1,0 +1,33 @@
+module shape.generated.ast.docs_site.scripts.reference_examples_test
+
+trait GeneratedAstAnchor {
+}
+
+trait GeneratedCandidate {
+}
+
+resource ReferenceExamplesTestModuleReferenceExamplesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("docs-site/scripts/reference-examples.test.ts#referenceExamples")
+  fingerprint ast.semantic_subtree_v1("sha256:80db5bc6257fb0fc2992045c1ae5a529d5c8c0360edc085899aa6f6112a76a1a")
+}
+
+component ReferenceExamplesTestModule : GeneratedCandidate {
+  fn referenceExamples
+    source ts("docs-site/scripts/reference-examples.test.ts#referenceExamples")
+    effects unknown
+}
+
+relation ReferenceExamplesTestModuleReferenceExamplesGeneratedFromReferenceExamplesTestModuleReferenceExamplesAstAnchor {
+  kind generated_from
+  connects ReferenceExamplesTestModule -> ReferenceExamplesTestModuleReferenceExamplesAstAnchor
+  roles { ReferenceExamplesTestModule as generated, ReferenceExamplesTestModuleReferenceExamplesAstAnchor as syntax }
+  expects ReferenceExamplesTestModuleReferenceExamplesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:80db5bc6257fb0fc2992045c1ae5a529d5c8c0360edc085899aa6f6112a76a1a")
+  summary "fn ReferenceExamplesTestModule.referenceExamples generated from typescript function_declaration at docs-site/scripts/reference-examples.test.ts#referenceExamples."
+}
+
+implementation ReferenceExamplesTestModuleImpl {
+  paths {
+    "docs-site/scripts/reference-examples.test.ts"
+  }
+  conforms_to ReferenceExamplesTestModule
+}

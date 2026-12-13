@@ -11,13 +11,16 @@ Review the authored Shape contract diff for advisory loosening risk.
 - Run the shp CLI through bun. Always run
   `bun shp check --changed-files changed.txt`. The scope line names the base
   to compare; with that base, also run the check the Rule Loosening job runs,
-  `bun shp check --changed-files changed.txt --base-ref <base> --check-cited-paths --check-loosening --check-source-effects`,
+  `bun shp check --changed-files changed.txt --base-ref <base> --check-cited-paths --check-loosening --check-source-effects --check-source-relations`,
   and treat each `rule loosening`, `decision edit`, and `forbidden effect in
   source` it reports as a candidate finding. A `rule loosening` that removes or
   changes a resource's `storage` can be the only sign that the change hid a
   delete in source. For a `forbidden effect in source`, the checker read the
   source, not you: take the resource and file from the diagnostic, and judge
   its support by the `## Rule loosening` line that names that resource.
+- For a forbidden path, provider or cycle citing a source line, distinguish
+  the observed call or registration from an authored relation. Only report a
+  contract finding when a specific authored change weakens the decision.
 - Lines under `Decisions changed in this change:` never fail the check, but
   read them. A rename, move, merge, or split line can settle whether a removed
   declaration was relocated. Compare each `reevaluation added` or

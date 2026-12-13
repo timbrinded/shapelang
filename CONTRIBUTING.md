@@ -3,7 +3,7 @@
 This guide covers work on the Shape repository itself: the checker, the `shp`
 CLI, the docs site, the agent skills, and the release tooling. To use Shape in
 another repository, install the released `shp` binary
-(currently `0.10.0` / `v0.10.0`) as the
+(currently `0.11.0` / `v0.11.0`) as the
 [Quickstart](https://timbrinded.github.io/shapelang/learn/quickstart/) describes;
 that needs none of this workspace.
 
@@ -90,7 +90,7 @@ them even when every check passes:
 | `fixtures/pass`, `fixtures/fail` | Focused semantic examples used by tests, one directory per case. |
 | `fixtures/changed`, `fixtures/diffs`, `fixtures/projects`, `fixtures/source`, `fixtures/skills` | Changed-file lists, authoring diffs, multi-file projects, analyzer and AST source samples, and the skill release cases (`fixtures/skills/cases.json`). |
 | `fixtures/loosening` | Before/after model pairs for `shp check --check-loosening`: `base/` and `head/` hold the Shape files at repository paths, with an optional `changed-files.txt` (not `changed.txt`, which `.gitignore` excludes). |
-| `fixtures/escapes` | The escape corpus: changes that undo a recorded decision in a small writing-app repository. `base/` is that repository; each scenario directory holds `change.patch` (its change to `base/`, as `git diff` writes it) and `scenario.json` (what it breaks, whether the gate must catch it or pass it, a reason for each known gap, and, for a control the decision's owner accepts, the `## Rule loosening` lines its pull request would carry). `gate.json` holds the pull-request `shp check` that `guides/ci.md` says to run once `shp check --help` lists `--check-source-effects` (the guide's job leaves that flag out until a release ships it), and the `EscapeCorpusGate` binding requires a `guides/ci.md` change or a `docs_not_needed` attestation with any edit to it; the guide's `shp fmt --check` step is covered by `format:shape:check` instead. `scripts/escape-corpus.test.ts` scores every scenario in `bun test`, and `bun run escape:bench` prints the table and the score. [TESTING.md](packages/shp-checker/TESTING.md#escape-corpus) describes `scenario.json` and how to edit a patch. `bunfig.toml` keeps the corpus's own test files out of `bun test`, and AST generation skips the directory. |
+| `fixtures/escapes` | The escape corpus: changes that undo a recorded decision in a small writing-app repository. `base/` is that repository; each scenario directory holds `change.patch` (its change to `base/`, as `git diff` writes it) and `scenario.json` (what it breaks, whether the gate must catch it or pass it, a reason for each known gap, and, for a control the decision's owner accepts, the `## Rule loosening` lines its pull request would carry). `gate.json` holds the pull-request `shp check` equivalent to the `shp check --since` step in `guides/ci.md`, and the `EscapeCorpusGate` binding requires a `guides/ci.md` change or a `docs_not_needed` attestation with any edit to it; the guide's `shp fmt --check` step is covered by `format:shape:check` instead. `scripts/escape-corpus.test.ts` scores every scenario in `bun test`, and `bun run escape:bench` prints the table and the score. [TESTING.md](packages/shp-checker/TESTING.md#escape-corpus) describes `scenario.json` and how to edit a patch. `bunfig.toml` keeps the corpus's own test files out of `bun test`, and AST generation skips the directory. |
 | `docs-site/` | The Astro/Starlight documentation site: pages in `src/content/docs/`, diagrams in `src/assets/diagrams/`, Shape syntax highlighting in `src/syntax/`, and the Shape-fence verifier in `scripts/verify-shape-blocks.ts`. |
 | `docs/releases/` | Release notes, one `vX.Y.Z.md` per release. |
 | `plugins/shapelang/skills` | Agent skills for using Shape in other repositories. Keep each new skill in `plugins/shapelang/skills/<skill-name>/SKILL.md` so both plugin manifests expose it. |
@@ -131,7 +131,7 @@ bun run docs:check
 | `bun test` | Every workspace test. Behavioural tests follow [packages/shp-checker/TESTING.md](packages/shp-checker/TESTING.md). | Test |
 | `bun run typecheck` | `tsgo -p tsconfig.json --noEmit` | Typecheck |
 | `bun run shape:ci` | The Shape gate, described [below](#the-shape-gate). | Shape |
-| `bun run shape:loosening` | `shp check --check-cited-paths --check-loosening --check-source-effects` against `changed-base.txt`: fails when the change removes, narrows, or rewrites a recorded decision, when an edit to a rule, trait, memory, resource `storage`, or governed path is what lets the change pass, and when changed source deletes, truncates, or drops a resource that a final forbid protects. See [Rule loosening](#rule-loosening). | Rule Loosening |
+| `bun run shape:loosening` | `shp check --check-cited-paths --check-loosening --check-source-effects --check-source-relations` against `changed-base.txt`: fails when the change removes, narrows, or rewrites a recorded decision, when an edit to a rule, trait, memory, resource `storage`, or governed path is what lets the change pass, and when changed source deletes, truncates, or drops a resource that a final forbid protects. See [Rule loosening](#rule-loosening). | Rule Loosening |
 | `bun run docs:check` | `astro check`, the Shape-fence verifier, and the static site build. | Docs |
 
 These commands cover the CI jobs that you reproduce locally. The other jobs are
@@ -158,8 +158,8 @@ failing step:
 1. `bun run ast:check` checks that the generated AST context is fresh.
 2. `bun run format:shape:check` runs the same `shp fmt --check` pass over every
    `.shape` file that `format:check` runs.
-3. `bun shp check --changed-files changed.txt --base-ref "$(cat changed-base.txt)" --check-cited-paths`
-   runs the semantic checks, coverage, and docs bindings, counts only
+3. `bun shp check --changed-files changed.txt --base-ref "$(cat changed-base.txt)" --check-cited-paths --check-source-relations`
+   checks the model, coverage, docs bindings and observed calls and routes. It counts only
    attestations written for this change, and fails if the model cites a file
    that no longer exists. Docs pages are mapped to `DocsSite` without a coverage
    obligation, so a docs-only edit needs no attestation; the cited-path check
@@ -217,6 +217,9 @@ checker compares summaries.
 
 ### Rule loosening
 
+From the Git root, `bun shp check --since origin/master` runs the full change
+check without writing a path list. Use the repository scripts for CI parity.
+
 `bun run shape:loosening` checks the change against the decisions at its base.
 It fails with `error: decision edit` for every rule the change removes or
 narrows, every trait it narrows, every final forbid a resource loses, every
@@ -232,6 +235,8 @@ one at a time, each trait, rule, memory, rationale, implementation, binding,
 role, policy, trait list, or resource `storage` value the change removed or
 edited, and fails with `error: rule loosening` when that brings back an error,
 so pointing `Revision`'s `storage` at another table to hide a new purge fails.
+It also tries removing a new implementation to catch a function moved under
+a different component's grants by adding a second mapping over the file.
 A relation the change moves from a prelude kind to a custom one is read with
 its base kind, and a new custom-kind relation as `calls` or `provides`; either
 fails with `error: rule loosening` when that reading breaks a path, provider,
@@ -242,7 +247,7 @@ in the CLI Reference gives the full list. A base model that does
 not parse fails with `error: rule loosening and decision edits were not
 checked`. Its `base-model` reason line covers the whole comparison, so the
 reviewer reads the `.shape` diff by hand. It also scans the changed source
-files lexically and fails with `error: forbidden effect in source` for each
+files for static targets, including local string constants, and fails with `error: forbidden effect in source` for each
 delete, truncate, or table drop of a resource that a final forbid protects,
 whatever the model says about the file; test files and migration `down`
 functions are skipped. Fix the code instead of the decision where you can. When the edit is

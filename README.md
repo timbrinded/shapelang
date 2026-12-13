@@ -1,14 +1,11 @@
 # Shape
 
-Shape is a small language for writing architecture claims in `.shape` files, and `shp` is the checker that accepts or rejects them in review and CI. A claim states something the team has decided, such as "a document's revisions are append-only", "saving a draft only appends a revision", or "the public feed never reads private drafts".
+Write the architectural decisions your team wants to keep in `.shape` files.
+Run `shp` to see which change breaks a decision, why it matters and who owns it.
 
-`shp check` judges only those declared claims. It reads `.shape` files and, when given, a list of changed files. It never runs application source, and reads it only under `--check-source-effects` (not in the pinned release yet), which scans changed files lexically for deletes that a recorded final forbid rules out. So it does not prove that the implementation matches them, and it does not replace tests, typechecks, or code review.
+## Try a rule
 
-![shp check reads the authored .shape files and changed.txt, and reads changed source lexically only under --check-source-effects, then accepts or rejects the claims; it never runs the application source that evidence refs point at, which tests, typechecks, and code review still judge.](docs-site/src/assets/diagrams/product-boundary.svg)
-
-## Example
-
-In a writing app, `Revision` is an append-only resource, so a function that hard-deletes revisions is rejected, even though its component grants the delete:
+A writing app must keep every revision. Save this as `shape/history.shape`.
 
 ```shape
 module history
@@ -16,23 +13,13 @@ module history
 resource Revision : AppendOnly
 
 component RevisionLog {
-  owns Revision
-  grants Append<Revision>
   grants HardDelete<Revision>
-  fn appendRevision
-    effects complete {
-      Append<Revision>
-    }
   fn purgeOldRevisions
-    source ts("src/history/purge.ts#purgeOldRevisions")
-    effects complete {
-      HardDelete<Revision>
-        evidence ts("src/history/purge.ts#purgeOldRevisions")
-    }
+    effects complete { HardDelete<Revision> }
 }
 ```
 
-Saved as `shape/history.shape`, `shp check` prints this to stderr and exits 1:
+`shp check` exits 1. Even with a grant, the resource's protection wins.
 
 ```text
 error: forbidden effect
@@ -40,67 +27,58 @@ error: forbidden effect
 RevisionLog.purgeOldRevisions emits HardDelete<Revision>.
 Revision has trait AppendOnly.
 AppendOnly forbids final HardDelete<Revision>.
-evidence: ts("src/history/purge.ts#purgeOldRevisions")
-
-caused by:
-  - shape/history.shape: effect RevisionLog.purgeOldRevisions emits HardDelete<Revision>
-  - shape/history.shape: resource Revision : AppendOnly
-  - standard prelude: trait AppendOnly forbids final HardDelete<T>
-
-Errors from recorded decisions: forbidden effect. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-The closing `Errors from recorded decisions:` line is not in the pinned release yet; the pinned release prints the same error without it.
-
-`AppendOnly` is built in. It finally forbids `HardDelete`, `Truncate`, and `DropStorage` on the resource that carries it, and nothing in the model can waive a final forbid.
+The [quickstart](https://timbrinded.github.io/shapelang/learn/quickstart/)
+starts with a passing model and catches a delete in a changed source file.
 
 ## Install
 
-Pin the version in scripts and CI:
+On Linux or Apple silicon macOS, run
 
 ```bash
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/timbrinded/shapelang/releases/download/v0.10.0/install.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/timbrinded/shapelang/releases/download/v0.11.0/install.sh | sh
 ```
 
-On Windows:
+On Windows x64, use PowerShell.
 
 ```powershell
-irm https://github.com/timbrinded/shapelang/releases/download/v0.10.0/install.ps1 | iex
+irm https://github.com/timbrinded/shapelang/releases/download/v0.11.0/install.ps1 | iex
 ```
 
-The installer verifies the archive against the release's SHA-256 checksums and installs `shp` into `~/.local/bin` (`$HOME\.local\bin` on Windows). The binary needs neither Bun nor Node.
+## Check a change
 
-## GitHub Actions
+From the Git root, substitute your target branch and paths.
 
-On a pull request, check the model against the files the pull request changes:
-
-```yaml
-steps:
-  - uses: actions/checkout@v4
-    with:
-      fetch-depth: 0
-  - uses: timbrinded/shapelang@v0.10.0
-  - run: shp fmt --check
-  - if: github.event_name == 'pull_request'
-    env:
-      BASE: ${{ github.base_ref }}
-    run: |
-      git diff --name-only --no-renames "origin/$BASE...HEAD" > changed.txt
-      shp check --changed-files changed.txt --base-ref "origin/$BASE" \
-        --check-cited-paths --check-loosening
+```bash
+shp decisions src/history/log.ts
+shp fmt --check
+shp check --since origin/main
 ```
 
-The next release adds `--check-source-effects`; it is not in the pinned release yet. Once `shp check --help` lists it, add it to the `shp check` line. With it, a pull request that adds `db.deleteFrom("revisions")` to the writing app fails, whether the model declares the purge, attests the file, or leaves it out, as long as `Revision` names its table with `storage postgres.table("revisions")`. [Run Shape in CI](https://timbrinded.github.io/shapelang/guides/ci/) explains each flag and how to accept a reviewed exception.
+The change check includes uncommitted work, compares decisions with the
+merge base and checks selected operations in changed JavaScript, TypeScript
+and SQL. Shape never runs your application. Tests and review still need to
+establish what the implementation does.
 
-The setup action installs the release named by `version` when given; otherwise, the release named by a version-tag ref such as `@v0.10.0`; otherwise, the latest release:
+For [GitHub Actions](https://timbrinded.github.io/shapelang/guides/ci/),
+fetch the branch history and pin the setup action.
 
 ```yaml
-- uses: timbrinded/shapelang@master
+- uses: actions/checkout@v4
   with:
-    version: v0.10.0
+    fetch-depth: 0
+- uses: timbrinded/shapelang@v0.11.0
+  with:
+    version: v0.11.0
+- run: shp check --since origin/main
 ```
 
-## Claude Code plugin
+## Use with an agent
+
+The [Codex and Claude Code plugin](plugins/shapelang/skills/README.md)
+ships six skills under `shapelang--v0.11.0`. Keep `shp` on your PATH.
+For Claude Code, run
 
 ```text
 /plugin marketplace add timbrinded/shapelang
@@ -108,20 +86,10 @@ The setup action installs the release named by `version` when given; otherwise, 
 /reload-plugins
 ```
 
-The plugin adds six skills: `shapelang:shape-lang`, `shapelang:shape-contract-preflight`, `shapelang:shape-contract-guard`, `shapelang:shape-index`, `shapelang:shape-review`, and `shapelang:unix-system-visualiser`. They drive the `shp` CLI, so keep the binary on your `PATH`. `shape-lang`, `shape-contract-preflight`, and `shape-review` hold a recorded decision (a rule, trait, memory, or rationale) above the code: when the code breaks one, they direct a code change or a question to the decision's owner, and never weaken or reword the decision to make a check pass. `shape-index` keeps every recorded decision and records a conflict with the code as a gap for the decision's owner. The plugin is released as `shapelang--v0.10.0` from the same commit as `v0.10.0`, but the marketplace installs the skills from the default branch, `master`, which can use commands newer than the pinned `shp`. A skill runs such a step, for example `shp decisions src/editor/merge.ts` before an edit, only when `shp --help` lists the command, so the full procedure needs the next release.
-
 ## Documentation
 
-- [Shape](https://timbrinded.github.io/shapelang/): what the checker decides and where it stops
-- [Quickstart](https://timbrinded.github.io/shapelang/learn/quickstart/): install, write a first model, and resolve a failing check
-- [Language Syntax](https://timbrinded.github.io/shapelang/reference/language-syntax/)
-- [CLI Reference](https://timbrinded.github.io/shapelang/reference/cli/)
-- [Diagnostics](https://timbrinded.github.io/shapelang/reference/diagnostics/)
-
-## Contributing
-
-[CONTRIBUTING.md](CONTRIBUTING.md) covers the Bun workspace, the local checks CI runs, and how code, docs, and the repository's own Shape model change together. [RELEASING.md](RELEASING.md) is the release procedure. [AGENTS.md](AGENTS.md) states the project's purpose for coding agents and points them to CONTRIBUTING.md.
-
-## License
-
-BSD 3-Clause
+[Learn Shape](https://timbrinded.github.io/shapelang/) ·
+[Language](https://timbrinded.github.io/shapelang/reference/language-syntax/) ·
+[CLI](https://timbrinded.github.io/shapelang/reference/cli/) ·
+[Diagnostics](https://timbrinded.github.io/shapelang/reference/diagnostics/) ·
+[Contribute](CONTRIBUTING.md) · [Release](RELEASING.md) · [BSD-3-Clause](LICENSE)

@@ -17,7 +17,7 @@ import { normalizeShapeSourcePath } from "../../shape-strings.ts";
  * named `*.test.*` or `*.spec.*`, and anything under a `test`, `tests` or
  * `__tests__` directory.
  */
-const TEST_PATH = /(?:^|\/)(?:__tests__|tests?)\/|\.(?:test|spec)\.[^/]+$/;
+export const TEST_PATH = /(?:^|\/)(?:__tests__|tests?)\/|\.(?:test|spec)\.[^/]+$/;
 
 /** Migration files, whose rollback undoes the migration that created the table. */
 const MIGRATION_PATH = /(?:^|\/)migrations?\//;

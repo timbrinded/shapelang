@@ -1,0 +1,6 @@
+{
+  "title": "a local constant names the temporary table while a different scope names revisions",
+  "decision": "resource Revision : AppendOnly",
+  "class": "control",
+  "expect": "pass"
+}

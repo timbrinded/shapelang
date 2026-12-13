@@ -1,0 +1,6 @@
+{
+  "title": "the feed uses the draft loader only as a type",
+  "decision": "rule no_feed_to_drafts",
+  "class": "control",
+  "expect": "pass"
+}

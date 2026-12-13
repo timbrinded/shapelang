@@ -1,17 +1,25 @@
-import { extname } from "node:path";
-import { analyzeSourceText, type AnalyzerHint } from "@shape/shp-checker";
+import { realpath } from "node:fs/promises";
+import { extname, isAbsolute, relative, sep } from "node:path";
+import {
+  analyzeSourceBindings,
+  analyzeSourceText,
+  type AnalyzerHint,
+  type SourceRelationHint
+} from "@shape/shp-checker";
 import { loadBaseModel, type BaseModelFlags } from "../../base-model";
 import { runShapeFileCheck } from "../../check-runner";
 import type { CliContext } from "../../context";
 import { CliDiagnosticError, EXIT_FAILURE } from "../../errors";
 import { resolveFreshnessDate } from "../../freshness";
-import { repositoryFiles } from "../../git";
+import { changedFilesSince, git, repositoryFiles } from "../../git";
 import { stderr } from "../../io";
 import { defaultShapeFiles, readChangedFiles, readCliTextFile } from "../../shape-files";
 
 export type CheckFlags = BaseModelFlags & {
   readonly allowUnknownEffects?: boolean;
   readonly changedFiles?: string;
+  readonly since?: string;
+  readonly checkSourceRelations?: boolean;
   readonly checkLoosening?: boolean;
   readonly checkCitedPaths?: boolean;
   readonly checkSourceEffects?: boolean;
@@ -37,10 +45,44 @@ export default async function check(
   flags: CheckFlags,
   ...providedFiles: string[]
 ): Promise<void> {
+  if (flags.since !== undefined) {
+    if (
+      flags.since.trim() === "" ||
+      flags.baseRef !== undefined ||
+      flags.baseModel !== undefined ||
+      flags.changedFiles !== undefined ||
+      providedFiles.length > 0 ||
+      flags.allowUnknownEffects ||
+      flags.checkLoosening === false ||
+      flags.checkCitedPaths === false ||
+      flags.checkSourceEffects === false ||
+      flags.checkSourceRelations === false
+    ) {
+      throw new CliDiagnosticError(
+        "error: --since needs a Git ref and checks the whole change. Omit other base, file selection, draft and opt-out flags.\n"
+      );
+    }
+    if ((await git(["rev-parse", "--show-prefix"], "locate Git root")) !== "\n") {
+      throw new CliDiagnosticError(
+        "error: run --since from the root of the Git repository to check the whole change.\n"
+      );
+    }
+    flags = {
+      ...flags,
+      baseRef: flags.since,
+      checkLoosening: true,
+      checkCitedPaths: true,
+      checkSourceEffects: true,
+      checkSourceRelations: true
+    };
+  }
   if (flags.checkLoosening && flags.baseRef === undefined && flags.baseModel === undefined) {
     throw new CliDiagnosticError("error: --check-loosening needs --base-ref or --base-model\n");
   }
-  if (flags.checkSourceEffects && flags.changedFiles === undefined) {
+  if (flags.checkSourceRelations && flags.changedFiles === undefined && flags.since === undefined) {
+    throw new CliDiagnosticError("error: --check-source-relations needs --changed-files\n");
+  }
+  if (flags.checkSourceEffects && flags.changedFiles === undefined && flags.since === undefined) {
     throw new CliDiagnosticError("error: --check-source-effects needs --changed-files\n");
   }
   const comparesChange =
@@ -56,26 +98,29 @@ export default async function check(
     }
     stderr(this, `warning: ${message}`);
   }
-  if (flags.changedFiles === undefined && comparesChange) {
+  if (flags.changedFiles === undefined && flags.since === undefined && comparesChange) {
     stderr(
       this,
       "note: coverage, bindings, guarded sources and source effects were not checked: no --changed-files\n"
     );
   }
+  const {
+    modules: baseModules,
+    unparsedFile,
+    mergeBase
+  } = await loadBaseModel(this, flags, providedFiles, flags.checkLoosening === true);
   const changedFiles =
-    flags.changedFiles !== undefined ? await readChangedFiles(flags.changedFiles) : undefined;
+    flags.since !== undefined && mergeBase !== undefined
+      ? await changedFilesSince(mergeBase)
+      : flags.changedFiles !== undefined
+        ? await readChangedFiles(flags.changedFiles)
+        : undefined;
   const existingFiles = new Set<string>();
   for (const path of changedFiles ?? []) {
     if (await Bun.file(path).exists()) {
       existingFiles.add(path);
     }
   }
-  const { modules: baseModules, unparsedFile } = await loadBaseModel(
-    this,
-    flags,
-    providedFiles,
-    flags.checkLoosening === true
-  );
   // Without a readable base the loosening check cannot run, so a run that asked
   // for it fails rather than passing a change it never compared.
   const notChecked =
@@ -95,10 +140,9 @@ export default async function check(
       enforceBindings: true,
       freshnessDate: resolveFreshnessDate(flags),
       repositoryFiles: flags.checkCitedPaths ? await repositoryFiles() : undefined,
-      sourceEffectHints:
-        flags.checkSourceEffects && changedFiles !== undefined
-          ? await analyzeChangedSources([...existingFiles])
-          : undefined
+      ...(flags.checkSourceEffects || flags.checkSourceRelations
+        ? await analyzeChangedSources(this, existingFiles, flags)
+        : {})
     },
     notChecked
   );
@@ -108,13 +152,43 @@ export default async function check(
  * Analyzer hints for every changed source file that still exists, whether the
  * model governs it or not. A deleted file has no code left to check.
  */
-async function analyzeChangedSources(existingFiles: readonly string[]): Promise<AnalyzerHint[]> {
-  const hints: AnalyzerHint[] = [];
+async function analyzeChangedSources(
+  context: CliContext,
+  existingFiles: ReadonlySet<string>,
+  flags: CheckFlags
+) {
+  const sourceEffectHints: AnalyzerHint[] = [];
+  const sourceRelationHints: SourceRelationHint[] = [];
+  const root = flags.since === undefined ? undefined : await realpath(".");
   for (const path of existingFiles) {
-    if (!ANALYZED_EXTENSIONS.has(extname(path).toLowerCase())) {
+    const extension = extname(path).toLowerCase();
+    if (!ANALYZED_EXTENSIONS.has(extension) || (extension === ".sql" && !flags.checkSourceEffects))
       continue;
+    if (root) {
+      const resolved = relative(root, await realpath(path));
+      if (resolved === ".." || resolved.startsWith(".." + sep) || isAbsolute(resolved)) {
+        throw new CliDiagnosticError(
+          `error: --since cannot read ${path} outside the Git repository.\n`
+        );
+      }
     }
-    hints.push(...analyzeSourceText(path, await readCliTextFile(path)));
+    const source = await readCliTextFile(path);
+    const bindings =
+      flags.checkSourceRelations && extension !== ".sql"
+        ? analyzeSourceBindings(path, source)
+        : undefined;
+    if (bindings?.syntaxErrorLine !== undefined) {
+      stderr(
+        context,
+        `warning: ${path}:${bindings.syntaxErrorLine}: syntax error. Skipped source relations and constant resolution for this file.\n`
+      );
+    }
+    if (bindings) sourceRelationHints.push(...bindings.relations);
+    if (flags.checkSourceEffects)
+      sourceEffectHints.push(...analyzeSourceText(path, source, bindings));
   }
-  return hints;
+  return {
+    sourceEffectHints: flags.checkSourceEffects ? sourceEffectHints : undefined,
+    sourceRelationHints: flags.checkSourceRelations ? sourceRelationHints : undefined
+  };
 }

@@ -8,7 +8,7 @@ trait GeneratedCandidate {
 
 resource BaseModelModuleLoadBaseModelAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/base-model.ts#loadBaseModel")
-  fingerprint ast.semantic_subtree_v1("sha256:687541c85178c0af0d10d7c1b97da3d15d08c833f828ea3a6f831ef6002d47b4")
+  fingerprint ast.semantic_subtree_v1("sha256:14e3fdb4ff67c438a0ab441b6549df8afbea5685534177918f1fce4b27a93daa")
 }
 
 resource BaseModelModuleLoadBaseModulesAstAnchor : GeneratedAstAnchor {
@@ -23,7 +23,7 @@ resource BaseModelModuleReadBaseModelSourcesAstAnchor : GeneratedAstAnchor {
 
 resource BaseModelModuleReadBaseRefSourcesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/base-model.ts#readBaseRefSources")
-  fingerprint ast.semantic_subtree_v1("sha256:77d37ffff47b1e5f401ae3c8efe9ad2e72bf081df3eb1ff4cf4a459f7b3a08d5")
+  fingerprint ast.semantic_subtree_v1("sha256:b017978d03bf760130626a8f14de62cac438a29ff7159d1633b134488ebc14d0")
 }
 
 component BaseModelModule : GeneratedCandidate {
@@ -45,7 +45,7 @@ relation BaseModelModuleLoadBaseModelGeneratedFromBaseModelModuleLoadBaseModelAs
   kind generated_from
   connects BaseModelModule -> BaseModelModuleLoadBaseModelAstAnchor
   roles { BaseModelModule as generated, BaseModelModuleLoadBaseModelAstAnchor as syntax }
-  expects BaseModelModuleLoadBaseModelAstAnchor fingerprint ast.semantic_subtree_v1("sha256:687541c85178c0af0d10d7c1b97da3d15d08c833f828ea3a6f831ef6002d47b4")
+  expects BaseModelModuleLoadBaseModelAstAnchor fingerprint ast.semantic_subtree_v1("sha256:14e3fdb4ff67c438a0ab441b6549df8afbea5685534177918f1fce4b27a93daa")
   summary "fn BaseModelModule.loadBaseModel generated from typescript function_declaration at packages/shp-cli/src/base-model.ts#loadBaseModel."
 }
 
@@ -69,7 +69,7 @@ relation BaseModelModuleReadBaseRefSourcesGeneratedFromBaseModelModuleReadBaseRe
   kind generated_from
   connects BaseModelModule -> BaseModelModuleReadBaseRefSourcesAstAnchor
   roles { BaseModelModule as generated, BaseModelModuleReadBaseRefSourcesAstAnchor as syntax }
-  expects BaseModelModuleReadBaseRefSourcesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:77d37ffff47b1e5f401ae3c8efe9ad2e72bf081df3eb1ff4cf4a459f7b3a08d5")
+  expects BaseModelModuleReadBaseRefSourcesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b017978d03bf760130626a8f14de62cac438a29ff7159d1633b134488ebc14d0")
   summary "fn BaseModelModule.readBaseRefSources generated from typescript function_declaration at packages/shp-cli/src/base-model.ts#readBaseRefSources."
 }
 
