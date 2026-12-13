@@ -13,7 +13,7 @@ When application code changes, the Shape model should change with it. `shp` chec
 | Coverage | Did each changed governed file get a current Shape update or attestation? | `shp coverage --changed-files F` and `shp check --changed-files F` |
 | Bindings | When a trigger path changed, did a required path change too, or is there a current allowed attestation? | `shp check --changed-files F` only |
 
-`shp check --changed-files changed.txt` runs all three checks. Use it locally and as the single gate in CI.
+`shp check --changed-files changed.txt` runs all three checks. On a pull request, the gate in [Run Shape in CI](/shapelang/guides/ci/) adds `--base-ref`, `--check-cited-paths`, and `--check-loosening`, plus `--check-source-effects` once the pinned release has it. Run the same line locally before you push, with your base branch as the base, to see its failures before CI does.
 
 - Without a changed-file list, or with an empty one, coverage, bindings, and guards on edited function sources check nothing (see [Guarded targets](#guarded-targets)). A run with `--base-ref` or `--base-model` but no list says so in a `note:` on stderr.
 - `shp coverage --changed-files F` runs conformance and coverage but not bindings. It has no `--allow-unknown-effects` or freshness flags, so any `effects unknown` in an authored module fails it.
@@ -77,12 +77,12 @@ implementation RevisionLogImpl {
 | Field | Meaning |
 | --- | --- |
 | `paths { ... }` | Globs matched against each whole path in the changed-file list. `*` matches within one path segment, `**` matches across segments, and `?` matches one character. There is no brace or bracket expansion, so `src/**/*.{ts,tsx}` matches neither `.ts` nor `.tsx` files; write one glob per extension. |
-| `conforms_to` | The component that the paths implement. The checker only verifies that the name resolves (otherwise `error: unknown component`); coverage never reads it. |
+| `conforms_to` | The component that the paths implement. The name must resolve (otherwise `error: unknown component`), and coverage never reads it. With `paths`, each function of that component whose `source` names a file must name one under these paths, or under another implementation that conforms to it; otherwise the check fails with `function outside its implementation` (not in the pinned release yet). Generated functions are exempt. |
 | `on_change require shape_update` | Turns on coverage for the paths. `shape_update` is the only supported value; any other, such as the typo `shape_updates`, fails the check with `error: invalid implementation` instead of silently disabling coverage. |
 
 A changed file is *governed* when it matches a `paths` glob of an implementation that declares `on_change require shape_update`. Changed `.shape` files are never governed, even when a glob matches them.
 
-Coverage cannot see a path that no such implementation governs: that path can change freely without a Shape update. When the model has no such implementation at all, `shp check --changed-files` warns `no implementation governs source paths` for a list that names source files. Govern every production path that CI should hold to the model. Keep the globs tight enough that tests, fixtures, and generated code are not forced into architecture review.
+Coverage cannot see a path that no such implementation governs: that path can change freely without a Shape update. When the model has no such implementation at all, `shp check --changed-files` warns `no implementation governs source paths` for a list that names source files (not in the pinned release yet). The pinned release prints no such warning, so check that an implementation such as `RevisionLogImpl` declares `on_change require shape_update`; without one, coverage checks nothing. Govern every production path that CI should hold to the model. Keep the globs tight enough that tests, fixtures, and generated code are not forced into architecture review.
 
 ## What counts as covered and current
 
@@ -124,8 +124,9 @@ Before you edit a file, ask the model what the file must preserve. `shp decision
 
 ```bash
 shp decisions src/editor/merge.ts
-shp decisions --changed-files changed.txt
 ```
+
+Name each file you plan to edit or create. A path need not exist yet: for a new file such as `src/history/purge.ts`, the command lists the implementations whose `paths` match it, the bindings it would trigger, and the decisions on them, before the file is written. After the edit, or in review, `shp decisions --changed-files changed.txt` lists the decisions the whole change touches.
 
 For each path, `shp decisions` lists the functions and implementations that name it, the memories, rationales, rules, and final forbids recorded on them, their components, resources and relations, with each decision's text and owner, and the bindings it triggers. A file only an implementation governs also lists the decisions on its component's functions, and rules that bind every component (`forbid provides`, `forbid hypercycle`) are listed once at the end. A `forbid path` rule that binds the file only because its source reaches the file's component takes one line; `--expand-reachable-rules` prints it in full. Each memory and rationale says whether `shp check --changed-files` will require a reevaluation when the path changes; the answer reads the model without a base, so a memory the pull request adds does not fire in the gate. Keep each decision, or ask its owner before changing it. A path that no function, implementation, binding or `enforced_by` test names is reported as such: model silence is not evidence either way. The [CLI Reference](/shapelang/reference/cli/#shp-decisions) shows the output.
 
@@ -133,13 +134,21 @@ For each path, `shp decisions` lists the functions and implementations that name
 
 1. Make the edit that fits the case below.
 2. Write `changed.txt` as described above. Do this after the edit, so that the list names the `.shape` file beside the code.
-3. Run `shp fmt --check` and `shp check --changed-files changed.txt`. The formatter drops comments, so a `.shape` file that contains comments never passes `shp fmt --check`; see the [CLI Reference](/shapelang/reference/cli/).
+3. Run `shp fmt --check` and the pull-request gate with your base branch as the base:
+
+   ```bash
+   shp check --changed-files changed.txt --base-ref origin/main --check-cited-paths --check-loosening
+   ```
+
+   Add `--check-source-effects` once `shp check --help` lists it. The formatter drops comments, so a `.shape` file that contains comments never passes `shp fmt --check`; see the [CLI Reference](/shapelang/reference/cli/).
 
 If `shp explain TARGET` shows a guard on a claim you are changing, read [Guarded targets](#guarded-targets) first. If the check reports `bound docs change missing`, see [Bindings](#bindings).
 
 ### The architecture changed
 
-Find the claims that describe the changed behaviour, such as a component and its functions, a resource, an implementation, a relation, a rule, or design memory, and edit them in place so that they match the code. Cite the changed file in a function's `source` or in an effect entry's `evidence`; only those references make the update count for coverage.
+Find the claims that describe the changed behaviour, such as a component and its functions, their effects and grants, a resource, an implementation's paths, or a relation, and edit them in place so that they match the code. Cite the changed file in a function's `source` or in an effect entry's `evidence`; only those references make the update count for coverage.
+
+Rules, traits, memories, and rationales are different: they record decisions, and a decision outranks the code. If the new code breaks one, such as a purge that deletes from `revisions` while `Revision` is `AppendOnly`, change the code, or ask the decision's owner, named in the `who` block of its memory or rationale. Only the owner changes a decision. When they do, `shp check --check-loosening` still reports the edit: as `rule loosening` when the edit is what lets the change pass, and, not in the pinned release yet, as a `decision edit` whenever it removes or narrows a decision. The pull request records the owner's reason as [Approve a rule loosening](/shapelang/guides/ci/#approve-a-rule-loosening) describes.
 
 In this example, a change adds `src/history/export.ts`, which reads revisions. Add the function to `RevisionLog` in `shape/history.shape`:
 
@@ -209,6 +218,8 @@ With `shape/history.shape` and `src/history/reporting.ts` in `changed.txt`, `shp
 
 An attestation declares exactly one `source` and one `reason`, so use one attestation per changed file. Write it for this change: with a base model, an older attestation for the same path does not count, so give the new one its own reason and delete the stale one. Use `no_shape_change` only when the contract is truly unchanged: coverage accepts the attestation whether or not its reason is true, so it can hide real model drift from everyone but the reviewer. An attestation never waives a `forbid final`; nothing does. See the [Effect Model](/shapelang/concepts/effect-model/).
 
+`--check-source-effects` (not in the pinned release yet) catches the plainest false attestation. If `src/history/purge.ts` is attested as housekeeping but runs `db.deleteFrom("revisions")`, the check fails with `forbidden effect in source`, whether the file is governed, attested, or outside every implementation's paths. It matches `revisions` to a resource through a `storage` value or the resource's own name, and `revisions` is not `Revision`, so declare the table on the resource with `storage postgres.table("revisions")`. [Analyzer Hints](/shapelang/guides/analyzer/#gate) lists what the check does not see.
+
 ### The effects are not known yet
 
 When a function's effects are not yet known, write `effects unknown` rather than guessing or writing an empty `effects complete {}`:
@@ -267,7 +278,7 @@ caused by:
   - shape/history.shape: implementation RevisionLogImpl path src/history/**/*.ts
 ```
 
-The same diagnostic appears when `shape/history.shape` has the new function but is missing from `changed.txt`. Fix it with one of the cases above. `shp coverage --changed-files changed.txt` reports the same diagnostic.
+The pinned release prints a shorter `Required:` line: `Required: update a current .shape file with matching source/evidence, or add a no_shape_change attestation.` The same diagnostic appears when `shape/history.shape` has the new function but is missing from `changed.txt`. Fix it with one of the cases above. `shp coverage --changed-files changed.txt` reports the same diagnostic.
 
 ## Bindings
 
@@ -326,4 +337,4 @@ Prune removes each attestation whose kind, path, and reason already exist in the
 
 ## Guarded targets
 
-Some claims carry design-memory guards. A guard fires from a `change` declaration that modifies or removes the guarded target: `modify fn`, `remove fn`, or the `component`, `resource`, `relation`, `rule`, and `implementation` forms (`rule` and `implementation` not in the pinned release yet). A `modify component` or `remove component` entry also fires the guards of each function it rewrites or drops (not in the pinned release yet). Editing a guarded declaration in place in the model produces no change event, so its guard does not fire. Editing the guarded code does: with `--changed-files`, a guard on a function fires when the file in its `source` is in the list, and any guard fires when a test its memory or rationale lists in `enforced_by` is in the list (not in the pinned release yet). A fired guard is satisfied by a valid `reevaluation`, never by an attestation. With a base model (`--base-ref` or `--base-model`), a guard fired by a file edit or by a `change` entry new in this pull request needs a reevaluation written for this change, one whose summary no base reevaluation has; a `change` entry carried over unchanged from the base keeps any valid reevaluation. The rule for `change` entries is not in the pinned release yet. Before changing a guarded target, run `shp decisions PATH` for the decisions on the file you will edit (not in the pinned release yet), `shp obligations` for open obligations and `shp explain TARGET` to see which contexts guard it; `shp memory` lists recorded memory and rationale but not their guards. [Design Memory](/shapelang/concepts/design-memory/) explains guards, `change` declarations, and reevaluation.
+Some claims carry design-memory guards. A guard fires from a `change` declaration that modifies or removes the guarded target: `modify fn`, `remove fn`, or the `component`, `resource`, `relation`, `rule`, and `implementation` forms (`rule` and `implementation` not in the pinned release yet). A `modify component` or `remove component` entry also fires the guards of each function it rewrites or drops (not in the pinned release yet). Editing a guarded declaration in place in the model produces no change event, so its guard does not fire. Editing the guarded code does: with `--changed-files`, a guard on a function fires when the file in its `source` is in the list, and any guard fires when a test its memory or rationale lists in `enforced_by` is in the list (not in the pinned release yet). A fired guard is satisfied by a valid `reevaluation`, never by an attestation. With a base model (`--base-ref` or `--base-model`), a guard fired by a file edit or by a `change` entry new in this pull request needs a reevaluation written for this change, one whose summary no base reevaluation has; a `change` entry carried over unchanged from the base keeps any valid reevaluation. The `summary` rule and the rule for `change` entries are not in the pinned release yet. There, a reevaluation that differs from every base reevaluation in any field, even only its `decided_on` date, counts as written for this change, and any valid reevaluation of the memory or rationale clears every `change` entry it guards, so check that a reevaluation in the diff records a new review. Before changing a guarded target, run `shp decisions PATH` for the decisions on the file you will edit (not in the pinned release yet), `shp obligations` for open obligations (it lists only guards that a `change` entry fires; a guard fired by editing the `source` file or an `enforced_by` test shows only in `shp check --changed-files`) and `shp explain TARGET` to see which contexts guard it; `shp memory` lists recorded memory and rationale but not their guards. [Design Memory](/shapelang/concepts/design-memory/) explains guards, `change` declarations, and reevaluation.

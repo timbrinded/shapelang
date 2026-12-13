@@ -15,7 +15,7 @@ One declaration can take part in both: the same `memory` can satisfy a trait's r
 
 Review freshness is a separate, opt-in check: given a reference date, `shp check` fails on a context whose `review_by` date has passed (see [Review freshness](#review-freshness)).
 
-![Design memory has two lanes: a shape trait requires a matching rationale or memory on every check, and a guard on that rationale or memory makes a change to its target require a reevaluation, while neither lane clears a final forbid.](../../../assets/diagrams/design-memory.svg)
+![Design memory has two lanes: a shape trait requires a matching rationale or memory on every check, and a guard on that rationale or memory requires a reevaluation (for a file edit, one written for that change) when a change entry modifies its target, when the function's source file changes, or when a test listed in enforced_by changes, but not when the Shape declaration is edited in place; neither lane clears a final forbid.](../../../assets/diagrams/design-memory.svg)
 
 ## Required context
 
@@ -79,7 +79,7 @@ A context satisfies a trait's requirement only when its context type name, its k
 
 `applies_to` names the target again and must name the same one as the context type. When it names a different target, `shp check` reports `context target mismatch`, and the obligation stays unmet, so `missing required context` is reported as well. When `applies_to` is omitted, the checker uses the context type's target.
 
-The remaining members are recorded for reviewers. The checker stores `status`, `confidence`, `why`, and `owner` as identifiers and `summary` as text, `shp memory` and `shp explain` display several of them, and a diagnostic about the context's target quotes its `why`, owner, and `summary` on a `Decision` line, but the checker never interprets their values. The `who { owner ... }` and `when { review_by ... }` blocks each hold one value. [Language Syntax](/shapelang/reference/language-syntax/) lists every member each declaration accepts, and [Diagnostics](/shapelang/reference/diagnostics/#design-memory) gives the printed form, cause, and fix of every design-memory diagnostic this page names.
+The remaining members are recorded for reviewers. The checker stores `status`, `confidence`, `why`, and `owner` as identifiers and `summary` as text, `shp memory` and `shp explain` display several of them, and a diagnostic about the context's target quotes its `why`, owner, and `summary` on a `Decision` line (not in the pinned release yet), but the checker never interprets their values. The `who { owner ... }` and `when { review_by ... }` blocks each hold one value. [Language Syntax](/shapelang/reference/language-syntax/) lists every member each declaration accepts, and [Diagnostics](/shapelang/reference/diagnostics/#design-memory) gives the printed form, cause, and fix of every design-memory diagnostic this page names.
 
 ### Rationale and memory
 
@@ -265,9 +265,9 @@ A `guards` block holds two kinds of action:
 - `on_change require ReEvaluation<Self>` (or `ReEvaluation`) fires on any `modify` or `remove` of the target. A `protects` block can narrow it to the removal of named properties (see [Narrowing a guard with protects](#narrowing-a-guard-with-protects)). Any other requirement name after `require` parses and has no effect.
 - `forbid transform LABEL` fires on a `modify fn` that declares that transform label (see [Forbidding named transforms](#forbidding-named-transforms)).
 
-`shp explain` on a target lists the contexts that guard it, each with its summary, which shows what a planned change must satisfy. `shp memory` does not print guard clauses.
+`shp explain` on a target lists the contexts that guard it, each with its summary (the summaries are not in the pinned release yet), which shows what a planned change must satisfy. `shp memory` does not print guard clauses.
 
-When a guard fires, the diagnostic quotes the guarding context on a `Decision` line and lists three ways forward, in order: keep the protected shape; if the change keeps the decision, add a reevaluation that says how; if it drops the decision, stop and ask the context's owner. A reevaluation records a review of the decision. It is not a way to clear a change that contradicts the summary.
+When a guard fires, the diagnostic quotes the guarding context on a `Decision` line and lists three ways forward, in order: keep the protected shape; if the change keeps the decision, add a reevaluation that says how; if it drops the decision, stop and ask the context's owner. The `Decision` line and the three steps are not in the pinned release yet; there, `Required:` asks only for a reevaluation that satisfies the context or for the protected shape to be kept. A reevaluation records a review of the decision. It is not a way to clear a change that contradicts the summary.
 
 ### How `change` entries are applied
 
@@ -390,7 +390,7 @@ caused by:
   - shape/editor.shape: reevaluation MergeRechecked
 ```
 
-A valid reevaluation is not tied to a particular change, and it does not expire. Without a base model, while it exists none of that context's guards fire on a `change` declaration, whether `on_change` or `forbid transform`, for this change or for any later `modify` or `remove` of the target. With a base model (`--base-ref` or `--base-model`), a `change` entry that is new in this change is cleared only by a reevaluation written for this change: one whose `summary` no reevaluation in the base has. An entry carried over unchanged from the base keeps the older rule, so a committed `change` block does not fire again on every pull request. A comment or a layout change inside the entry keeps it carried over; any other edit, or a target name that now resolves to another declaration, makes it new. An edit to the guarded function's source, or to a test that enforces the decision, likewise needs a reevaluation written for that change, as described in [When the guarded code changes](#when-the-guarded-code-changes). A reevaluation should follow the review it records and cite the evidence that review used.
+A valid reevaluation is not tied to a particular change, and it does not expire. Without a base model, while it exists none of that context's guards fire on a `change` declaration, whether `on_change` or `forbid transform`, for this change or for any later `modify` or `remove` of the target. With a base model (`--base-ref` or `--base-model`), a `change` entry that is new in this change is cleared only by a reevaluation written for this change: one whose `summary` no reevaluation in the base has. An entry carried over unchanged from the base keeps the older rule, so a committed `change` block does not fire again on every pull request. A comment or a layout change inside the entry keeps it carried over; any other edit, or a target name that now resolves to another declaration, makes it new. This rule for `change` entries is not in the pinned release yet; there, any valid reevaluation clears every `change` entry, with or without a base. An edit to the guarded function's source, or to a test that enforces the decision, likewise needs a reevaluation written for that change, as described in [When the guarded code changes](#when-the-guarded-code-changes). A reevaluation should follow the review it records and cite the evidence that review used.
 
 An attestation never satisfies a guard. `attest no_shape_change` answers the coverage question of whether a governed source change needs a model update; see [Keep the Model Current](/shapelang/guides/keep-model-current/).
 
@@ -449,7 +449,7 @@ caused by:
 Errors from recorded decisions: guarded source changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-A valid reevaluation clears it only when it was written for this change. With a base model (`--base-ref` or `--base-model`), that means no reevaluation in the base has the same `summary`, so redating, renaming, or re-pointing the evidence of an old reevaluation does not count. Without a base, it means the reevaluation is declared in a `.shape` file in the changed-file list. A reevaluation carried over from an earlier change does not count here, although it still satisfies the guard for `change` entries carried over from the base.
+A valid reevaluation clears it only when it was written for this change. With a base model (`--base-ref` or `--base-model`), that means no reevaluation in the base has the same `summary`, so redating, renaming, or re-pointing the evidence of an old reevaluation does not count. The `summary` rule is not in the pinned release yet; there, a reevaluation with any changed field, even only a new `decided_on`, counts as written for this change, so check that a reevaluation in the diff records a new review and not only a new date. Without a base, it means the reevaluation is declared in a `.shape` file in the changed-file list. A reevaluation carried over from an earlier change does not count here, although it still satisfies the guard for `change` entries carried over from the base.
 
 - The match is by file. Editing any function in `src/editor/merge.ts` fires the guard, because the changed-file list does not say which lines changed. When the edit does not touch the guarded function, the reevaluation records that finding.
 - The function's `source` counts at the head and at the base, so deleting or repointing the `source` line while editing the code still fires the guard. A guarded function with no `source` at all is reported as `guarded function has no source`, since nothing could fire its guard. The base `source` and that error are not in the pinned release yet. `evidence` paths do not count; to make a test fire the guard, list it with `enforced_by`, as described in [Tests that enforce a decision](#tests-that-enforce-a-decision).
@@ -739,7 +739,7 @@ Errors from recorded decisions: guarded shape changed. Change the code so each d
 
 ## Give a rule its reason
 
-A `rule` states what the architecture forbids but not why. A `rationale` or `memory` can target the rule, and every diagnostic the rule produces then quotes it on a `Decision` line, so whoever meets the error reads the reason before deciding what to change. This model forbids the public feed from reaching private drafts:
+A `rule` states what the architecture forbids but not why. A `rationale` or `memory` can target the rule, and every diagnostic the rule produces then quotes it on a `Decision` line, so whoever meets the error reads the reason before deciding what to change. The pinned release accepts a context on a rule but does not print the `Decision` line yet. This model forbids the public feed from reaching private drafts:
 
 ```shape
 module feed
@@ -859,7 +859,7 @@ Four commands report design memory for review. Each exits 0 whenever its input p
 
 `shp decisions PATH` starts from a file instead of a declaration. It lists the functions and implementations that name the path, the memories, rationales, rules, and final forbids on them, their components and resources, each with its `Decision` line, and says for each memory and rationale whether `shp check --changed-files` will require a reevaluation when the file changes. Run it before editing a file, or with `--changed-files changed.txt` for a whole change. A path the model does not name is reported as model silence, which is not evidence either way. The command is not in the pinned release yet; use it once `shp --help` lists it. The [CLI Reference](/shapelang/reference/cli/#shp-decisions) shows its output.
 
-`shp obligations` lists open obligations in groups: `missing context:`, `missing description:`, `guarded changes:`, `invalid reevaluations:`, and, with a reference date (`--as-of` or `--strict-freshness`), `stale design memory:`. For the model in [A minimal example](#a-minimal-example) before the memory was added:
+`shp obligations` lists open obligations in groups: `missing context:`, `missing description:`, `guarded changes:`, `invalid reevaluations:`, and, with a reference date (`--as-of` or `--strict-freshness`), `stale design memory:`. `guarded changes:` lists only guards that a `change` entry fires: `shp obligations` takes no changed-file list, so a guard fired by an edit to `src/editor/merge.ts` or to an enforcing test is reported as an error only by `shp check --changed-files changed.txt`; `shp decisions` (above) says beforehand whether a file edit will fire it. For the model in [A minimal example](#a-minimal-example) before the memory was added:
 
 ```text
 Open Shape Obligations
@@ -868,7 +868,7 @@ missing context:
   fn editor::Editor.mergeAutosaves requires RefactorConstraint<fn Editor.mergeAutosaves>
 ```
 
-`shp memory` lists every `memory` and `rationale` grouped by target, with its type, `status`, `confidence`, `protects` entries, owner, `review_by`, `why`, and `summary`. It does not print guard clauses. It also lists every rule with its clauses, including a rule with no rationale (not in the pinned release yet). For the model in [Rationale and memory](#rationale-and-memory):
+`shp memory` lists every `memory` and `rationale` grouped by target, with its type, `status`, `confidence`, `protects` entries, owner, `review_by`, `why`, and `summary`. It does not print guard clauses. It also lists every rule with its clauses, and marks a rule with no rationale or memory `no memory or rationale`. The rule listing, `why`, `summary`, and the single heading per target are not in the pinned release yet; the pinned release gives each context its own heading. For the model in [Rationale and memory](#rationale-and-memory):
 
 ```text
 Memory Guards
@@ -894,7 +894,7 @@ A `protects` entry `shape NAME` that the checker cannot detect is marked, becaus
   protects: shape Persistent (label only; guard fires on any change)
 ```
 
-`shp explain SYMBOL` shows one declaration. For a function, component, or resource it lists the shape traits (under `classifiers:` on a component and `traits:` on a resource), the required context, and, once a guard exists, the contexts that guard it under `memory guards:`. Under `satisfied by:` it lists every rationale or memory that targets the declaration, whether or not its type and kind match; `shp check` and `shp obligations` decide whether the obligation is met. For the same model:
+`shp explain SYMBOL` shows one declaration. For a function, component, or resource it lists the shape traits (under `classifiers:` on a component and `traits:` on a resource), the required context, and, once a guard exists, the contexts that guard it under `memory guards:`. On a component it also lists, under `decisions on functions:`, the `Decision` line of each memory or rationale on one of its functions, and under `rules:` the rule clauses that bind the component (both not in the pinned release yet). Under `satisfied by:` it lists every rationale or memory that targets the declaration, whether or not its type and kind match; `shp check` and `shp obligations` decide whether the obligation is met. For the same model:
 
 ```text
 editor::Editor.mergeAutosaves
@@ -915,7 +915,7 @@ editor::Editor.mergeAutosaves
     Read<Autosave>
 ```
 
-When contexts guard the function, `memory guards:` quotes each one's summary. With an `on_change` guard on both contexts:
+When contexts guard the function, `memory guards:` quotes each one's summary (not in the pinned release yet; there, it lists the contexts without their summaries). With an `on_change` guard on both contexts:
 
 ```text
   memory guards:
@@ -925,7 +925,7 @@ When contexts guard the function, `memory guards:` quotes each one's summary. Wi
       "Merge steps stay inline so reviewers can read the conflict rules in one place."
 ```
 
-`shp explain` on a `rationale` or `memory` prints its members, its guards, and the reevaluations that satisfy it, newest first. With the reevaluation `MergeRechecked` from [A guarded change](#a-guarded-change), `shp explain MergeRefactorConstraint` prints:
+`shp explain` on a `rationale` or `memory` prints its members, its guards, and the reevaluations that satisfy it, newest first. Its `why`, its `summary`, and the reevaluations are not in the pinned release yet. With the reevaluation `MergeRechecked` from [A guarded change](#a-guarded-change), `shp explain MergeRefactorConstraint` prints:
 
 ```text
 editor::MergeRefactorConstraint
@@ -942,4 +942,4 @@ editor::MergeRefactorConstraint
     2026-06-02 Confirmed by EditorTeam (MergeRechecked): "Refactor keeps the sort the sync library needs."
 ```
 
-A reevaluation, a rule, and a trait can be explained by name too; [CLI Reference](/shapelang/reference/cli/#shp-explain) shows each form.
+A reevaluation, a rule, and a trait can be explained by name too; [CLI Reference](/shapelang/reference/cli/#shp-explain) shows each form. These lookups are not in the pinned release yet; there, `shp explain MergeRechecked` prints `No shape facts found for MergeRechecked.`

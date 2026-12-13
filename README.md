@@ -50,6 +50,8 @@ caused by:
 Errors from recorded decisions: forbidden effect. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
+The closing `Errors from recorded decisions:` line is not in the pinned release yet; the pinned release prints the same error without it.
+
 `AppendOnly` is built in. It finally forbids `HardDelete`, `Truncate`, and `DropStorage` on the resource that carries it, and nothing in the model can waive a final forbid.
 
 ## Install
@@ -106,7 +108,7 @@ The setup action installs the release named by `version` when given; otherwise, 
 /reload-plugins
 ```
 
-The plugin adds six skills: `shapelang:shape-lang`, `shapelang:shape-contract-preflight`, `shapelang:shape-contract-guard`, `shapelang:shape-index`, `shapelang:shape-review`, and `shapelang:unix-system-visualiser`. They drive the `shp` CLI, so keep the binary on your `PATH`. The plugin is released as `shapelang--v0.10.0` from the same commit as `v0.10.0`.
+The plugin adds six skills: `shapelang:shape-lang`, `shapelang:shape-contract-preflight`, `shapelang:shape-contract-guard`, `shapelang:shape-index`, `shapelang:shape-review`, and `shapelang:unix-system-visualiser`. They drive the `shp` CLI, so keep the binary on your `PATH`. `shape-lang`, `shape-contract-preflight`, and `shape-review` hold a recorded decision (a rule, trait, memory, or rationale) above the code: when the code breaks one, they direct a code change or a question to the decision's owner, and never weaken or reword the decision to make a check pass. `shape-index` keeps every recorded decision and records a conflict with the code as a gap for the decision's owner. The plugin is released as `shapelang--v0.10.0` from the same commit as `v0.10.0`, but the marketplace installs the skills from the default branch, `master`, which can use commands newer than the pinned `shp`. A skill runs such a step, for example `shp decisions src/editor/merge.ts` before an edit, only when `shp --help` lists the command, so the full procedure needs the next release.
 
 ## Documentation
 

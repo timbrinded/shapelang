@@ -170,7 +170,7 @@ function appendDetailItem(list, item) {
   const meta = document.createElement("span");
   const title = document.createElement("span");
   const copy = document.createElement("span");
-  row.className = "detail-item" + (item.memory ? " memory" : "");
+  row.className = "detail-item" + (item.decision ? " decision" : "");
   if (item.onActivate) {
     content.className = "detail-link";
     content.type = "button";
@@ -190,6 +190,12 @@ function appendDetailItem(list, item) {
     copy.textContent = item.copy;
     content.append(copy);
   }
+  (item.notes || []).forEach((text) => {
+    const note = document.createElement("span");
+    note.className = "detail-copy";
+    note.textContent = text;
+    content.append(note);
+  });
   row.append(content);
   list.append(row);
 }
@@ -283,20 +289,41 @@ function ruleClauseLabels(rule) {
   return clauses;
 }
 
+function decisionEntry(meta, decision) {
+  const notes = [];
+  if (decision.owner) {
+    notes.push("Owner: " + decision.owner);
+  }
+  // shp 0.10.0 does not export enforcedBy.
+  const enforcedBy = decision.enforcedBy || [];
+  if (enforcedBy.length) {
+    notes.push("Enforced by: " + compactValues(enforcedBy.map(sourceRefLabel), 2));
+  }
+  return {
+    meta,
+    title: decision.name,
+    copy:
+      decision.summary ||
+      String(decision.guards.length) +
+        " guards and " +
+        String(decision.evidence.length) +
+        " evidence entries.",
+    notes,
+    decision: true
+  };
+}
+
 function evidenceEntries(node) {
   const entries = [];
+  node.rationales.forEach((rationale) => {
+    const why = rationale.why ? " / " + rationale.why.toUpperCase() : "";
+    entries.push(decisionEntry("RATIONALE" + why, rationale));
+  });
   node.memories.forEach((memory) => {
     const confidence = memory.confidence ? " / " + String(memory.confidence).toUpperCase() : "";
-    const guardCount = memory.guards.length;
-    const evidenceCount = memory.evidence.length;
-    entries.push({
-      meta: "MEMORY / " + (memory.status || "MODELED").toUpperCase() + confidence,
-      title: memory.name,
-      copy:
-        memory.summary ||
-        String(guardCount) + " guards and " + String(evidenceCount) + " evidence entries.",
-      memory: true
-    });
+    entries.push(
+      decisionEntry("MEMORY / " + (memory.status || "MODELED").toUpperCase() + confidence, memory)
+    );
   });
   if (node.source) {
     entries.push({
@@ -450,7 +477,7 @@ function evidenceEntries(node) {
     entries.push({
       meta: "MODEL SOURCE",
       title: node.file,
-      copy: "No extra memory or structured evidence is modeled for this tile."
+      copy: "No memory, rationale or structured evidence is modeled for this tile."
     });
   }
   return entries;

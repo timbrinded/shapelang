@@ -34,10 +34,11 @@ export function checkFinished(log) {
 /**
  * The edits named by each `error: rule loosening`, `error: decision edit`, or
  * `error: forbidden effect in source` report in shp check output. A joint report
- * lists several edits; each one needs its own reason. A forbidden effect in
- * source names its resource last, so one reason covers every line of a file
- * that acts on that resource. A run that could not read the base model is one
- * edit named `base-model`.
+ * lists several edits. Edits are matched by name only, so one reason line
+ * covers every edit that names the same declaration. A forbidden effect in
+ * source names its resource last, so one line naming the resource covers every
+ * file that acts on it. A run that could not read the base model is one edit
+ * named `base-model`.
  */
 export function looseningEdits(log) {
   const lines = log.split(/\r?\n/);

@@ -13,7 +13,7 @@ resource DetailsModuleAnnounceAstAnchor : GeneratedAstAnchor {
 
 resource DetailsModuleAppendDetailItemAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("plugins/shapelang/skills/unix-system-visualiser/assets/renderer/details.mjs#appendDetailItem")
-  fingerprint ast.semantic_subtree_v1("sha256:b657f623799257d2b3965bf2a7f52a6bdbfa2e729e3505439d48e1a1dfaa7ad7")
+  fingerprint ast.semantic_subtree_v1("sha256:6eafb8d856ebf332c5afdbf31545ce238f970affab0fe25b62de4806a48b4faa")
 }
 
 resource DetailsModuleCloseDetailPanelAstAnchor : GeneratedAstAnchor {
@@ -26,6 +26,11 @@ resource DetailsModuleCompactValuesAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:00a3b0d22c5916e669e07d51e80b2261cb4f021c0acc5f35fc0eddb5d243066b")
 }
 
+resource DetailsModuleDecisionEntryAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("plugins/shapelang/skills/unix-system-visualiser/assets/renderer/details.mjs#decisionEntry")
+  fingerprint ast.semantic_subtree_v1("sha256:9d8ec9547804d95a2fc884a2a8fd758a50c0c1dde23577737fb9b155dbadee92")
+}
+
 resource DetailsModuleEdgeLabelAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("plugins/shapelang/skills/unix-system-visualiser/assets/renderer/details.mjs#edgeLabel")
   fingerprint ast.semantic_subtree_v1("sha256:b5217ad37929ae2edcf5fa2f7b93bb1597b8eea30a13a16b3b71a0547bbb2cec")
@@ -33,7 +38,7 @@ resource DetailsModuleEdgeLabelAstAnchor : GeneratedAstAnchor {
 
 resource DetailsModuleEvidenceEntriesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("plugins/shapelang/skills/unix-system-visualiser/assets/renderer/details.mjs#evidenceEntries")
-  fingerprint ast.semantic_subtree_v1("sha256:900f8abf3a1a2984b24c5ce009d40b8a968c0c5fa86b0149ddfe3060d6e4b19d")
+  fingerprint ast.semantic_subtree_v1("sha256:f4a70c602c2dd95fcd4a016897407269d85867da47dfff8465dcb59a19b24507")
 }
 
 resource DetailsModuleFocusFrameForAstAnchor : GeneratedAstAnchor {
@@ -144,6 +149,9 @@ component DetailsModule : GeneratedCandidate {
   fn compactValues
     source js("plugins/shapelang/skills/unix-system-visualiser/assets/renderer/details.mjs#compactValues")
     effects unknown
+  fn decisionEntry
+    source js("plugins/shapelang/skills/unix-system-visualiser/assets/renderer/details.mjs#decisionEntry")
+    effects unknown
   fn edgeLabel
     source js("plugins/shapelang/skills/unix-system-visualiser/assets/renderer/details.mjs#edgeLabel")
     effects unknown
@@ -221,7 +229,7 @@ relation DetailsModuleAppendDetailItemGeneratedFromDetailsModuleAppendDetailItem
   kind generated_from
   connects DetailsModule -> DetailsModuleAppendDetailItemAstAnchor
   roles { DetailsModule as generated, DetailsModuleAppendDetailItemAstAnchor as syntax }
-  expects DetailsModuleAppendDetailItemAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b657f623799257d2b3965bf2a7f52a6bdbfa2e729e3505439d48e1a1dfaa7ad7")
+  expects DetailsModuleAppendDetailItemAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6eafb8d856ebf332c5afdbf31545ce238f970affab0fe25b62de4806a48b4faa")
   summary "fn DetailsModule.appendDetailItem generated from javascript function_declaration at plugins/shapelang/skills/unix-system-visualiser/assets/renderer/details.mjs#appendDetailItem."
 }
 
@@ -241,6 +249,14 @@ relation DetailsModuleCompactValuesGeneratedFromDetailsModuleCompactValuesAstAnc
   summary "fn DetailsModule.compactValues generated from javascript function_declaration at plugins/shapelang/skills/unix-system-visualiser/assets/renderer/details.mjs#compactValues."
 }
 
+relation DetailsModuleDecisionEntryGeneratedFromDetailsModuleDecisionEntryAstAnchor {
+  kind generated_from
+  connects DetailsModule -> DetailsModuleDecisionEntryAstAnchor
+  roles { DetailsModule as generated, DetailsModuleDecisionEntryAstAnchor as syntax }
+  expects DetailsModuleDecisionEntryAstAnchor fingerprint ast.semantic_subtree_v1("sha256:9d8ec9547804d95a2fc884a2a8fd758a50c0c1dde23577737fb9b155dbadee92")
+  summary "fn DetailsModule.decisionEntry generated from javascript function_declaration at plugins/shapelang/skills/unix-system-visualiser/assets/renderer/details.mjs#decisionEntry."
+}
+
 relation DetailsModuleEdgeLabelGeneratedFromDetailsModuleEdgeLabelAstAnchor {
   kind generated_from
   connects DetailsModule -> DetailsModuleEdgeLabelAstAnchor
@@ -253,7 +269,7 @@ relation DetailsModuleEvidenceEntriesGeneratedFromDetailsModuleEvidenceEntriesAs
   kind generated_from
   connects DetailsModule -> DetailsModuleEvidenceEntriesAstAnchor
   roles { DetailsModule as generated, DetailsModuleEvidenceEntriesAstAnchor as syntax }
-  expects DetailsModuleEvidenceEntriesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:900f8abf3a1a2984b24c5ce009d40b8a968c0c5fa86b0149ddfe3060d6e4b19d")
+  expects DetailsModuleEvidenceEntriesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:f4a70c602c2dd95fcd4a016897407269d85867da47dfff8465dcb59a19b24507")
   summary "fn DetailsModule.evidenceEntries generated from javascript function_declaration at plugins/shapelang/skills/unix-system-visualiser/assets/renderer/details.mjs#evidenceEntries."
 }
 

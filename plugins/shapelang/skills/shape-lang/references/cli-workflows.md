@@ -13,11 +13,11 @@ Use this when choosing, sequencing, or interpreting `shp` commands. The released
 
 | Command | Use it for | Do not use it for |
 | --- | --- | --- |
-| `shp check [--allow-unknown-effects] [--changed-files changed.txt] [--base-ref REF \| --base-model DIR] [--check-loosening] [--check-source-effects] [--check-cited-paths] [--as-of YYYY-MM-DD \| --strict-freshness] [files...]` | Full model validation and diagnostics. Draft mode makes only explicit unknown effects non-fatal; a base counts only current attestations; `--check-loosening` reports rule edits that let a change pass and every edit to a recorded decision; `--check-source-effects` fails when changed source deletes, truncates, or drops a table that a final forbid protects, whatever the model says about it; `--check-cited-paths` rejects missing cited files; freshness flags make stale design memory fail. | Formatting, or source analysis beyond the lexical `--check-source-effects` scan. |
+| `shp check [--allow-unknown-effects] [--changed-files changed.txt] [--base-ref REF \| --base-model DIR] [--check-loosening] [--check-source-effects] [--check-cited-paths] [--as-of YYYY-MM-DD \| --strict-freshness] [files...]` | Full model validation and diagnostics. Draft mode makes only explicit unknown effects non-fatal; a base counts only current attestations; `--check-loosening` reports rule edits that let a change pass and, not in the pinned release yet, every removed or narrowed recorded decision; `--check-source-effects` fails when changed source deletes, truncates, or drops a table that a final forbid protects, whatever the model says about it (not in the pinned release yet; use it once `shp check --help` lists it); `--check-cited-paths` rejects missing cited files and, not in the pinned release yet, an implementation `paths` glob or binding glob that matches no file; freshness flags make stale design memory fail. | Formatting, or source analysis beyond the lexical `--check-source-effects` scan. |
 | `shp coverage --changed-files changed.txt [--base-ref REF \| --base-model DIR] [files...]` | Enforcing global model updates or attestations for governed changed files. | Normal validation without a changed-files list. |
 | `shp attest prune (--base-ref REF \| --base-model DIR) [files...]` | Deleting attestations that are unchanged from the base, the ones `check` reports as stale. | Removing an attestation written for the current change. |
 | `shp fmt [--check] [files...]` | Canonical formatting or review-safe format checks. | Semantic validation. |
-| `shp explain SYMBOL [files...]` | Inspecting derived facts for a resource, function, rationale, or memory. | Proving source code correctness. |
+| `shp explain SYMBOL [files...]` | Inspecting derived facts for a resource, component, function, relation, rationale, or memory, and for a rule, trait, or reevaluation (not in the pinned release yet). A rule shows the `Decision` line of the rationale or memory on it; a component also lists the decisions on its functions and the rules that bind it (not in the pinned release yet). | Proving source code correctness. |
 | `shp decisions [--changed-files changed.txt] [--expand-reachable-rules] [paths...]` | Listing the decisions the model records for the files a change edits, with each decision's text and owner, and whether `check --changed-files` will require a reevaluation. A rule bound only through reachability takes one line unless `--expand-reachable-rules` is given. Not in the pinned release yet; use it once `shp --help` lists it. | Gating a change, which is `shp check`, or proving that a file is safe to change. |
 | `shp graph all [--kind KIND] [files...]` / `shp graph show SYMBOL [--kind KIND] [files...]` / `shp graph stats [--kind KIND] [files...]` | Inspecting the whole hypergraph, focused symbol incidence, or aggregate counts. | Effect or Memory Guard checks. |
 | `shp memory [files...]` | Listing active rationale/memory entries by protected target, and every rule with its clauses (the rule listing is not in the pinned release yet). | Determining whether a guarded change is valid by itself. |
@@ -66,50 +66,81 @@ When a base is available, use the same base as the changed-file list:
 ```bash
 shp check --changed-files changed.txt --base-ref <base> --check-cited-paths
 shp attest prune --base-ref <base>
-shp check --changed-files changed.txt --base-ref <base> --check-loosening --check-source-effects
+shp check --changed-files changed.txt --base-ref <base> --check-loosening
 ```
+
+Add `--check-source-effects` to the last command once `shp check --help` lists
+it. It is not in the pinned release yet, and the pinned release rejects the
+unknown flag with exit 2 and checks nothing.
 
 Pruning removes attestations already present at the base; it does not supply
 evidence for the current change. Stale-attestation warnings alone do not block
 a check, but stale attestations cannot satisfy coverage or bindings. With a
-changed-file list, editing a guarded function's source file requires a current
-reevaluation even when its Shape declaration is unchanged.
+changed-file list, editing a guarded function's source file, or a test its
+memory or rationale lists in `enforced_by` (once `shp check --help` mentions
+`enforced_by`), requires a reevaluation written for this change even when the
+Shape declaration is unchanged.
 
 `--check-loosening` needs `--base-ref` or `--base-model`. It restores individual
-base rule-layer declarations and reports, as `error: rule loosening`, each edit
-whose restoration makes the check fail. It also compares the base and head
-models and reports, as `error: decision edit`, a removed or narrowed rule or
-trait, a final forbid a resource lost, a removed or rewritten memory or
-rationale, a removed `on_change` implementation or binding, and a new resource
-on the storage of a protected one, whether or not
-the edit hides an error. A relation whose kind changed from a prelude kind to
-a custom kind is read with its base kind, and a new custom-kind relation as
-`calls` or `provides`; either is reported as a rule loosening when that reading
-breaks a rule. Renames and additions are listed under `Decisions changed in
-this change:` and do not fail. A base file that does not parse fails
-the check. Decision edits, custom-kind relation readings, and the base-parse
-failure are not in the pinned release yet; there, only rule loosening is
-reported. Passing it does not prove that every semantic weakening is safe;
-use contract review for that question. Restore a weakened rule or decision
-unless the maintainer explicitly requested that change.
+base rule-layer declarations, trait lists, and resource `storage` values, and
+reports, as `error: rule loosening`, each edit whose restoration makes the
+check fail. It also compares the base and head models and reports, as
+`error: decision edit`, each of these edits whether or not it hides an error:
+
+- a removed or narrowed rule, or a narrowed trait;
+- a final forbid a resource lost, whether a trait left its list or the trait
+  changed; deleting a trait declaration is reported only through the resources
+  that lose its forbids;
+- a removed memory or rationale, or one whose summary, `why`, owner, or target
+  changed, whose guards, `protects`, forbidden transforms, or `enforced_by`
+  tests were reduced (a moved test is only listed), or that dropped `sensitive`;
+- a removed `on_change` implementation or binding, or an implementation that
+  dropped its `on_change`;
+- a new resource on the storage of a protected one.
+
+A relation whose kind changed from a prelude kind to a custom kind is read with
+its base kind, and a new custom-kind relation as `calls` or `provides`; either
+is reported as a rule loosening when that reading breaks a rule. Renames and
+additions are listed under `Decisions changed in this change:` and do not fail.
+A base file that does not parse fails the check. Decision edits, the `storage`
+restore, custom-kind relation readings, and the base-parse failure are not in
+the pinned release yet; there, only rule loosening is reported. Passing it does
+not prove that every semantic weakening is safe; use contract review for that
+question.
+
+Restore a weakened rule or decision unless its owner asked for that change. An
+edit the owner asked for still fails the check, by design. Record the owner's
+reason as the repository's CI requires; the policy the Shape CI guide shows is
+one line per reported edit, under a `## Rule loosening` heading in the pull
+request body, naming the declaration. Never write that reason, or add an
+approval label, unless the owner asked, and link to where they asked.
 
 `--check-source-effects` is not in the pinned release yet; use it once
 `shp check --help` lists it. It needs `--changed-files`. It scans each changed source
 file that still exists with the lexical analyzer and reports, as
 `error: forbidden effect in source`, a delete, truncate, or drop whose static
-table name matches a resource's `storage` (or its name) when a final forbid on
-that resource rules the effect out. It skips test code and the rollback of a
+table name matches a resource's `storage` value, or failing that equals the
+resource's name ignoring case, when a final forbid on that resource rules the
+effect out. So `revisions` matches `Revision` only through
+`storage postgres.table("revisions")`. It skips test code and the rollback of a
 migration file, and it does not see a table name held in a variable. Change the
 code; do not edit the resource's `storage` or traits to clear it, which
 `--check-loosening` reports.
 
-Guarded refactor review:
+Guarded refactor review, before and after editing a guarded function's code:
 
 ```bash
-shp obligations
+shp decisions src/editor/merge.ts tests/editor/out-of-order-autosaves.test.ts
+shp explain Editor.mergeAutosaves
 shp memory
-shp check
+shp check --changed-files changed.txt --base-ref <base>
 ```
+
+`decisions` is not in the pinned release yet; skip it until `shp --help` lists
+it, and rely on `explain` and `memory`. Do not stop at `shp obligations`: it
+lists only guards that a `change` entry fires, so on a code-only refactor, or an
+edit to a test listed in `enforced_by`, it reports none. `check --changed-files`
+is what fires a guard on those edits.
 
 Reproducible freshness sweep:
 
@@ -224,6 +255,9 @@ fn Editor.mergeAutosaves
   owner: EditorTeam
   summary: "The sync library sends autosaves out of order, so keep the sort."
 ```
+
+The pinned release prints no `summary:` line here or in `explain`; read the
+summary in the `.shape` file.
 
 Good `obligations` output to drive fixes. Keep the sort first; add the reevaluation only when the change keeps the summary, and ask `EditorTeam` when it does not:
 

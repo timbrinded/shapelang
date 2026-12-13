@@ -10,7 +10,18 @@ Use this when authoring or reviewing global `.shape` model updates. For command 
 4. Include `source` for changed functions and `evidence` for material effects. Prefer stable `#symbol` references and use file-only references when no stable symbol exists; do not add line ranges.
 5. Format edited Shape files, then validate with `shp fmt --check` and
    `shp check --changed-files changed.txt` when changed files are available.
-   Use `shp coverage --changed-files changed.txt` only to isolate coverage
+   When the base the list was diffed against is known, finish with the
+   pull-request gate:
+
+   ```bash
+   shp check --changed-files changed.txt --base-ref <base> --check-cited-paths --check-loosening
+   ```
+
+   Add `--check-source-effects` once `shp check --help` lists it (not in the
+   pinned release yet). A `rule loosening`, `decision edit`, or
+   `forbidden effect in source` error is fixed in the code or taken to the
+   decision's owner, never by editing the model. Use
+   `shp coverage --changed-files changed.txt` only to isolate coverage
    diagnostics; it does not enforce bindings.
 6. If generated AST points to a possible claim, inspect the named source before
    authoring it. Generated context is navigation evidence, not contract.
@@ -66,14 +77,29 @@ component AuditStore {
 
 Smallest fix: only add the grant if the component is genuinely allowed to perform that effect. A final forbid still fails even with the grant.
 
-Good: prevent any declared calls/provides route from reaching a protected
-resource:
+Good: prevent any declared route from the public feed to private drafts, and
+record why, so each error the rule raises can name the reason and its owner:
 
 ```shape
-rule no_collector_to_external_sink {
-  forbid path TelemetryCollector -> ExternalSink over calls or provides
+rule no_feed_to_drafts {
+  forbid path Feed -> PrivateDraft over calls or provides
+}
+
+rationale DraftsStayPrivate : DesignRationale<rule no_feed_to_drafts> {
+  applies_to rule no_feed_to_drafts
+  why DraftsArePrivate
+  summary "Unpublished drafts belong to their writer, so the public feed must never reach them."
+  who {
+    owner EditorTeam
+  }
 }
 ```
+
+A route is a chain of `calls` and `provides` relations or, not in the pinned
+release yet, a function whose `effects complete` lists an effect on
+`PrivateDraft`. The pinned release accepts the rationale and lists it under
+`shp memory`; the `Decision` line that quotes it in each error is not in the
+pinned release yet.
 
 Counterexample: describing the same constraint only in a summary. Prose does
 not constrain graph traversal.
@@ -121,6 +147,12 @@ An attestation is evidence for one change. When the CLI checks against a base (`
 - Are effects honest, including uncertainty?
 - Are grants present only where the component is actually allowed to emit the effect?
 - Do final forbidden effects still fail?
+- Is every protection a `forbid final`, on the resource it protects, with a `storage` value naming that resource's table?
+- Does each rule and protected resource carry a `rationale` or `memory` that names an owner?
+- Is each function declared once, under the component whose implementation `paths` hold its `source`?
+- Does each `change` entry use `modify fn` for an existing function, and is each target named once across all change blocks, counting a component entry for each of its functions?
+- Are decisions and `change` blocks only in authored files, outside `shape/generated/ast/`?
+- Does a project trait avoid the name of a prelude trait such as `AppendOnly`?
 - Are structural-dependency changes represented as a top-level `relation` with the right `kind` (`calls`, `callbacks`, `provides`, `coordinated_call`)?
 - Do path and hypercycle rules cover the intended traversal kinds and endpoints?
 - Are vendored pack changes pinned, reviewed as policy, and understood as active under discovery?

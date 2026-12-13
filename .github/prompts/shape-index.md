@@ -14,7 +14,7 @@ are listed at the end of this prompt.
 - Group those files into subsystems. For each subsystem, decide whether it is
   architecture-significant per the skill (components/responsibilities,
   boundaries, owned resources, invariants).
-- Inspect the authored model under `shape/` (not `shape/generated/`) and the
+- Inspect the authored model under `shape/` (not `shape/generated/ast/`) and the
   repository layout; `bun shp graph stats` and `bun shp explain SYMBOL` are
   available.
 

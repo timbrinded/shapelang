@@ -172,13 +172,13 @@ A file ending in `.sql` (in any case) is read with the SQL scanner. Every other 
 | `prisma.model.delete(...)` or `.deleteMany(...)`, also on `tx` | `HardDelete` | The model property |
 | `db.delete(t)`, `tx.delete(t)`, or `trx.delete(t)` (Drizzle style) | `HardDelete` | The identifier argument |
 | Raw SQL passed to `db`, `tx`, or `trx` `.execute(...)` or `.executeQuery(...)`, or to `prisma`, `tx`, or `trx` `.$executeRaw` or `.$executeRawUnsafe` | As for the SQL forms | As for the SQL forms |
-| Raw SQL passed to `.query(...)` or `.raw(...)` on any receiver (node-postgres, knex), or written as a `sql`-tagged template on its own (postgres.js, Kysely), when its first statement is one of the SQL forms above | As for the SQL forms | As for the SQL forms |
+| Raw SQL passed to `.query(...)` or `.raw(...)` on any receiver (node-postgres, knex), or written as a `sql`-tagged template on its own (postgres.js, Kysely), when its first statement is one of the SQL forms above (not in the pinned release yet) | As for the SQL forms | As for the SQL forms |
 
 These details decide whether a hint appears and whether it carries a target:
 
 - A comma-separated SQL target list produces one hint per table, in source order.
 - For the literal and identifier forms, a target is recorded only when the first argument is a static string literal (or, for Drizzle, an identifier) followed by `)` or `,`. Otherwise the hint appears without `target=`.
-- In TypeScript, matches count only outside comments and string literals. SQL text inside a string is scanned only when the literal is the first argument of a raw-SQL sink and is followed by `)` or `,`. Any sink also accepts a `sql`-tagged template there, and `$executeRaw` and `$executeRawUnsafe` also accept a tagged template directly. `.query` and `.raw` also carry SQL that changes nothing, and a `sql` tag also builds fragments, so their text is scanned only when its first statement is a `DELETE ... FROM`, `TRUNCATE`, or `DROP TABLE`: `client.query("SELECT * FROM revisions")` produces no hint, and neither does `client.query("SELECT 1; DELETE FROM revisions")`.
+- In TypeScript, matches count only outside comments and string literals. SQL text inside a string is scanned only when the literal is the first argument of a raw-SQL sink and is followed by `)` or `,`. Any sink also accepts a `sql`-tagged template there, and `$executeRaw` and `$executeRawUnsafe` also accept a tagged template directly. `.query` and `.raw` also carry SQL that changes nothing, and a `sql` tag also builds fragments, so their text is scanned only when its first statement is a `DELETE ... FROM`, `TRUNCATE`, or `DROP TABLE`: `client.query("SELECT * FROM revisions")` produces no hint, and neither does `client.query("SELECT 1; DELETE FROM revisions")`. The `.query`, `.raw`, and bare `sql` forms are not in the pinned release yet.
 - A raw-SQL literal must be closed and static. A template containing `${...}` produces no hint at all.
 - In SQL, the destructive keyword must be the first token of its statement; statements end at `;`. Whitespace, newlines, and comments (`--`, `#`, `/* */`) may separate the keywords, so a multiline `DELETE ... FROM` is found. Quoted text is ignored, and quoted identifiers keep their quoting for target comparison.
 - SQL dollar-quoted text (`$$...$$` or `$tag$...$tag$`) is ignored. A tag follows PostgreSQL's identifier rules without `$`, and the closing tag must match exactly, including case. A dollar quote is not recognised directly after a letter, digit, underscore, `$`, or non-ASCII character.
@@ -194,6 +194,7 @@ The analyzer is a lexical scanner. The cases below produce no hint, a wrong hint
 - SQL between two uses of a SQLite parameter shaped like `$name$`. The scanner reads SQL as PostgreSQL, so it takes the pair for a dollar quote.
 - SQL held in a variable, built at runtime, or interpolated into a template.
 - Raw SQL sent through other calls, such as `$queryRawUnsafe` or postgres.js `sql.unsafe(...)`, and receivers under other names, including project aliases and dynamic call targets.
+- With the pinned release, SQL passed to `.query` or `.raw`, or written as a bare `sql`-tagged template such as Kysely's `` sql`DELETE FROM revisions`.execute(db) ``. That release has none of these matchers, so `client.query("DELETE FROM revisions")` in `src/history/purge.ts` produces no hint.
 - A `sql` tag with type arguments, such as Kysely's `` sql<number>`DELETE FROM revisions` ``. The scanner reads a template only directly after `sql`.
 - A `.query`, `.raw`, or bare `sql`-tagged text whose first statement is not destructive, such as `BEGIN; DELETE FROM revisions; COMMIT`. `DROP SCHEMA` is never reported, because it names no table.
 - Text passed to `.query` or `.raw` that is not SQL but reads as destructive SQL. `client.query("delete from the list")` gives a `HardDelete` hint whose target is `the`.
@@ -237,6 +238,7 @@ The warning appears because this example model has no `implementation`, so cover
 The check is lexical. It catches the obvious cases, such as a purge job left out of the model, attested with a false reason, or moved to a file no implementation governs. It does not stop a determined workaround. These pass it:
 
 - a hint without a static target, such as a table name held in a variable or SQL built at runtime;
+- a resource whose final forbids name other effects: only forbids on `HardDelete`, `Truncate`, and `DropStorage`, the effects the analyzer reports, are checked against source, so a custom trait on `Revision` that forbids `Delete<T>` protects declared effects only;
 - every case under [Limits](#limits);
 - test code, which is skipped because test setup and teardown routinely empty tables: files named `*.test.*` or `*.spec.*`, and files under a `test/`, `tests/`, or `__tests__/` directory;
 - the rollback of a migration file, a file under a `migration/` or `migrations/` directory, which is skipped because it undoes the migration that created the table. Rollback code is the body of a function or method named `down`, including callbacks nested in it; a function assigned to `down`, as in `exports.down = function (knex) {...}` or `down: async (queryInterface) => {...}`; a `.down.sql` file; and the SQL after a `-- migrate:down`, `-- +migrate Down`, or `-- +goose Down` comment, up to the next up marker;

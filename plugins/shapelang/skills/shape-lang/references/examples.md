@@ -9,22 +9,28 @@ Use these as compact patterns. Prefer current project fixtures if there is any c
 
 ## Good Examples
 
-Resource, component, grant, and effect:
+Protected resource with the table it is stored in, component, grant, and
+effect. The source check (`--check-source-effects`, not in the pinned release
+yet) uses the `storage` value to recognise a delete from `revisions` in changed
+code; without it, only a table named exactly like the resource, ignoring case,
+matches:
 
 ```shape
-module audit
+module history
 
-resource AuditEvent : AppendOnly
+resource Revision : AppendOnly {
+  storage postgres.table("revisions")
+}
 
-component AuditStore {
-  owns AuditEvent
-  grants Append<AuditEvent>
-  grants Read<AuditEvent>
-  fn appendEvent
-    source ts("src/audit/store.ts#appendEvent")
+component RevisionLog {
+  owns Revision
+  grants Append<Revision>
+  grants Read<Revision>
+  fn appendRevision
+    source ts("src/history/log.ts#appendRevision")
     effects complete {
-      Append<AuditEvent>
-        evidence ts("src/audit/store.ts#appendEvent")
+      Append<Revision>
+        evidence ts("src/history/log.ts#appendRevision")
     }
 }
 ```

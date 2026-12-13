@@ -1148,7 +1148,13 @@ function skillsReleaseResult() {
       "source-boundary",
       "structured-output"
     ],
-    "shape-index": ["explicit-only", "clean-baseline", "no-invariant-quota", "ast-navigation"],
+    "shape-index": [
+      "explicit-only",
+      "clean-baseline",
+      "no-invariant-quota",
+      "ast-navigation",
+      "decision-authority"
+    ],
     "shape-review": [
       "code-first",
       "all-incident-relations",

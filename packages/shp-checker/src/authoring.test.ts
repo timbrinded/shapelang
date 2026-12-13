@@ -26,9 +26,17 @@ describe("Shape authoring assistant", () => {
     expect(prompt).toContain("do not add line-number or line-range suffixes");
     expect(prompt).toContain("do not infer architecture from names alone");
     expect(prompt).toContain("Do not use rationale or memory to waive final forbidden effects");
+    expect(prompt).toContain(
+      "include a reevaluation only when the change keeps what that memory or rationale's summary says"
+    );
+    expect(prompt).toContain("add no reevaluation and leave the memory or rationale unchanged");
+    expect(prompt).toContain("Use a custom kind only for a link that is not a dependency");
     expect(critic).toContain("Did the model update cover every governed changed file?");
     expect(critic).toContain("stable #symbol or file-only references");
     expect(critic).toContain("Did the model update touch a guarded target without reevaluation?");
+    expect(critic).toContain(
+      "Does each reevaluation say how the change keeps the summary of the memory or rationale it satisfies?"
+    );
     expect(critic).toContain("Proposed shape update:\ncomponent AuditStore {}");
   });
 

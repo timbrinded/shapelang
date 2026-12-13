@@ -1,13 +1,12 @@
 name: Rule loosening
 
-# Fails a pull request that loosens a Shape rule, trait, design memory, or
-# governed path so its own change passes, or that edits a recorded decision
-# (removes or narrows a rule or trait, drops a final forbid, removes or rewrites
-# a memory or rationale, removes an on_change implementation or binding), whose
-# changed source deletes, truncates, or drops a resource a final forbid protects,
-# or whose base model does not parse, unless the pull request body gives each a
-# reason in a visible "Rule loosening" section. It runs apart from the main CI
-# workflow so that editing the body reruns only this check.
+# Fails a pull request that loosens a Shape rule, trait, design memory, resource
+# storage, or governed path so its own change passes, that removes, narrows, or
+# rewrites a recorded decision ("Rule loosening" in CONTRIBUTING.md lists the
+# edits), whose changed source deletes, truncates, or drops a resource a final
+# forbid protects, or whose base model does not parse, unless the pull request
+# body gives each a reason in a visible "Rule loosening" section. It runs apart
+# from the main CI workflow so that editing the body reruns only this check.
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]

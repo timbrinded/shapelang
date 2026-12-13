@@ -12,11 +12,24 @@ Use this when explaining Shape to another agent or human. Teach by running or sh
 6. Global model updates keep Shape claims aligned with source changes.
 7. Coverage rules require current model updates or attestations for governed source changes.
 8. Rules express project constraints such as final forbids and hypercycle bans over the directed hypergraph of relations.
+   A recorded decision (a rule, trait, memory, or rationale) outranks the code:
+   an error it raises is fixed in the code or taken to its owner, never by
+   editing the decision. The error quotes the decision and its owner on a
+   `Decision` line (not in the pinned release yet).
 9. Memory Guards add typed design memory for non-obvious or refactor-sensitive shapes — on functions, components, and resources.
+   A guard fires on a `change` entry that modifies or removes its target, on
+   an edit to the guarded function's `source` file, and on an edit to a test
+   the memory or rationale lists in `enforced_by` (not in the pinned release
+   yet). Each
+   needs a reevaluation written for the change; editing the guarded
+   declaration in place fires nothing.
 10. Guards can be precise (`protects shape`/`description`, `guards forbid transform`) and can carry review policy: `sensitive` memories under an approver `policy` need an `approver`, declared `role`s validate identities, and `review_by` enables opt-in freshness via `--strict-freshness`.
 11. Projects can define their own obligations with `require_context`; a same-named trait shadows the built-in.
 12. `forbid path A -> B over calls or provides` constrains multi-hop declared
-    architecture paths, not just direct edges.
+    architecture paths, not just direct edges. Over `provides`, a function
+    whose `effects complete` lists an effect on `B` also completes a path, so a
+    `Recommender` function that declares `Read<PrivateDraft>` is a step from
+    `Recommender` to `PrivateDraft` (not in the pinned release yet).
 13. Vendored domain packs are ordinary discovered Shape modules. Vendoring
     installs policy; imports provide names.
 14. Generated AST and analyzer results help navigate source but remain advisory.
@@ -81,6 +94,20 @@ shp memory fixtures/pass/memory_guard_modify_with_reevaluation/audit.shape
 shp obligations fixtures/fail/memory_guard_modify_without_reevaluation/audit.shape
 ```
 
+Show a guard error that quotes its decision, then the decisions recorded on
+the file a change would edit:
+
+```bash
+shp check fixtures/skills/lang/decision-authority/shape/editor.shape
+cd fixtures/skills/lang/decision-authority
+shp decisions src/editor/merge.ts
+cd -
+```
+
+The `Decision` line and `shp decisions` are not in the pinned release yet; run
+`decisions` once `shp --help` lists it. It reads `shape/` from the working
+directory, hence the `cd`.
+
 Show opt-in freshness (stale design memory surfaces only with the flag):
 
 ```bash
@@ -99,7 +126,7 @@ shp check
 - Ask: what architectural claim does this line make?
 - Ask: is this known complete, explicitly unknown, or unsupported?
 - Ask: which command would reveal this failure?
-- Ask: does this diagnostic require changing policy, adding context, or preserving the shape?
+- Ask: does this diagnostic come from a recorded decision (keep it: change the code, add a reevaluation that says how the change keeps it, or ask its owner), or from a description that no longer matches the code (update the description)?
 
 ## Counter-Teaching
 
@@ -110,6 +137,17 @@ Teach instead: Shape validates reviewed architecture claims.
 Do not teach: analyzer hints are facts.
 
 Teach instead: analyzer hints help find omissions that humans must review.
+
+Do not teach: edit the rule or memory until the check passes.
+
+Teach instead: a recorded decision outranks the code; change the code or ask
+the decision's owner.
+
+Do not teach: `forbid Export<T>` protects drafts.
+
+Teach instead: only `forbid final` rejects an effect. The pinned release
+accepts a plain `forbid` and enforces nothing; later releases reject it (not in
+the pinned release yet).
 
 Do not teach: Memory Guards are exceptions.
 

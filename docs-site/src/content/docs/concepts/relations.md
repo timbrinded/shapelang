@@ -96,7 +96,7 @@ A relation with a missing `kind` or `connects`, a repeated endpoint, or the wron
 
 ## Graph rules
 
-A `rule` is a named top-level declaration whose body holds `forbid` clauses. Each graph-rule diagnostic names the rule. A rule can also derive a final forbid from a trait condition; see [Effect Model](/shapelang/concepts/effect-model/#rule-derived-final-forbids).
+A `rule` is a named top-level declaration whose body holds `forbid` clauses. Each graph-rule diagnostic names the rule. A rule can also derive a final forbid from a trait condition; see [Effect Model](/shapelang/concepts/effect-model/#rule-derived-final-forbids). Record why a rule exists with a `rationale` or `memory` that applies to it, and its errors quote that reason and name its owner on a `Decision` line (not in the pinned release yet); see [Give a rule its reason](/shapelang/concepts/design-memory/#give-a-rule-its-reason).
 
 ### `forbid provides`
 
@@ -279,3 +279,5 @@ Editor (component)
 ```
 
 Each line reads `kind Name: endpoints`, with the endpoint's declaration kind in parentheses, its role after `as`, and the summary after `//`. Unordered endpoints print as `{ A, B, C }`. Flags and exit codes are in the [CLI Reference](/shapelang/reference/cli/).
+
+`shp graph` prints relations, not rules. `shp explain Feed` lists under `rules:` the clauses of each rule that binds the component, such as `no_feed_to_drafts`, and `shp memory` lists every rule with its clauses and its rationale or memory, or `no memory or rationale`. With `shp graph all --kind calls`, they answer what may call what. Both rule listings are not in the pinned release yet.

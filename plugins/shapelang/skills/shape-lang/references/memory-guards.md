@@ -18,6 +18,7 @@ Memory Guards add typed design memory. They are restrictive: they add obligation
 - [Nested Guard Blocks](#nested-guard-blocks)
 - [Target Integrity](#target-integrity)
 - [Final Forbids](#final-forbids)
+- [Rule and Resource Reasons](#rule-and-resource-reasons)
 
 ## Obligation Table
 
@@ -113,7 +114,9 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
 }
 ```
 
-A function guarded by `on_change require ReEvaluation` must name its `source`; without one the check reports `guarded function has no source` (not in the pinned release yet), because editing its code could never fire the guard.
+Run `shp check --check-cited-paths` after adding or moving an `enforced_by` line. Plain `check` accepts a path that is not a file, and a misspelled path never fires the guard.
+
+A function whose `on_change require ReEvaluation` guard can fire on code edits must name its `source`: that is a guard with no `protects` block, or one whose `protects` names something other than a real trait (built-in or declared) or the function's description. Without a `source` the check reports `guarded function has no source` (not in the pinned release yet), because editing its code could never fire the guard.
 
 Counterexample: vague memory that behaves like a waiver.
 
@@ -125,7 +128,7 @@ memory DecisionRefactorConstraint : RefactorConstraint<fn RequestHandler.buildDe
 }
 ```
 
-Smallest fix: state the specific refactor constraint or remove the memory.
+Smallest fix: state the specific refactor constraint or remove the memory. If the memory is already in the base, rewording or removing it is a `decision edit` under `--check-loosening` (not in the pinned release yet), so take it to the memory's owner.
 
 ## Reevaluation
 
@@ -142,6 +145,13 @@ reevaluation DecisionShapeRechecked {
 }
 ```
 
+A guard that this change fires is cleared only by a valid reevaluation written for this change:
+
+- With a base (`--base-ref`), the reevaluation counts only when no base reevaluation has the same summary, so a new date, name, or evidence on an old one does not. This applies to a guard fired by a `source` edit, an `enforced_by` test edit, or a `change` entry the change adds or rewrites; an entry carried over unchanged from the base accepts any valid reevaluation. The summary rule, and its use for `change` entries, are not in the pinned release yet; there, a reevaluation with any field changed counts, and a `change` entry accepts any valid reevaluation.
+- Without a base, a guard fired by a `source` or test edit needs a reevaluation declared in a `.shape` file in the changed-file list; one fired by a `change` entry accepts any valid reevaluation.
+
+Write the summary to say how the change keeps the memory's summary, for example "The rewritten merge still sorts autosaves by timestamp before it applies them." for `MergeRefactorConstraint`. If the change does not keep it, write no reevaluation and ask the owner.
+
 Counterexample: incomplete reevaluation.
 
 ```shape
@@ -152,15 +162,16 @@ reevaluation DecisionShapeRechecked {
 }
 ```
 
-Smallest fix: include `evidence`, `reviewer`, and `decided_on`, and make sure `satisfies` points to an existing memory or rationale.
+Smallest fix: include `evidence`, `reviewer`, and `decided_on`, make sure `satisfies` points to an existing memory or rationale, and rewrite the summary to say how the change keeps the memory's summary. If the change does not keep it, ask the owner instead.
 
 ## Property-Level and Transform Guards
 
-A `guards on_change require ...` clause fires when its target changes without a satisfying reevaluation. Pair it with `protects` to scope what counts as a change:
+A `guards on_change require ...` clause fires when its target changes without a satisfying reevaluation: on a `change` entry that modifies or removes the target, and, with a changed-file list, on an edit to the guarded function's `source` file or to a test the context lists in `enforced_by`. A `modify component` or `remove component` entry fires the guards of each function it rewrites or drops, but not of one it restates unchanged (not in the pinned release yet; there a `modify component` entry that rewrites a guarded function passes, so run `shp explain Editor.mergeAutosaves` on each function it rewrites and treat the guards it lists as fired). Editing the guarded declaration in place in the model, with no `change` entry, fires nothing. Pair the guard with `protects` to scope what counts as a change:
 
 - `protects shape <Trait>` makes the guard fire only when that exact shape trait is removed from the target (a precise diagnostic naming the trait), instead of on any change.
 - `protects description` (function targets) makes the guard fire when a required description is dropped.
-- With no detectable `protects` clause — or a free-form `protects shape <label>` that is not a real trait — the guard falls back to coarse matching and fires on any modify/remove of the target.
+- With either, an edit to the function's `source` file no longer fires the guard; an edit to an `enforced_by` test still does.
+- With no detectable `protects` clause — or a free-form `protects shape <label>` that is not a real trait — the guard falls back to coarse matching and fires on any modify/remove of the target and on any edit to its `source` file.
 
 ```shape
 memory BuildDecisionShape : RefactorConstraint<fn RequestHandler.buildDecision> {
@@ -309,4 +320,25 @@ memory PurgeDeleteConstraint : RefactorConstraint<fn AuditStore.purgeOldEvents> 
 }
 ```
 
-Smallest fix: fix the effect or policy. Do not use rationale, memory, or reevaluation as a waiver.
+Smallest fix: change the code so it no longer hard-deletes `AuditEvent`, then update the effect to match. If the forbid itself should change, stop and ask its owner; do not edit the trait or rule. Do not use rationale, memory, or reevaluation as a waiver.
+
+## Rule and Resource Reasons
+
+A rule, and a resource whose traits hold final forbids, record decisions too. Give each a `rationale` (with `why`) or a `memory` that names an owner and has a `summary` written for whoever meets the error: what would break, and for whom. Each error the rule raises then quotes it on a `Decision` line that names the owner. A context on a rule satisfies no required context and needs no guard.
+
+```shape
+rule no_feed_to_drafts {
+  forbid path Feed -> PrivateDraft over calls or provides
+}
+
+rationale DraftsStayPrivate : DesignRationale<rule no_feed_to_drafts> {
+  applies_to rule no_feed_to_drafts
+  why DraftsArePrivate
+  summary "Unpublished drafts belong to their writer, so the public feed must never reach them."
+  who {
+    owner EditorTeam
+  }
+}
+```
+
+A context on a resource, such as `DesignRationale<resource Revision>` with `applies_to resource Revision`, does the same for the `forbidden effect` and `forbidden effect in source` errors of the resource's final forbids. The pinned release accepts both targets and lists them under `shp memory` with their owner; the `Decision` line is not in the pinned release yet.

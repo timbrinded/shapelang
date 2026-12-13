@@ -37,6 +37,8 @@ The PowerShell installer prints the equivalent `$env:PATH = "<dir>;$env:PATH"` l
 shp --version
 ```
 
+The sample output on this page comes from the current `shp` source. The pinned release leaves out the parts marked as not in the pinned release yet, and words a few lines differently, such as the `Required:` line of a coverage error.
+
 ## Write a first model
 
 In the writing app, each save in the editor appends a revision to the document's history, and history is append-only so that edits can always be recovered. Revisions live in the `revisions` table, and the code that touches them is under `src/history/`. Create `shape/history.shape` in your repository:
@@ -94,7 +96,7 @@ Each declaration is a claim:
 - `fn appendRevision` summarises a source function; it is not an implementation. `effects complete { ... }` claims that the listed effects are all the function has.
 - `source` and `evidence` are refs written `tag("path#symbol")`. `source` points at the function, and `evidence` at the code behind one effect. Reviewers follow the refs to check the claim, and coverage uses their paths to match changed files to the model. Prefer `#symbol` anchors to line numbers, which go stale.
 - `implementation RevisionLogImpl` governs the files under `src/history/`. With `on_change require shape_update`, a change to any of them must come with a Shape update or an attestation; without it, nothing ties the code to the model and the gate below cannot fail.
-- `rationale RevisionsAreRecoverable` records why the decision exists and who owns it. Errors that come from the decision quote it, so the person who meets the error knows what it protects and whom to ask.
+- `rationale RevisionsAreRecoverable` records why the decision exists and who owns it. Errors that come from the decision quote it on a `Decision` line (not in the pinned release yet), so the person who meets the error knows what it protects and whom to ask.
 
 Structural links between components, such as the editor calling the revision log, are top-level `relation` declarations, never members of a component. See [Relations and Graph Rules](/shapelang/concepts/relations/).
 
@@ -110,7 +112,7 @@ shp check
 Shape check passed.
 ```
 
-With no file arguments, `shp check` loads every `shape/**/*.shape` file under the working directory as one Shape model. File arguments replace that discovery: `shp check shape/history.shape` checks only that file. With no `shape/` directory, `shp check` warns that it found no Shape files and checked nothing; once it is given a changed-file list or a base, that warning becomes an error. The [CLI Reference](/shapelang/reference/cli/) has the full discovery rules.
+With no file arguments, `shp check` loads every `shape/**/*.shape` file under the working directory as one Shape model. File arguments replace that discovery: `shp check shape/history.shape` checks only that file. With no `shape/` directory, `shp check` warns that it found no Shape files and checked nothing; once it is given a changed-file list or a base, that warning becomes an error. The warning and the error are not in the pinned release yet; there, `shp check` prints `Shape check passed.` without checking anything. The [CLI Reference](/shapelang/reference/cli/) has the full discovery rules.
 
 Check the formatting too:
 
@@ -275,7 +277,7 @@ caused by:
 Errors from recorded decisions: forbidden effect. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-The first line names the check that failed. The three sentences trace the chain from the function's claim, through the resource's trait, to the final forbid, and `evidence:` repeats the effect's ref. The `Decision` line quotes the rationale behind the forbid. `caused by:` lists the declaration behind each step and where it came from. With `--check-source-effects`, the same delete is not reported a second time, because the function that cites `src/history/purge.ts` already declares it. [Diagnostics](/shapelang/reference/diagnostics/) explains every diagnostic.
+The first line names the check that failed. The three sentences trace the chain from the function's claim, through the resource's trait, to the final forbid, and `evidence:` repeats the effect's ref. The `Decision` line quotes the rationale behind the forbid. `caused by:` lists the declaration behind each step and where it came from. The closing line names the errors that come from recorded decisions and says how to clear them. Both lines are not in the pinned release yet, which prints the same error without them. With `--check-source-effects`, the same delete is not reported a second time, because the function that cites `src/history/purge.ts` already declares it. [Diagnostics](/shapelang/reference/diagnostics/) explains every diagnostic.
 
 ![shp check rejects a function whose effects are unknown, then rejects each targeted effect that a trait on its resource finally forbids, and only then asks whether the component grants the effect.](../../../assets/diagrams/effect-check.svg)
 
@@ -292,8 +294,8 @@ Effects without a resource target skip steps 2 and 3. `HardDelete<Revision>` has
 Nothing in the model waives a final forbid: not a grant, rationale, memory, reevaluation, or attestation. To land the purge, change one of the facts the diagnostic names:
 
 - **Remove the destructive code.** Take the hard delete out of the source, for example by hiding old revisions with a tombstone, then remove its `HardDelete<Revision>` claim and grant from the model.
-- **Change the decision.** If revisions may be deleted after all, the owner named in the `Decision` line removes `AppendOnly` from `Revision`, and reviewers approve that as a design change. With `--check-loosening`, the gate reports the removal so that it cannot pass unnoticed.
-- **Move the behaviour.** Have the purge act on a resource whose traits do not finally forbid `HardDelete`, and claim the effect against that resource.
+- **Change the decision.** If revisions may be deleted after all, HistoryTeam, the owner that `RevisionsAreRecoverable` names, removes `AppendOnly` from `Revision`, and reviewers approve that as a design change. With `--check-loosening`, the gate reports the removal so that it cannot pass unnoticed.
+- **Move the behaviour.** Have the purge act on a resource whose traits do not finally forbid `HardDelete`, and claim the effect against that resource. That resource must hold different data: `--check-loosening` reports a second resource declared on the `revisions` table as a `decision edit` (not in the pinned release yet).
 
 Never make the check pass by deleting the `HardDelete<Revision>` entry while the code still performs the delete. The summary claims to be complete, so a missing real effect makes the model false. `--check-source-effects` catches that for an obvious delete like this one, and only review catches it for the rest.
 
@@ -349,6 +351,8 @@ The Shape skills ship as a Claude Code plugin. They call the `shp` CLI, so keep 
 /reload-plugins
 ```
 
+The marketplace installs the skills from the repository's default branch, which can be ahead of the pinned `shp`. A skill runs a command or flag that is not in the pinned release yet, such as `shp decisions src/history/purge.ts`, only when `shp --help` lists it.
+
 | Skill | Use it to |
 | --- | --- |
 | `shapelang:shape-lang` | Write, repair, explain, format, and validate `.shape` files |
@@ -357,6 +361,8 @@ The Shape skills ship as a Claude Code plugin. They call the `shp` CLI, so keep 
 | `shapelang:shape-index` | Create or refresh a whole-repository Shape model, when asked to explicitly |
 | `shapelang:shape-review` | Review a code diff for reachable bugs, using the Shape model |
 | `shapelang:unix-system-visualiser` | Generate a browsable visual atlas of an authored Shape model |
+
+`shape-lang`, `shape-contract-preflight`, and `shape-review` treat a recorded decision as outranking the code. When a change would break a rule, trait, memory, or rationale, they change the code, add a reevaluation that says how the change keeps a guarded decision, or stop and ask the decision's owner; they never edit the decision to make a check pass. `shape-index` records such a conflict as a gap for the owner to decide.
 
 A skill's output is advice for the author. Only `shp check` decides whether the model passes.
 
@@ -383,7 +389,7 @@ steps:
 - `fetch-depth: 0` fetches the base branch, which the diff and `--base-ref` read.
 - `--no-renames` lists a moved file's old path as well as its new one, so moving governed code out of `src/history/` cannot hide it from coverage.
 - `--check-cited-paths` fails when the model cites a file that no longer exists.
-- `--check-loosening` fails when the change removes or narrows a recorded decision, such as `AppendOnly` on `Revision`.
+- `--check-loosening` fails when an edit to the rules is what lets the change pass, such as removing `AppendOnly` from `Revision` so that the purge above passes. Not in the pinned release yet: it also fails when the change removes or narrows any recorded decision, even when nothing depends on it.
 - `--check-source-effects` fails on the purge above, whatever the model says about it. It is not in the pinned release yet; once that release's `shp check --help` lists it, add it to the `shp check` line.
 
 [Keep the Model Current](/shapelang/guides/keep-model-current/) explains how source changes and model updates travel together. [Run Shape in CI](/shapelang/guides/ci/) explains each flag and how to accept a change that the decision's owner asked for.

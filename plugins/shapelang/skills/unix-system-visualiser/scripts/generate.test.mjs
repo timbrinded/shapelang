@@ -148,6 +148,45 @@ describe("Unix System Visualiser generator", () => {
     );
   });
 
+  test("attaches each rationale to the declaration it targets", () => {
+    const inspection = inspectionFixture();
+    inspection.rationales = [
+      rationaleFixture("StateIsRecoverable", { kind: "resource", id: "alpha::State" })
+    ];
+
+    const atlas = buildAtlasModel(inspection);
+    const state = atlas.nodes.find((node) => node.modelId === "alpha::State");
+    expect(state?.rationales.map((rationale) => rationale.id)).toEqual([
+      "alpha::StateIsRecoverable"
+    ]);
+  });
+
+  test("leaves out a rationale that targets a generated function", () => {
+    const inspection = inspectionFixture();
+    inspection.functions.push({
+      id: "generated::Recommender.recommend",
+      name: "recommend",
+      module: "generated",
+      file: "shape/generated.shape",
+      origin: "generated_ast",
+      component: "generated::Recommender",
+      unsafe: false,
+      effectsComplete: true,
+      effects: [],
+      requires: [],
+      shapeTraits: []
+    });
+    inspection.rationales = [
+      rationaleFixture("RecommendStaysPublic", {
+        kind: "fn",
+        id: "generated::Recommender.recommend"
+      })
+    ];
+
+    const atlas = buildAtlasModel(inspection);
+    expect(atlas.nodes.flatMap((node) => node.rationales)).toEqual([]);
+  });
+
   test("rejects unresolved authored references", () => {
     const inspection = inspectionFixture();
     inspection.relations[0].endpoints[1].id = "missing::Service";
@@ -298,6 +337,26 @@ function inspectionFixture() {
     rules: [],
     memories: [],
     stats: {}
+  };
+}
+
+function rationaleFixture(name, target) {
+  return {
+    id: `alpha::${name}`,
+    name,
+    module: "alpha",
+    file: "shape/alpha.shape",
+    origin: "authored",
+    contextType: "DesignRationale",
+    target,
+    why: "Recoverability",
+    summary: "State is never deleted.",
+    owner: "StateTeam",
+    protects: [],
+    guards: [],
+    forbiddenTransforms: [],
+    evidence: [],
+    enforcedBy: [{ language: "test", path: "tests/state.test.ts" }]
   };
 }
 
