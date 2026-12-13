@@ -556,6 +556,13 @@
       ]
     },
     {
+      "module": "shape.generated.ast.packages.shp_checker.src.behavioural.path_decisions_test",
+      "path": "shape/generated/ast/packages/shp-checker/src/behavioural/path-decisions.test.shape",
+      "sources": [
+        "packages/shp-checker/src/behavioural/path-decisions.test.ts"
+      ]
+    },
+    {
       "module": "shape.generated.ast.packages.shp_checker.src.behavioural.rule_loosening_test",
       "path": "shape/generated/ast/packages/shp-checker/src/behavioural/rule-loosening.test.shape",
       "sources": [
@@ -833,6 +840,13 @@
       "path": "shape/generated/ast/packages/shp-checker/src/checker/model.shape",
       "sources": [
         "packages/shp-checker/src/checker/model.ts"
+      ]
+    },
+    {
+      "module": "shape.generated.ast.packages.shp_checker.src.checker.path_decisions",
+      "path": "shape/generated/ast/packages/shp-checker/src/checker/path-decisions.shape",
+      "sources": [
+        "packages/shp-checker/src/checker/path-decisions.ts"
       ]
     },
     {
@@ -1211,6 +1225,20 @@
       "path": "shape/generated/ast/packages/shp-cli/src/commands/coverage/impl.shape",
       "sources": [
         "packages/shp-cli/src/commands/coverage/impl.ts"
+      ]
+    },
+    {
+      "module": "shape.generated.ast.packages.shp_cli.src.commands.decisions.command",
+      "path": "shape/generated/ast/packages/shp-cli/src/commands/decisions/command.shape",
+      "sources": [
+        "packages/shp-cli/src/commands/decisions/command.ts"
+      ]
+    },
+    {
+      "module": "shape.generated.ast.packages.shp_cli.src.commands.decisions.impl",
+      "path": "shape/generated/ast/packages/shp-cli/src/commands/decisions/impl.shape",
+      "sources": [
+        "packages/shp-cli/src/commands/decisions/impl.ts"
       ]
     },
     {

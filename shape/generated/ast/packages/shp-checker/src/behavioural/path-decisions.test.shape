@@ -1,0 +1,49 @@
+module shape.generated.ast.packages.shp_checker.src.behavioural.path_decisions_test
+
+trait GeneratedAstAnchor {
+}
+
+trait GeneratedCandidate {
+}
+
+resource PathDecisionsTestModuleContextNamedAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/behavioural/path-decisions.test.ts#contextNamed")
+  fingerprint ast.semantic_subtree_v1("sha256:40c4f1251c555eb3e7512c85158ae7d1d06136e484ef3c1f7f0ed1349487316b")
+}
+
+resource PathDecisionsTestModuleReportForAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/behavioural/path-decisions.test.ts#reportFor")
+  fingerprint ast.semantic_subtree_v1("sha256:890b350cbae859148b1b2715bcbac7a360e69a2775535b22e8052513bb2234b4")
+}
+
+component PathDecisionsTestModule : GeneratedCandidate {
+  fn contextNamed
+    source ts("packages/shp-checker/src/behavioural/path-decisions.test.ts#contextNamed")
+    effects unknown
+  fn reportFor
+    source ts("packages/shp-checker/src/behavioural/path-decisions.test.ts#reportFor")
+    effects unknown
+}
+
+relation PathDecisionsTestModuleContextNamedGeneratedFromPathDecisionsTestModuleContextNamedAstAnchor {
+  kind generated_from
+  connects PathDecisionsTestModule -> PathDecisionsTestModuleContextNamedAstAnchor
+  roles { PathDecisionsTestModule as generated, PathDecisionsTestModuleContextNamedAstAnchor as syntax }
+  expects PathDecisionsTestModuleContextNamedAstAnchor fingerprint ast.semantic_subtree_v1("sha256:40c4f1251c555eb3e7512c85158ae7d1d06136e484ef3c1f7f0ed1349487316b")
+  summary "fn PathDecisionsTestModule.contextNamed generated from typescript function_declaration at packages/shp-checker/src/behavioural/path-decisions.test.ts#contextNamed."
+}
+
+relation PathDecisionsTestModuleReportForGeneratedFromPathDecisionsTestModuleReportForAstAnchor {
+  kind generated_from
+  connects PathDecisionsTestModule -> PathDecisionsTestModuleReportForAstAnchor
+  roles { PathDecisionsTestModule as generated, PathDecisionsTestModuleReportForAstAnchor as syntax }
+  expects PathDecisionsTestModuleReportForAstAnchor fingerprint ast.semantic_subtree_v1("sha256:890b350cbae859148b1b2715bcbac7a360e69a2775535b22e8052513bb2234b4")
+  summary "fn PathDecisionsTestModule.reportFor generated from typescript function_declaration at packages/shp-checker/src/behavioural/path-decisions.test.ts#reportFor."
+}
+
+implementation PathDecisionsTestModuleImpl {
+  paths {
+    "packages/shp-checker/src/behavioural/path-decisions.test.ts"
+  }
+  conforms_to PathDecisionsTestModule
+}

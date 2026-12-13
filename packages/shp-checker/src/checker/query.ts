@@ -51,9 +51,14 @@ import { targetsEqual } from "../targets.ts";
 import { decisionsForTarget } from "./decisions.ts";
 import { classifyProtectedProperty } from "./rules/guards.ts";
 
+/**
+ * `shp memory`: each rationale and memory under the target it applies to, one
+ * heading per target. A rule's heading is followed by its clauses once, and a
+ * rule with no rationale or memory is listed too, so every rule appears.
+ */
 export function listMemoryGuardsShapeModules(modules: ShapeModule[] | CheckModuleInput[]): string {
   const model = lowerShapeModules(modules);
-  const entries = [
+  const entries: { target: ShapeTarget; lines: string[] }[] = [
     ...[...model.rationales.values()].map((rationale) => ({
       target: rationale.appliesTo ?? rationale.target,
       lines: formatRationaleMemoryListEntry(rationale, model)
@@ -62,19 +67,60 @@ export function listMemoryGuardsShapeModules(modules: ShapeModule[] | CheckModul
       target: memory.appliesTo ?? memory.target,
       lines: formatMemoryListEntry(memory, model)
     }))
-  ].sort((left, right) =>
-    `${formatTarget(left.target)}:${left.lines[0]}`.localeCompare(
-      `${formatTarget(right.target)}:${right.lines[0]}`
-    )
+  ];
+  const rulesWithContext = new Set(
+    entries.flatMap(({ target }) => (target.kind === "rule" ? [target.name] : []))
+  );
+  entries.push(
+    ...model.rules
+      .filter((rule) => !rulesWithContext.has(rule.name))
+      .map((rule) => ({
+        target: { kind: "rule" as const, name: rule.name },
+        lines: ["no memory or rationale"]
+      }))
+  );
+  // Sort by the heading users read, then by the qualified target, so the
+  // entries of two modules' same-named declarations stay in separate runs.
+  entries.sort(
+    (left, right) =>
+      formatTarget(left.target).localeCompare(formatTarget(right.target)) ||
+      compareCodepointStrings(left.target.name, right.target.name) ||
+      left.lines.join("\n").localeCompare(right.lines.join("\n"))
   );
 
   if (entries.length === 0) {
     return "Memory Guards\n\nNo active memory guards.\n";
   }
 
+  // Targets whose short heading another target shares print their qualified name.
+  const targetsByHeading = new Map<string, Set<string>>();
+  for (const { target } of entries) {
+    const heading = formatTarget(target);
+    targetsByHeading.set(
+      heading,
+      (targetsByHeading.get(heading) ?? new Set<string>()).add(target.name)
+    );
+  }
+
+  const rules = new Map(model.rules.map((rule) => [rule.name, rule]));
   const lines = ["Memory Guards", ""];
+  let heading: string | undefined;
   for (const entry of entries) {
-    lines.push(formatTarget(entry.target), ...entry.lines.map((line) => `  ${line}`), "");
+    const key = `${entry.target.kind}:${entry.target.name}`;
+    if (key !== heading) {
+      heading = key;
+      const shortHeading = formatTarget(entry.target);
+      lines.push(
+        (targetsByHeading.get(shortHeading)?.size ?? 0) > 1
+          ? `${entry.target.kind} ${entry.target.name}`
+          : shortHeading
+      );
+      const rule = entry.target.kind === "rule" ? rules.get(entry.target.name) : undefined;
+      if (rule !== undefined) {
+        lines.push("  clauses:", ...ruleMemberLines(rule).map((member) => `    ${member}`));
+      }
+    }
+    lines.push(...entry.lines.map((line) => `  ${line}`), "");
   }
   return `${lines.join("\n").trimEnd()}\n`;
 }
@@ -304,6 +350,8 @@ export function explainShapeModules(
       model,
       lines
     );
+    appendFunctionDecisions(component.name, [...component.functions.keys()], model, lines);
+    appendComponentRules(component.name, model, lines);
     appendIncidence(component.name, model, lines);
     return `${lines.join("\n")}\n`;
   }
@@ -731,6 +779,64 @@ function appendEffectFunctions(resource: string, model: Model, lines: string[]):
   lines.push("", "  functions with effects:", ...entries.sort(compareCodepointStrings));
 }
 
+/**
+ * Appends the "decisions on functions" section: the Decision line of each
+ * rationale and memory on one of the component's functions, with its target.
+ */
+function appendFunctionDecisions(
+  component: string,
+  functions: readonly string[],
+  model: Model,
+  lines: string[]
+): void {
+  const entries = [...functions].sort(compareCodepointStrings).flatMap((name) => {
+    const target = functionTarget(component, name);
+    return decisionsForTarget(target, model).flatMap((decision) => [
+      `    ${formatDecisionLine(decision)}`,
+      `      applies to ${formatTarget(target)}`
+    ]);
+  });
+  if (entries.length > 0) {
+    lines.push("", "  decisions on functions:", ...entries);
+  }
+}
+
+/**
+ * Appends the "rules" section: the clauses that name the component, `forbid
+ * path` from or to it and `forbid provides ... except` it, and the `forbid
+ * hypercycle` clauses over a relation kind it takes part in.
+ */
+function appendComponentRules(component: string, model: Model, lines: string[]): void {
+  const incidentKinds = new Set(
+    (model.hypergraph.incidence.get(component) ?? []).flatMap(
+      (name) => model.hypergraph.edges.get(name)?.kind ?? []
+    )
+  );
+  const rules = model.rules
+    .map((rule) => ({
+      name: rule.name,
+      members: ruleMemberLines({
+        ...rule,
+        whenHas: [],
+        forbidEffects: [],
+        forbidProvides: rule.forbidProvides.filter((forbid) => forbid.except === component),
+        forbidHypercycles: rule.forbidHypercycles.filter((forbid) =>
+          forbid.kinds.length === 0
+            ? incidentKinds.size > 0
+            : forbid.kinds.some((kind) => incidentKinds.has(kind))
+        ),
+        forbidPaths: rule.forbidPaths.filter(
+          (forbid) => forbid.source === component || forbid.target === component
+        )
+      })
+    }))
+    .filter((rule) => rule.members.length > 0)
+    .sort((left, right) => compareCodepointStrings(left.name, right.name));
+  if (rules.length > 0) {
+    lines.push("", "  rules:", ...ruleLines(rules).map((line) => `    ${line}`));
+  }
+}
+
 function appendIncidence(vertex: string, model: Model, lines: string[]): void {
   const incident = (model.hypergraph.incidence.get(vertex) ?? [])
     .map((name) => model.hypergraph.edges.get(name))
@@ -896,8 +1002,18 @@ function formatRuleExplanation(rule: RuleInfo, model: Model): string {
   return lines.join("\n");
 }
 
+/** Each rule's name, then its members indented beneath it. */
+export function ruleLines(
+  rules: readonly { name: string; members: readonly string[] }[]
+): string[] {
+  return rules.flatMap((rule) => [
+    `rule ${displaySymbol(rule.name)}`,
+    ...rule.members.map((member) => `  ${member}`)
+  ]);
+}
+
 /** A rule's members in Shape syntax, grouped by member kind. */
-function ruleMemberLines(rule: RuleInfo): string[] {
+export function ruleMemberLines(rule: RuleInfo): string[] {
   return [
     ...rule.whenHas.map((when) => `when ${when.subject} has ${displaySymbol(when.trait)}`),
     ...rule.forbidEffects.map(

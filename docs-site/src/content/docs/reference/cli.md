@@ -14,6 +14,7 @@ This page describes `shp` as built from the main branch, which can be ahead of t
 | [`attest prune`](#shp-attest-prune) | Delete the attestations that are unchanged from a base model. |
 | [`fmt`](#shp-fmt) | Rewrite Shape files in canonical form, or check that they already are. |
 | [`explain`](#shp-explain) | Print the derived facts and incident relations for one symbol. |
+| [`decisions`](#shp-decisions) | List the recorded decisions that apply to files, and whether editing them needs a reevaluation. |
 | [`graph`](#shp-graph) | Print the relation hypergraph, one symbol's incident relations, or aggregate counts. |
 | [`inspect`](#shp-inspect) | Export the effective Shape model as deterministic, versioned JSON. |
 | [`lsp`](#shp-lsp) | Serve diagnostics and editor requests over the Language Server Protocol. |
@@ -26,7 +27,7 @@ This page describes `shp` as built from the main branch, which can be ahead of t
 
 ## File discovery
 
-With no file arguments, the commands that read the Shape model (`check`, `coverage`, `fmt`, `explain`, `graph`, `inspect`, `memory`, and `obligations`) read every file matching `shape/**/*.shape` under the working directory. The scan is recursive, sorted, and includes vendored domain packs under `shape/vendor/` (see [Domain Packs](/shapelang/guides/domain-packs/)). Explicit file arguments replace discovery entirely: only the named files are read, so omitting a file drops its declarations and rules from the check.
+With no file arguments, the commands that read the Shape model (`check`, `coverage`, `fmt`, `explain`, `graph`, `inspect`, `memory`, and `obligations`) read every file matching `shape/**/*.shape` under the working directory. `decisions` always reads that set, because its arguments are the repository files to look up. The scan is recursive, sorted, and includes vendored domain packs under `shape/vendor/` (see [Domain Packs](/shapelang/guides/domain-packs/)). Explicit file arguments replace discovery entirely: only the named files are read, so omitting a file drops its declarations and rules from the check.
 
 `analyze --shape-files` and `author --shape-files` never discover; they read only the comma-separated list they are given. `shp lsp` discovers per workspace folder, as described in [its entry](#shp-lsp).
 
@@ -34,9 +35,9 @@ With no file arguments, the commands that read the Shape model (`check`, `covera
 
 | Code | Meaning |
 | --- | --- |
-| `0` | The command completed. For `check` and `coverage`, no blocking diagnostic remains; stale-attestation and ungoverned-path warnings never block, and unknown-effects warnings do not block under `--allow-unknown-effects`. For `fmt`, every file is formatted. For `analyze --shape-files`, no warnings. The listing commands (`explain`, `graph`, `memory`, `obligations`, `inspect`) exit `0` whenever their input parses, even when the model has errors or open obligations. Critic advisories and AST warnings also exit `0`. |
-| `1` | Semantic, coverage, binding, or freshness diagnostics; `check` finding no Shape files when given `--changed-files`, `--base-ref`, or `--base-model`; a `fmt` parse failure or unformatted file; analyzer warnings; `ast source` Tree-sitter parse errors without `--allow-parse-errors`, or stale files under `--check`; `update` download, checksum, extraction, version-verification, or replacement failures; unexpected internal errors. |
-| `2` | Unknown or missing flags and arguments; unreadable input files; Shape parse errors in `check`, `coverage`, `explain`, `graph`, `memory`, `obligations`, `inspect`, and `analyze --shape-files`; an invalid `--as-of` date; `inspect` without `--json`; invalid `author` inputs; conflicting `ast` flags and AST generation errors other than parse errors; for `update`, an unsupported platform, an invalid version, a requested version older than the installed one, an invalid `--path` target, or a default target that is a `bun` executable. |
+| `0` | The command completed. For `check` and `coverage`, no blocking diagnostic remains; stale-attestation and ungoverned-path warnings never block, and unknown-effects warnings do not block under `--allow-unknown-effects`. For `fmt`, every file is formatted. For `analyze --shape-files`, no warnings. The listing commands (`explain`, `decisions`, `graph`, `memory`, `obligations`, `inspect`) exit `0` whenever their input parses, even when the model has errors or open obligations. Critic advisories and AST warnings also exit `0`. |
+| `1` | Semantic, coverage, binding, or freshness diagnostics; `check` finding no Shape files when given `--changed-files`, `--base-ref`, or `--base-model`; `decisions` finding no Shape files; a `fmt` parse failure or unformatted file; analyzer warnings; `ast source` Tree-sitter parse errors without `--allow-parse-errors`, or stale files under `--check`; `update` download, checksum, extraction, version-verification, or replacement failures; unexpected internal errors. |
+| `2` | Unknown or missing flags and arguments; unreadable input files; Shape parse errors in `check`, `coverage`, `explain`, `decisions`, `graph`, `memory`, `obligations`, `inspect`, and `analyze --shape-files`; an invalid `--as-of` date; `inspect` without `--json`; `decisions` with neither a path nor `--changed-files`, or with a directory as a path; invalid `author` inputs; conflicting `ast` flags and AST generation errors other than parse errors; for `update`, an unsupported platform, an invalid version, a requested version older than the installed one, an invalid `--path` target, or a default target that is a `bun` executable. |
 
 Successful output goes to stdout and failing output to stderr, with these exceptions:
 
@@ -278,6 +279,7 @@ Prints the derived facts and incident relations for one symbol.
 What each kind prints:
 
 - A function, component, or resource: its traits, required context, the rationale and memory that target it, the contexts that guard it with each one's summary under `memory guards:`, its effects, and its relations. A resource also lists, under `functions with effects:`, each authored function whose complete effects name it, as `Component.fn: Read<Resource>`; a `forbid path` over `provides` treats these as steps to the resource. This list is not in the pinned release yet.
+- A component also lists, under `decisions on functions:`, the `Decision` line of each rationale and memory on one of its functions, with the function it applies to, and under `rules:` the rule clauses that bind it: a `forbid path` from or to it, a `forbid provides ... except` it, and a `forbid hypercycle` over a relation kind it takes part in. Both sections are not in the pinned release yet.
 - A `rationale` or `memory`: its type, target, `status`, `confidence`, owner, `review_by`, `why`, `summary`, `protects` entries, guards, `enforced_by` tests, `evidence`, `observed`, and the reevaluations that satisfy it, newest first. A reevaluation that fails validation, and so satisfies no guard, is marked `(invalid: REASONS)`. A `protects` entry `shape NAME` that the checker cannot match against a change ([Narrowing a guard with protects](/shapelang/concepts/design-memory/#narrowing-a-guard-with-protects)) is marked `(label only; guard fires on any change)`, or `(label only; not checked)` when the context has no reevaluation guard.
 - A `rule`: its members in Shape syntax, then a `Decision` line for each rationale or memory that targets the rule.
 - A `reevaluation`: what it satisfies, its `outcome`, `reviewer`, `approver`, `decided_on`, `summary`, and `evidence`, then `invalid:` and the reasons when it fails validation.
@@ -325,6 +327,90 @@ editor::MergeRechecked
   evidence:
     test("editor/out-of-order-autosaves.test.ts")
 ```
+
+## shp decisions
+
+```text
+shp decisions [--changed-files changed.txt] [--expand-reachable-rules] [paths...]
+```
+
+Lists the recorded decisions that apply to repository files: what a change to them must preserve, and whether `shp check --changed-files` will require a reevaluation for it. It reads the model from `shape/**/*.shape`. The command is not in the pinned release yet; use it once `shp --help` lists it.
+
+| Flag | Meaning |
+| --- | --- |
+| `--changed-files changed.txt` | A changed-file list, in the format described under [`shp check`](#shp-check). Its paths are looked up with any `paths` given. Each line is read as a whole path, as `shp check` reads it. |
+| `--expand-reachable-rules` | Print in full the rules that bind a path only through reachability, described under `rules:` below. |
+| `paths...` | Repository files to look up. An `#anchor` or `:line` suffix is ignored. A directory is a usage error: list the files under it instead. |
+
+Give at least one path or `--changed-files`; with neither, the command exits `2`. Each distinct path gets one block, in sorted order, so the output does not depend on the order of the arguments. A block lists:
+
+- `functions:` each authored function whose `source` or effect `evidence` names the path, marked `source`, `effect evidence`, or both;
+- `implementations:` each implementation whose `paths` glob matches the path, with its `conforms_to` component and `on_change` requirement;
+- `memories and rationales:` the `Decision` line, as failures print it, for each rationale or memory on one of those functions or implementations, on their components, on a resource those components own or the functions' effects name, on a relation with one of those components or resources at an end, or on one of the rules below, and for each one that lists the path in `enforced_by`. Under it, `reevaluation required if this path changes:` says `yes` when `shp check --changed-files` fires the guard for this path alone, because the path is the guarded function's `source` or an enforcing test, or when a `change` entry in the model already fires it, and `no` with the reason otherwise. An effect `evidence` match is `no`: guards fire on the function's `source`. The answer reads the model as it is now. `shp check` with a base model differs in two ways: it also fires on the `source` and enforcing tests the base listed, and it does not fire a memory or rationale the change adds;
+- `memories and rationales on functions of the implemented components:` when no function names the path but an implementation matches it, the memories and rationales on the functions of the implementation's component, since the file may hold the behaviour they protect;
+- `rules:` each rule with a `forbid path` or effect clause that binds one of those components or resources, with only those clauses. A `forbid path` clause binds the components and resources it names and every component reachable from its source. A rule that declares a final forbid on one of the resources is printed whole;
+- `rules whose forbidden path could pass through a component here`: each rule bound only because its `forbid path` source reaches one of those components, with no clause that names one of the path's components or resources. Each takes one line, `rule NAME:` and the memories and rationales on it, or `no memory or rationale`, and those memories and rationales are not repeated above unless an edit to the path requires their reevaluation. In a layered model a shared low-level file is reachable from most entry points, so this keeps the report short. `--expand-reachable-rules` lists these rules under `rules:` with their clauses, and their memories and rationales in full. The counts at the end include them either way;
+- `final forbids:` each final forbid on one of those resources, with the trait or rule that declares it;
+- `bindings:` each binding whose `when_changed` glob matches the path, with the files it requires to change too and the attestations it accepts instead.
+
+A block whose declarations carry none of these ends with `no memory, rationale, rule or final forbid names these declarations`.
+
+When a path reaches a component, an `every component` block follows the paths. It lists each `forbid provides` and `forbid hypercycle` rule, which bind any component whatever its relations, and the memories and rationales on them.
+
+A path that no function, implementation, binding or `enforced_by` test names prints `PATH: no function, implementation, binding or enforced_by test in the model names this path (model silence is not evidence either way)`. Silence does not mean the change is safe; it means the model ties no decision to the file. The model may still cite the file elsewhere, for example as reevaluation evidence or in a binding's `require_changed`. Declarations in generated AST modules are left out.
+
+The output ends with the number of decisions in play, the memories and rationales that will need a reevaluation if the paths change, and what to do about them. The command exits `0` whatever the model says about the paths, and `1` when it finds no Shape file under `shape/`, so an empty answer never stands for a model it did not read. To gate a change, run `shp check`.
+
+```text
+$ shp decisions src/editor/merge.ts src/editor/ordering.ts src/feed/feed.ts docs/editor.md
+docs/editor.md: no function, implementation, binding or enforced_by test in the model names this path (model silence is not evidence either way)
+
+src/editor/merge.ts
+  functions:
+    fn Editor.mergeAutosaves (source, effect evidence)
+  implementations:
+    EditorImpl: conforms_to Editor, on_change require shape_update
+  memories and rationales:
+    Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
+      applies to fn Editor.mergeAutosaves, status Explained
+      reevaluation required if this path changes: yes, src/editor/merge.ts is the source of fn Editor.mergeAutosaves
+
+src/editor/ordering.ts
+  implementations:
+    EditorImpl: conforms_to Editor, on_change require shape_update
+  memories and rationales on functions of the implemented components:
+    Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
+      applies to fn Editor.mergeAutosaves, status Explained
+      reevaluation required if this path changes: no, its guard fires when src/editor/merge.ts changes, not this path
+
+src/feed/feed.ts
+  functions:
+    fn Feed.buildFeed (source)
+  implementations:
+    FeedImpl: conforms_to Feed, on_change require shape_update
+  memories and rationales:
+    Decision (rationale DraftsStayPrivate, why DraftsArePrivate, owner EditorTeam): "Unpublished drafts belong to their writer, so the public feed must never reach them."
+      applies to rule no_feed_to_drafts
+      reevaluation required if this path changes: no, the rationale has no on_change require ReEvaluation guard
+  rules:
+    rule no_feed_to_drafts
+      forbid path Feed -> PrivateDraft over calls or provides
+
+every component
+  rules:
+    rule publisher_only_story_endpoint
+      forbid provides StoryEndpoint except Publisher
+  memories and rationales:
+    Decision (rationale OneStoryEndpoint, why SingleAuthority, owner PublishingTeam): "Only the publisher serves stories, so caching, access checks, and takedowns apply in one place."
+      applies to rule publisher_only_story_endpoint
+      reevaluation required if these paths change: no, the rationale has no on_change require ReEvaluation guard
+
+Decisions in play: 3 memories or rationales, 2 rules, 0 final forbids.
+Reevaluation required if these paths change: memory MergeRefactorConstraint.
+Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to make a check pass.
+```
+
+Before a change, `shp decisions --changed-files changed.txt` lists the decisions the whole change touches. The list is what the model records; a decision the model does not record, or a rule clause the command cannot tie to a file, such as a `when ... has` condition, is not in it.
 
 ## shp graph
 
@@ -486,9 +572,9 @@ The server advertises:
 shp memory [files...]
 ```
 
-Lists every `rationale` and `memory` entry, grouped by the target it applies to.
+Lists every `rationale` and `memory` entry, grouped by the target it applies to, and every rule.
 
-Each entry shows its type and, when declared, `status`, `confidence`, `protects`, `owner`, `review_by`, `why`, `summary`, and one `enforced_by` line per enforcing test. A `protects` entry `shape NAME` that the checker cannot match against a change ([Narrowing a guard with protects](/shapelang/concepts/design-memory/#narrowing-a-guard-with-protects)) is marked `(label only; guard fires on any change)`, because it does not narrow the guard, or `(label only; not checked)` when the context has no reevaluation guard. A model with neither kind prints `No active memory guards.`
+Each entry shows its type and, when declared, `status`, `confidence`, `protects`, `owner`, `review_by`, `why`, `summary`, and one `enforced_by` line per enforcing test. A `protects` entry `shape NAME` that the checker cannot match against a change ([Narrowing a guard with protects](/shapelang/concepts/design-memory/#narrowing-a-guard-with-protects)) is marked `(label only; guard fires on any change)`, because it does not narrow the guard, or `(label only; not checked)` when the context has no reevaluation guard. Each target has one heading, and a rule's heading is followed once by its clauses, under `clauses:`. When targets in two modules share a name, each of their headings gives the qualified name, such as `rule feed::no_private_reads`. A rule with no rationale or memory is listed with `no memory or rationale`, so `shp memory` and `shp graph all --kind calls` together answer what may call what. The rule listing and the single heading per target are not in the pinned release yet. A model with no rule, rationale, or memory prints `No active memory guards.`
 
 ```text
 $ shp memory

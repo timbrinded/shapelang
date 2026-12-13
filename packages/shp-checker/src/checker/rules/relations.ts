@@ -358,6 +358,30 @@ export function findShortestPath(
 }
 
 /**
+ * Every vertex `findShortestPath` finds a path to from `source` over the listed
+ * kinds, read from the same cached graph, for a caller that asks about many
+ * targets of one source.
+ */
+export function reachableFrom(
+  model: Model,
+  source: string,
+  kindsFilter: string[]
+): ReadonlySet<string> {
+  const graph = pathTraversalGraph(model, kindsFilter);
+  const reached = new Set<string>();
+  const queue = [source];
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    for (const step of graph.adjacency.get(queue[cursor]!) ?? []) {
+      if (!reached.has(step.to)) {
+        reached.add(step.to);
+        queue.push(step.to);
+      }
+    }
+  }
+  return reached;
+}
+
+/**
  * Path traversal graphs by model and `over` list. A model is not changed once
  * it is lowered, and every path rule with the same `over` list searches the
  * same graph, so it is built once per model rather than once per rule.

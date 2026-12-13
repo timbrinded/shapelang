@@ -530,6 +530,144 @@ component Drafts {
 describe("decision text in queries", () => {
   test(
     lockedIntended(
+      "explain on a component lists the decisions on its functions and the rule clauses that bind it",
+      EXPLAIN
+    ),
+    () => {
+      const editorExplanation = explainShapeModules(input(editor(owned, "")), "Editor");
+      expectOrderedFragments(editorExplanation, [
+        "  kind: component",
+        "  decisions on functions:",
+        '    Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."',
+        "      applies to fn Editor.mergeAutosaves"
+      ]);
+
+      const model = input(feed(draftsStayPrivate));
+      expectOrderedFragments(explainShapeModules(model, "Feed"), [
+        "  rules:",
+        "    rule no_feed_cycles",
+        "      forbid hypercycle over calls",
+        "    rule no_feed_to_drafts",
+        "      forbid path Feed -> PrivateDraft over calls or provides",
+        "  relations:"
+      ]);
+      // Control: the draft store takes part in a calls relation, so the cycle
+      // rule binds it, but no path rule names it, and none of its functions
+      // carries a decision.
+      const storeExplanation = explainShapeModules(model, "DraftStore");
+      expectOrderedFragments(storeExplanation, [
+        "  rules:",
+        "    rule no_feed_cycles",
+        "      forbid hypercycle over calls"
+      ]);
+      expect(storeExplanation).not.toContain("no_feed_to_drafts");
+      expect(storeExplanation).not.toContain("decisions on functions:");
+    }
+  );
+
+  test(
+    lockedIntended(
+      "memory prints each rule's clauses once under its heading and lists rules with no memory or rationale",
+      "docs-site/src/content/docs/reference/cli.md (shp memory)"
+    ),
+    () => {
+      const secondReason = draftsStayPrivate
+        .replace("rationale DraftsStayPrivate", "rationale FeedShowsPublishedWork")
+        .replace("why Privacy", "why Publishing");
+      const listing = listMemoryGuardsShapeModules(input(feed(draftsStayPrivate + secondReason)));
+      expectOrderedFragments(listing, [
+        "rule no_feed_cycles",
+        "  clauses:",
+        "    forbid hypercycle over calls",
+        "  no memory or rationale",
+        "rule no_feed_to_drafts",
+        "  clauses:",
+        "    forbid path Feed -> PrivateDraft over calls or provides",
+        "  rationale DraftsStayPrivate",
+        "  rationale FeedShowsPublishedWork"
+      ]);
+      expect(listing.split("forbid path Feed -> PrivateDraft").length - 1).toBe(1);
+      expect(listing.split("rule no_feed_to_drafts\n").length - 1).toBe(1);
+
+      // Two modules may each declare a rule with the same local name. Each rule
+      // keeps one heading, qualified by its module, with its own clauses and
+      // reasons, even when the reasons' names would sort them between each other.
+      const privateReads = (
+        module: string,
+        component: string,
+        resource: string,
+        reasons: string[]
+      ) => `module ${module}
+
+resource ${resource}
+
+component ${component} {
+  fn read
+    effects complete {
+    }
+}
+
+rule no_private_reads {
+  forbid path ${component} -> ${resource} over calls
+}
+${reasons
+  .map(
+    (reason) => `
+rationale ${reason} : PrivacyDecision<rule no_private_reads> {
+  applies_to rule no_private_reads
+  why Privacy
+  summary "${reason} keeps private writing private."
+  who {
+    owner ${component}Team
+  }
+}
+`
+  )
+  .join("")}`;
+      const twoModules = listMemoryGuardsShapeModules([
+        {
+          module: parseModuleOrThrow(
+            privateReads("feed", "Feed", "PrivateDraft", [
+              "AuthorsKeepDraftsPrivate",
+              "ReadersSeePublishedWork"
+            ]),
+            "shape/feed.shape"
+          ),
+          filePath: "shape/feed.shape"
+        },
+        {
+          module: parseModuleOrThrow(
+            privateReads("search", "Search", "PrivateNote", ["IndexSkipsPrivateNotes"]),
+            "shape/search.shape"
+          ),
+          filePath: "shape/search.shape"
+        }
+      ]);
+      expect(twoModules.split("rule feed::no_private_reads\n").length - 1).toBe(1);
+      expect(twoModules.split("rule search::no_private_reads\n").length - 1).toBe(1);
+      expect(twoModules.split("forbid path Feed -> PrivateDraft").length - 1).toBe(1);
+      expect(twoModules.split("forbid path Search -> PrivateNote").length - 1).toBe(1);
+      expectOrderedFragments(twoModules, [
+        "rule feed::no_private_reads",
+        "  clauses:",
+        "    forbid path Feed -> PrivateDraft",
+        "  rationale AuthorsKeepDraftsPrivate",
+        "  rationale ReadersSeePublishedWork",
+        "rule search::no_private_reads",
+        "  clauses:",
+        "    forbid path Search -> PrivateNote",
+        "  rationale IndexSkipsPrivateNotes"
+      ]);
+
+      // Control: a model with no rules and no recorded reasons has nothing to list.
+      expect(listMemoryGuardsShapeModules(input(history("")))).toBe(
+        "Memory Guards\n\nNo active memory guards.\n"
+      );
+    }
+  );
+
+  test(
+    lockedIntended(
       "explain on a rule prints its members and the decisions that apply to it",
       EXPLAIN
     ),

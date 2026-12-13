@@ -96,6 +96,11 @@ resource RelationsModuleProvidesTargetAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:7dae4cc868272e6176e84a50757dd03aee1ba2332c6b5869593d6dd421a99089")
 }
 
+resource RelationsModuleReachableFromAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#reachableFrom")
+  fingerprint ast.semantic_subtree_v1("sha256:b86f75d6d7ff81670ffdde49b5a330997c2d86846a5718993e06337fa1868945")
+}
+
 resource RelationsModuleShortestCycleFromAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/relations.ts#shortestCycleFrom")
   fingerprint ast.semantic_subtree_v1("sha256:8f818ebcf1fbeaad8448d996f80badf7c27729bd585ebc2f0e55c5e6b2b48a3d")
@@ -185,6 +190,9 @@ component RelationsModule : GeneratedCandidate {
     effects unknown
   fn providesTarget
     source ts("packages/shp-checker/src/checker/rules/relations.ts#providesTarget")
+    effects unknown
+  fn reachableFrom
+    source ts("packages/shp-checker/src/checker/rules/relations.ts#reachableFrom")
     effects unknown
   fn shortestCycleFrom
     source ts("packages/shp-checker/src/checker/rules/relations.ts#shortestCycleFrom")
@@ -351,6 +359,14 @@ relation RelationsModuleProvidesTargetGeneratedFromRelationsModuleProvidesTarget
   roles { RelationsModule as generated, RelationsModuleProvidesTargetAstAnchor as syntax }
   expects RelationsModuleProvidesTargetAstAnchor fingerprint ast.semantic_subtree_v1("sha256:7dae4cc868272e6176e84a50757dd03aee1ba2332c6b5869593d6dd421a99089")
   summary "fn RelationsModule.providesTarget generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#providesTarget."
+}
+
+relation RelationsModuleReachableFromGeneratedFromRelationsModuleReachableFromAstAnchor {
+  kind generated_from
+  connects RelationsModule -> RelationsModuleReachableFromAstAnchor
+  roles { RelationsModule as generated, RelationsModuleReachableFromAstAnchor as syntax }
+  expects RelationsModuleReachableFromAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b86f75d6d7ff81670ffdde49b5a330997c2d86846a5718993e06337fa1868945")
+  summary "fn RelationsModule.reachableFrom generated from typescript function_declaration at packages/shp-checker/src/checker/rules/relations.ts#reachableFrom."
 }
 
 relation RelationsModuleShortestCycleFromGeneratedFromRelationsModuleShortestCycleFromAstAnchor {

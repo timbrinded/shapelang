@@ -192,7 +192,7 @@ export function checkFunctionImplementations(model: Model, repoRoot: string): Se
   return diagnostics;
 }
 
-function isGeneratedAstName(name: string, model: Model): boolean {
+export function isGeneratedAstName(name: string, model: Model): boolean {
   const { moduleName } = splitQualifiedName(name);
   return moduleName !== undefined && model.modules.get(moduleName)?.generatedAst === true;
 }

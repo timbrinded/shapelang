@@ -524,6 +524,17 @@ component ShpCli {
       Read<SystemClock>
         evidence ts("packages/shp-cli/src/freshness.ts")
     }
+  fn listDecisions
+    source ts("packages/shp-cli/src/commands/decisions/impl.ts#decisions")
+    description "Runs shp decisions: reads the paths given and the lines of an optional --changed-files list, reads the default shape/**/*.shape model, and prints the checker's decisions report to stdout, passing the list's lines apart from the positional paths so they are read whole, and --expand-reachable-rules to print in full the rules bound only through reachability. It exits 2 when given neither a path nor --changed-files, or a directory as a path, before reading the model, and 1 when no Shape file is found, so an empty answer never stands for a model that was not read."
+    effects complete {
+      Read<ChangedFileList>
+        evidence ts("packages/shp-cli/src/commands/decisions/impl.ts#decisions")
+      Read<DiagnosticText>
+        evidence ts("packages/shp-cli/src/commands/decisions/command.ts")
+      Read<ShapeSource>
+        evidence ts("packages/shp-cli/src/commands/decisions/impl.ts#decisions")
+    }
   fn listRepositoryFiles
     source ts("packages/shp-cli/src/git.ts#repositoryFiles")
     description "Lists tracked and untracked, non-ignored files for check --check-cited-paths, relative to the working directory, leaving out tracked files git reports deleted so files outside a sparse checkout still count."
@@ -573,6 +584,8 @@ component ShpCli {
         evidence ts("packages/shp-cli/src/commands/coverage/impl.ts")
       Read<ChangedFileList>
         evidence ts("packages/shp-cli/src/commands/author/impl.ts")
+      Read<ChangedFileList>
+        evidence ts("packages/shp-cli/src/commands/decisions/impl.ts#decisions")
       Read<DiagnosticText>
         evidence ts("packages/shp-cli/src/commands/analyze/command.ts")
       Read<DiagnosticText>
@@ -589,6 +602,8 @@ component ShpCli {
         evidence ts("packages/shp-cli/src/commands/check/command.ts")
       Read<DiagnosticText>
         evidence ts("packages/shp-cli/src/commands/coverage/command.ts")
+      Read<DiagnosticText>
+        evidence ts("packages/shp-cli/src/commands/decisions/command.ts")
       Read<DiagnosticText>
         evidence ts("packages/shp-cli/src/commands/explain/command.ts")
       Read<DiagnosticText>
@@ -647,6 +662,8 @@ component ShpCli {
         evidence ts("packages/shp-cli/src/commands/ast/impl.ts")
       Read<ShapeSource>
         evidence ts("packages/shp-cli/src/commands/author/impl.ts")
+      Read<ShapeSource>
+        evidence ts("packages/shp-cli/src/commands/decisions/impl.ts#decisions")
       Read<ShapeSource>
         evidence ts("packages/shp-cli/src/lsp/server.ts")
       Read<ShapeSource>
@@ -1281,9 +1298,4 @@ reevaluation UpdateRuntimeAssetsRechecked {
   decided_on "2026-05-28"
   evidence test("packages/shp-cli/src/update.test.ts")
   evidence ts("packages/shp-cli/src/commands/update/impl.ts")
-}
-
-attest no_shape_change {
-  source ts("packages/shp-cli/src/commands/check/command.ts")
-  reason "Only the check help text changes: it now says that --check-loosening reads a relation moved from a prelude kind to a custom kind with its base kind, and a new custom-kind relation as calls or provides, and reports either as rule loosening when that reading breaks a rule. The command's flags and what it calls are unchanged."
 }

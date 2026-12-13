@@ -11,6 +11,7 @@ import { attestCommand } from "./commands/attest/command";
 import { authorCommand } from "./commands/author/command";
 import { checkCommand } from "./commands/check/command";
 import { coverageCommand } from "./commands/coverage/command";
+import { decisionsCommand } from "./commands/decisions/command";
 import { explainCommand } from "./commands/explain/command";
 import { fmtCommand } from "./commands/fmt/command";
 import { graphCommand } from "./commands/graph/command";
@@ -31,6 +32,7 @@ const root = buildRouteMap({
     author: authorCommand,
     check: checkCommand,
     coverage: coverageCommand,
+    decisions: decisionsCommand,
     explain: explainCommand,
     fmt: fmtCommand,
     graph: graphCommand,

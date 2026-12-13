@@ -7,7 +7,7 @@ import {
 } from "@shape/shp-checker";
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -453,4 +453,141 @@ reevaluation DraftsStayPrivateRechecked {
       expect(bare.reevaluations).toEqual([]);
     }
   );
+});
+
+// `shp decisions` reads the model from the working directory, so these tests
+// run it in the escape corpus base, a small writing-app repository with a
+// committed model. The behavioural suite owns what the report lists
+// (packages/shp-checker/src/behavioural/path-decisions.test.ts); these tests
+// own the command's inputs, exit codes and determinism across processes.
+describe("shp decisions", () => {
+  const DECISIONS = "docs-site/src/content/docs/reference/cli.md shp decisions";
+  const corpusBase = resolve(repoRoot, "fixtures/escapes/base");
+
+  test(`[locked-intended] decisions with neither a path nor --changed-files exits 2 before reading the model — anchor: ${DECISIONS}`, async () => {
+    const directory = await mkdtemp(join(tmpdir(), "shp-decisions-usage-"));
+    try {
+      // No model in this directory: a usage error must win over the model check.
+      const result = await runCli(["decisions"], cliPath, directory);
+      expect(result.exitCode).toBe(2);
+      expect(result.stdout).toBe("");
+      expect(result.stderr.trim()).toBe(
+        "error: decisions needs at least one path or --changed-files"
+      );
+
+      // Control: with a path the same directory reaches the model check,
+      // which fails with 1 because no model was read.
+      const noModel = await runCli(["decisions", "src/editor/merge.ts"], cliPath, directory);
+      expect(noModel.exitCode).toBe(1);
+      expect(noModel.stdout).toBe("");
+      expect(noModel.stderr).toContain("no Shape files found under shape/");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  test(`[locked-intended] decisions given a directory exits 2 instead of reporting silence about files the model governs — anchor: ${DECISIONS}`, async () => {
+    for (const directory of ["src/editor", "src/editor/"]) {
+      const result = await runCli(["decisions", directory], cliPath, corpusBase);
+      expect({ directory, exitCode: result.exitCode, stdout: result.stdout }).toEqual({
+        directory,
+        exitCode: 2,
+        stdout: ""
+      });
+      expect(result.stderr.trim()).toBe(
+        `error: decisions takes file paths, and ${directory} is a directory; list the files under it`
+      );
+    }
+
+    // Control: a file in that directory is answered.
+    const file = await runCli(["decisions", "src/editor/merge.ts"], cliPath, corpusBase);
+    expect(file.exitCode).toBe(0);
+    expect(file.stdout).toContain("memory MergeRefactorConstraint");
+  });
+
+  test(`[locked-intended] decisions reads paths from --changed-files and prints the same bytes whatever the argument order — anchor: ${DECISIONS}`, async () => {
+    const directory = await mkdtemp(join(tmpdir(), "shp-decisions-list-"));
+    try {
+      const list = join(directory, "changed.txt");
+      await writeFile(list, "src/feed/feed.ts\nsrc/editor/merge.ts\n");
+      const fromList = await runCli(["decisions", "--changed-files", list], cliPath, corpusBase);
+      const fromArguments = await runCli(
+        ["decisions", "src/editor/merge.ts", "src/feed/feed.ts"],
+        cliPath,
+        corpusBase
+      );
+      const mixed = await runCli(
+        ["decisions", "--changed-files", list, "src/feed/feed.ts"],
+        cliPath,
+        corpusBase
+      );
+      expect(fromList.exitCode).toBe(0);
+      expect(fromList.stderr).toBe("");
+      expect(fromArguments.stdout).toBe(fromList.stdout);
+      expect(mixed.stdout).toBe(fromList.stdout);
+      expect(fromList.stdout).toContain(
+        "reevaluation required if this path changes: yes, src/editor/merge.ts is the source of fn Editor.mergeAutosaves"
+      );
+
+      // Control: a different path set prints a different report.
+      const other = await runCli(["decisions", "src/history/purge.ts"], cliPath, corpusBase);
+      expect(other.exitCode).toBe(0);
+      expect(other.stdout).not.toBe(fromList.stdout);
+      expect(other.stdout).toContain("Revision: HardDelete<Revision> (trait AppendOnly)");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  test(`[locked-intended] decisions --expand-reachable-rules prints in full a rule that binds the path only through reachability — anchor: ${DECISIONS}`, async () => {
+    const directory = await mkdtemp(join(tmpdir(), "shp-decisions-reachable-"));
+    try {
+      await mkdir(join(directory, "shape"));
+      await writeFile(
+        join(directory, "shape/feed.shape"),
+        `module feed
+
+resource PrivateDraft
+
+component Feed {
+}
+
+component Ranker {
+}
+
+relation FeedCallsRanker {
+  kind calls
+  connects Feed -> Ranker
+}
+
+implementation RankerImpl {
+  paths {
+    "src/ranking/**/*.ts"
+  }
+  conforms_to Ranker
+  on_change require shape_update
+}
+
+rule no_feed_to_drafts {
+  forbid path Feed -> PrivateDraft over calls or provides
+}
+`
+      );
+      const clause = "      forbid path Feed -> PrivateDraft over calls or provides";
+      const collapsed = await runCli(["decisions", "src/ranking/score.ts"], cliPath, directory);
+      expect(collapsed.exitCode).toBe(0);
+      expect(collapsed.stdout).toContain("    rule no_feed_to_drafts: no memory or rationale\n");
+      expect(collapsed.stdout).not.toContain(clause);
+
+      const expanded = await runCli(
+        ["decisions", "--expand-reachable-rules", "src/ranking/score.ts"],
+        cliPath,
+        directory
+      );
+      expect(expanded.exitCode).toBe(0);
+      expect(expanded.stdout).toContain(`    rule no_feed_to_drafts\n${clause}\n`);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
 });

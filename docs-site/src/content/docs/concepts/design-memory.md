@@ -855,7 +855,9 @@ Prefer `--as-of` in CI, because a fixed date makes the result reproducible, and 
 
 ## Inspecting design memory
 
-Three commands report design memory for review. Each exits 0 whenever its input parses, so `shp check` remains the gate.
+Four commands report design memory for review. Each exits 0 whenever its input parses, so `shp check` remains the gate.
+
+`shp decisions PATH` starts from a file instead of a declaration. It lists the functions and implementations that name the path, the memories, rationales, rules, and final forbids on them, their components and resources, each with its `Decision` line, and says for each memory and rationale whether `shp check --changed-files` will require a reevaluation when the file changes. Run it before editing a file, or with `--changed-files changed.txt` for a whole change. A path the model does not name is reported as model silence, which is not evidence either way. The command is not in the pinned release yet; use it once `shp --help` lists it. The [CLI Reference](/shapelang/reference/cli/#shp-decisions) shows its output.
 
 `shp obligations` lists open obligations in groups: `missing context:`, `missing description:`, `guarded changes:`, `invalid reevaluations:`, and, with a reference date (`--as-of` or `--strict-freshness`), `stale design memory:`. For the model in [A minimal example](#a-minimal-example) before the memory was added:
 
@@ -866,7 +868,7 @@ missing context:
   fn editor::Editor.mergeAutosaves requires RefactorConstraint<fn Editor.mergeAutosaves>
 ```
 
-`shp memory` lists every `memory` and `rationale` grouped by target, with its type, `status`, `confidence`, `protects` entries, owner, `review_by`, `why`, and `summary`. It does not print guard clauses. For the model in [Rationale and memory](#rationale-and-memory):
+`shp memory` lists every `memory` and `rationale` grouped by target, with its type, `status`, `confidence`, `protects` entries, owner, `review_by`, `why`, and `summary`. It does not print guard clauses. It also lists every rule with its clauses, including a rule with no rationale (not in the pinned release yet). For the model in [Rationale and memory](#rationale-and-memory):
 
 ```text
 Memory Guards
@@ -879,7 +881,6 @@ fn Editor.mergeAutosaves
   owner: EditorTeam
   summary: "The sync library sends autosaves out of order, so keep the sort."
 
-fn Editor.mergeAutosaves
   rationale MergeInline
   type: InlineRationale
   owner: EditorTeam

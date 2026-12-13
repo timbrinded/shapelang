@@ -59,8 +59,12 @@ them even when every check passes:
   pass. Change the code instead, or stop and ask the maintainer. Write a
   `## Rule loosening` reason only for a loosening the maintainer asked for, and
   link to where they asked; see [Rule loosening](#rule-loosening).
+- Before editing a file, run `bun shp decisions <path>`: it lists the
+  memories, rationales, rules, and final forbids the model records on the
+  declarations that name the file, and whether the edit will need a
+  reevaluation. A decision the model does not tie to the file is not listed.
 - Before editing the `source` file of a guarded function (one a `memory`
-  protects), run `bun shp obligations`, `bun shp memory`, and
+  protects), also run `bun shp obligations`, `bun shp memory`, and
   `bun shp explain Component.fn`. Keep the behaviour the memory protects, or
   check your change against the memory's summary and then add a `reevaluation`
   written for this change; see [The Shape gate](#the-shape-gate).

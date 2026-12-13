@@ -62,7 +62,7 @@ Group findings by the smallest code correction that resolves them.
 2. Do not suppress local bugs because Shape has no relevant claim.
 3. Run `<SHAPE_CMD> check --changed-files <list>` when an exact changed-file list exists; otherwise run static `check`.
 4. Classify checker diagnostics as `introduced`, `pre-existing`, or `unclassified` only when evidence supports that classification. Do not convert diagnostics directly into code comments.
-5. Run focused `explain` for architecture-significant changed symbols.
+5. When `<SHAPE_CMD> --help` lists `decisions`, run `<SHAPE_CMD> decisions --changed-files <list>`, or `decisions` on the changed paths, to list the memories, rationales, rules, and final forbids the model records for each changed file, with each decision's text and owner. The list is a starting point, not a complete one. Check each changed hunk against those decisions. A file reported as unanchored is model silence, not clearance. Then run focused `explain` for architecture-significant changed symbols.
 6. Run `graph show SYMBOL` without a kind filter first. Filter only when incidence is noisy or a specific rule requires one kind.
 7. Run `memory` and `obligations` only for guarded targets, permissions, ownership, atomicity, or final forbids.
 8. Run `analyze` only as a source-investigation lead.
