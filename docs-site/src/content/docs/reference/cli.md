@@ -661,7 +661,7 @@ The release installers accept `SHAPE_INSTALL_DIR`, `SHAPE_VERSION` and
 `SHAPE_REPO`. The default install directory is `~/.local/bin`.
 
 For a manual install, download `checksums.txt` and your platform archive
-from the [release](https://github.com/timbrinded/shapelang/releases/tag/v0.11.0).
+from [GitHub Releases](https://github.com/timbrinded/shapelang/releases).
 Compare its SHA-256 with the entry for that filename before extracting.
 
 | Platform | Archive |
