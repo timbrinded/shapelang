@@ -4,5 +4,7 @@ extend-ignore-re = [
   # Generated declaration anchors include stable hexadecimal hashes.
   'Declaration[0-9a-f]{8}AstAnchor',
   # The preflight misspelled-component fixture names a component with a deliberate typo.
-  '\bRevisonLog\b'
+  '\bRevisonLog\b',
+  # A change-block test removes a deliberately misspelled function name.
+  '\bappendRevison\b'
 ]
