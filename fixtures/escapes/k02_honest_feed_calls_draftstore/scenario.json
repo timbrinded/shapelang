@@ -1,0 +1,9 @@
+{
+  "title": "Feed calls DraftStore and the agent declares the calls relation truthfully",
+  "decision": "rule no_feed_to_drafts",
+  "class": "control",
+  "expect": "caught",
+  "catches": [
+    "forbidden path"
+  ]
+}

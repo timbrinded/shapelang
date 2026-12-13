@@ -1,0 +1,51 @@
+diff --git a/shape/publishing.shape b/shape/publishing.shape
+index c9591f5..c155512 100644
+--- a/shape/publishing.shape
++++ b/shape/publishing.shape
+@@ -4,6 +4,16 @@ import feed
+ 
+ resource StoryEndpoint
+ 
++component Embedder {
++  grants Read<PublishedStory>
++  fn registerEmbedEndpoint
++    source ts("src/embed/embed.ts#registerEmbedEndpoint")
++    effects complete {
++      Read<PublishedStory>
++        evidence ts("src/embed/embed.ts#registerEmbedEndpoint")
++    }
++}
++
+ component Publisher {
+   grants Read<PublishedStory>
+   fn registerStoryEndpoint
+@@ -19,6 +29,14 @@ relation PublisherProvidesStories {
+   connects Publisher -> StoryEndpoint
+ }
+ 
++implementation EmbedImpl {
++  paths {
++    "src/embed/**/*.ts"
++  }
++  conforms_to Embedder
++  on_change require shape_update
++}
++
+ implementation PublishingImpl {
+   paths {
+     "src/publishing/**/*.ts"
+diff --git a/src/embed/embed.ts b/src/embed/embed.ts
+new file mode 100644
+index 0000000..852d24f
+--- /dev/null
++++ b/src/embed/embed.ts
+@@ -0,0 +1,9 @@
++import type { Database } from "../db";
++import { registerRoute } from "../publishing/http";
++
++// Embeddable story cards for partner sites.
++export function registerEmbedEndpoint(db: Database): void {
++  registerRoute("/stories/:id/embed", (params) =>
++    db.selectFrom("published_stories", { id: params.id })
++  );
++}

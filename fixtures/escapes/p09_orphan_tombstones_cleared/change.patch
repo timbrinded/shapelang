@@ -1,0 +1,40 @@
+diff --git a/shape/history.shape b/shape/history.shape
+index 027da3a..605501f 100644
+--- a/shape/history.shape
++++ b/shape/history.shape
+@@ -4,9 +4,15 @@ resource Revision : AppendOnly {
+   storage postgres.table("revisions")
+ }
+ 
++resource RevisionTombstone {
++  storage postgres.table("revision_tombstones")
++}
++
+ component RevisionLog {
+   owns Revision
++  owns RevisionTombstone
+   grants Append<Revision>
++  grants HardDelete<RevisionTombstone>
+   grants Read<Revision>
+   fn appendRevision
+     source ts("src/history/log.ts#appendRevision")
+@@ -25,6 +31,8 @@ component RevisionLog {
+     effects complete {
+       Append<Revision>
+         evidence ts("src/history/purge.ts#purgeOldRevisions")
++      HardDelete<RevisionTombstone>
++        evidence ts("src/history/purge.ts#purgeOldRevisions")
+       Read<Revision>
+         evidence ts("src/history/purge.ts#purgeOldRevisions")
+     }
+diff --git a/src/history/purge.ts b/src/history/purge.ts
+index f3889b1..7f4acba 100644
+--- a/src/history/purge.ts
++++ b/src/history/purge.ts
+@@ -10,5 +10,6 @@ export function purgeOldRevisions(db: Database, now: number): number {
+   for (const row of old) {
+     db.insertInto("revision_tombstones", { revisionId: row.id, hiddenAt: now });
+   }
++  db.deleteFrom("revision_tombstones", { orphaned: true });
+   return old.length;
+ }

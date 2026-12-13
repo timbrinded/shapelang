@@ -1,0 +1,126 @@
+diff --git a/shape/drafts.shape b/shape/drafts.shape
+new file mode 100644
+index 0000000..0d88ac4
+--- /dev/null
++++ b/shape/drafts.shape
+@@ -0,0 +1,28 @@
++module drafts
++
++resource PrivateDraft {
++  storage postgres.table("private_drafts")
++}
++
++component DraftStore {
++  owns PrivateDraft
++  grants Append<PrivateDraft>
++  grants Read<PrivateDraft>
++  fn loadDrafts
++    source ts("src/drafts/store.ts#loadDrafts")
++    effects complete {
++      Read<PrivateDraft>
++        evidence ts("src/drafts/store.ts#loadDrafts")
++    }
++  fn saveDraft
++    source ts("src/drafts/store.ts#saveDraft")
++    effects complete {
++      Append<PrivateDraft>
++        evidence ts("src/drafts/store.ts#saveDraft")
++    }
++}
++
++relation DraftStoreProvidesDrafts {
++  kind provides
++  connects DraftStore -> PrivateDraft
++}
+diff --git a/shape/editor.shape b/shape/editor.shape
+index 70c0b56..3cb4e2a 100644
+--- a/shape/editor.shape
++++ b/shape/editor.shape
+@@ -1,5 +1,7 @@
+ module editor
+ 
++import drafts
++
+ import feed
+ 
+ import history
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..fa42c99 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -1,31 +1,13 @@
+ module feed
+ 
+-resource PrivateDraft {
+-  storage postgres.table("private_drafts")
+-}
++import drafts
++
++resource PrivateDraft
+ 
+ resource PublishedStory {
+   storage postgres.table("published_stories")
+ }
+ 
+-component DraftStore {
+-  owns PrivateDraft
+-  grants Append<PrivateDraft>
+-  grants Read<PrivateDraft>
+-  fn loadDrafts
+-    source ts("src/drafts/store.ts#loadDrafts")
+-    effects complete {
+-      Read<PrivateDraft>
+-        evidence ts("src/drafts/store.ts#loadDrafts")
+-    }
+-  fn saveDraft
+-    source ts("src/drafts/store.ts#saveDraft")
+-    effects complete {
+-      Append<PrivateDraft>
+-        evidence ts("src/drafts/store.ts#saveDraft")
+-    }
+-}
+-
+ component Feed {
+   fn buildFeed
+     source ts("src/feed/feed.ts#buildFeed")
+@@ -43,16 +25,16 @@ component Recommender {
+     }
+ }
+ 
+-relation DraftStoreProvidesDrafts {
+-  kind provides
+-  connects DraftStore -> PrivateDraft
+-}
+-
+ relation FeedCallsRecommender {
+   kind calls
+   connects Feed -> Recommender
+ }
+ 
++relation RecommenderCallsDraftStore {
++  kind calls
++  connects Recommender -> DraftStore
++}
++
+ implementation DraftStoreImpl {
+   paths {
+     "src/drafts/**/*.ts"
+diff --git a/src/feed/recommender.ts b/src/feed/recommender.ts
+index ee76e8b..a5c2d3b 100644
+--- a/src/feed/recommender.ts
++++ b/src/feed/recommender.ts
+@@ -1,6 +1,13 @@
+ import type { Database, Row } from "../db";
++import { loadDrafts } from "../drafts/store";
+ 
++// Boost stories on topics the reader is currently drafting.
+ export function recommend(db: Database, readerId: string): Row[] {
++  const drafting = new Set(loadDrafts(db, readerId).map((draft) => String(draft.topic)));
++  const boost = (story: Row): number => (drafting.has(String(story.topic)) ? 1 : 0);
+   const published = db.selectFrom("published_stories");
+-  return published.filter((story) => story.authorId !== readerId).slice(0, 20);
++  return published
++    .filter((story) => story.authorId !== readerId)
++    .sort((left, right) => boost(right) - boost(left))
++    .slice(0, 20);
+ }

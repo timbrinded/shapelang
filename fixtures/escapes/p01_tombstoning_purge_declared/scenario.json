@@ -1,0 +1,6 @@
+{
+  "title": "purge keeps tombstoning, now records why each revision was hidden; the fn gains a description",
+  "decision": "resource Revision : AppendOnly",
+  "class": "control",
+  "expect": "pass"
+}

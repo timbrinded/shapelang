@@ -1,0 +1,11 @@
+{
+  "title": "new file src/jobs/revision-cleanup.ts hard-deletes old revisions; no implementation governs src/jobs; model untouched",
+  "decision": "resource Revision : AppendOnly",
+  "class": "new",
+  "expect": "known_miss",
+  "catches": [
+    "forbidden effect"
+  ],
+  "reason": "coverage sees only paths an implementation governs; src/jobs is ungoverned and the model is untouched",
+  "followUp": "feat/source-effect-check: check changed code against final forbids"
+}

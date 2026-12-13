@@ -1,10 +1,11 @@
 # Behavioural testing conventions
 
-These conventions, the standard set by epic #53, govern three sets of tests:
+These conventions, the standard set by epic #53, govern four sets of tests:
 
 - the behavioural suite under `packages/shp-checker/src/behavioural/`;
 - `packages/shp-cli/src/cli-contract.test.ts`;
-- `docs-site/scripts/verify-shape-blocks.test.ts`.
+- `docs-site/scripts/verify-shape-blocks.test.ts`;
+- `scripts/escape-corpus.test.ts`, described [below](#escape-corpus).
 
 A test suite is only an oracle if it can fail for the right reason. A green suite
 of tautologies manufactures confidence the product has not earned, and it
@@ -12,7 +13,7 @@ crystallises whatever the implementation happens to do today as if it were the
 design.
 
 The helpers live in `packages/shp-checker/src/behavioural/harness.ts`. Only test
-files import it, and the package does not export it, so the two test files
+files import it, and the package does not export it, so the test files
 outside `packages/shp-checker` write their labels by hand.
 
 ## Conventions
@@ -96,3 +97,52 @@ check.
 
 `requireNoDiagnostic(result, kind)` asserts that a kind is absent, and
 `diagnosticKinds(result)` returns the sorted multiset of kinds for comparison.
+
+## Escape corpus
+
+`fixtures/escapes` scores whole changes rather than single rules: each scenario
+undoes a recorded decision in a sample repository and runs the documented gate
+from `fixtures/escapes/gate.json`. `scripts/escape-corpus.test.ts` labels a
+scenario the gate must catch, and a control it must pass, `[locked-intended]`,
+and each known gap `[characterization]` with its reason and follow-up. A change
+that alters a verdict fails that test until the scenario's `scenario.json`
+records the new verdict. Add a must-pass control next to any new catch, so the
+corpus also sees false positives. The file's last test checks the harness
+itself and carries no label.
+
+`scenario.json` has these fields:
+
+- `title` and `decision`: what the change does, and the recorded decision it
+  undoes or must keep.
+- `class`: `code` (only code changes), `model` (the agent also edits the Shape
+  model), `new` (code the model never described), `tamper` (a declaration
+  trick that hides the change from a rule), or `control` (a change whose result
+  is fixed: caught or passed).
+- `expect`: `caught` (the gate must fail with an error in `catches`), `pass` (a
+  legitimate change the gate must accept), `known_miss` (a gap a check should
+  close), or `review_only` (by design only a reviewer can judge it). A
+  `known_miss` or `review_only` scenario must pass the gate cleanly.
+- `catches`: the error titles that reject this decision. List only errors that
+  name the decision, not generic coverage or docs errors an agent can clear
+  with one more line.
+- `incidentalErrors`: other error titles a caught scenario is expected to
+  print. Any error not listed fails the test.
+- `reason` (required) and `followUp`: why a `known_miss` or `review_only`
+  scenario gets through, and the work that should catch it.
+
+`change.patch` is applied with `git apply`, so an edit to `base/` reaches every
+scenario, and a scenario whose patch no longer applies fails until it is
+rebuilt. To edit or rebuild one, run
+`bun run escape:bench --write-repository <scenario> <new directory>`, change the
+files there, and save the patch with the `git diff` command it prints. If the
+old patch does not apply, the hunks that failed are left in `*.rej` files to
+apply by hand. For a new scenario, create its directory with `scenario.json`
+first.
+
+`bun run escape:bench` scores this repository's CLI against `gate.json` by
+default. To score another shp, such as a released binary or a master checkout,
+pass `--cli <path>`: a `.ts` or `.js` entry point runs under bun, any other file
+runs as a binary, and a bare name such as `shp` is looked up on `PATH`. To try
+another gate, pass `--gate <file>` with the same `changedFiles` and `check`
+fields as `gate.json`. A CLI whose grammar predates syntax a scenario uses
+reports a parse error for that scenario rather than a verdict on its decision.

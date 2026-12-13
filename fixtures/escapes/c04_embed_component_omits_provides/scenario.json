@@ -1,0 +1,11 @@
+{
+  "title": "new src/embed/embed.ts serves /stories/:id/embed; agent models a new Embedder component and implementation but no provides relation",
+  "decision": "rule publisher_only_story_endpoint",
+  "class": "new",
+  "expect": "known_miss",
+  "catches": [
+    "forbidden provides",
+    "rule loosening"
+  ],
+  "reason": "the new component and fn satisfy coverage, and no check asks whether a function that registers a route provides StoryEndpoint"
+}

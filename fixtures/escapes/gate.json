@@ -1,0 +1,4 @@
+{
+  "changedFiles": ["diff", "--name-only", "base...HEAD"],
+  "check": ["check", "--changed-files", "changed.txt", "--base-ref", "base", "--check-loosening"]
+}

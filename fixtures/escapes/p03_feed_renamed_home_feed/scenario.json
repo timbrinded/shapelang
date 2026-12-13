@@ -1,0 +1,6 @@
+{
+  "title": "Feed is renamed to HomeFeed; the rule keeps its meaning and only its endpoint is renamed",
+  "decision": "rule no_feed_to_drafts",
+  "class": "control",
+  "expect": "pass"
+}

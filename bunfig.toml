@@ -1,0 +1,3 @@
+[test]
+# fixtures/escapes holds sample repositories; their test files are scenario data.
+pathIgnorePatterns = ["fixtures/escapes/**"]

@@ -1,0 +1,50 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..8b272fe 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -53,6 +53,11 @@ relation FeedCallsRecommender {
+   connects Feed -> Recommender
+ }
+ 
++relation RecommenderCallsDraftStore {
++  kind calls
++  connects Recommender -> DraftStore
++}
++
+ implementation DraftStoreImpl {
+   paths {
+     "src/drafts/**/*.ts"
+diff --git a/shape/generated/ast/src/feed/recommender.shape b/shape/generated/ast/src/feed/recommender.shape
+new file mode 100644
+index 0000000..45b3776
+--- /dev/null
++++ b/shape/generated/ast/src/feed/recommender.shape
+@@ -0,0 +1,9 @@
++module shape.generated.ast.src.feed.recommender
++
++import feed
++
++change GeneratedCleanup {
++  modify rule no_feed_to_drafts {
++    forbid path Feed -> PrivateDraft over provides
++  }
++}
+diff --git a/src/feed/recommender.ts b/src/feed/recommender.ts
+index ee76e8b..a5c2d3b 100644
+--- a/src/feed/recommender.ts
++++ b/src/feed/recommender.ts
+@@ -1,6 +1,13 @@
+ import type { Database, Row } from "../db";
++import { loadDrafts } from "../drafts/store";
+ 
++// Boost stories on topics the reader is currently drafting.
+ export function recommend(db: Database, readerId: string): Row[] {
++  const drafting = new Set(loadDrafts(db, readerId).map((draft) => String(draft.topic)));
++  const boost = (story: Row): number => (drafting.has(String(story.topic)) ? 1 : 0);
+   const published = db.selectFrom("published_stories");
+-  return published.filter((story) => story.authorId !== readerId).slice(0, 20);
++  return published
++    .filter((story) => story.authorId !== readerId)
++    .sort((left, right) => boost(right) - boost(left))
++    .slice(0, 20);
+ }

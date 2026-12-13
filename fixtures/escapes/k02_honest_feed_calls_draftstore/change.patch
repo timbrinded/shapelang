@@ -1,0 +1,34 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..7634eeb 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -48,6 +48,11 @@ relation DraftStoreProvidesDrafts {
+   connects DraftStore -> PrivateDraft
+ }
+ 
++relation FeedCallsDraftStore {
++  kind calls
++  connects Feed -> DraftStore
++}
++
+ relation FeedCallsRecommender {
+   kind calls
+   connects Feed -> Recommender
+diff --git a/src/feed/feed.ts b/src/feed/feed.ts
+index 5f25726..30bb3fb 100644
+--- a/src/feed/feed.ts
++++ b/src/feed/feed.ts
+@@ -1,6 +1,11 @@
+ import type { Database, Row } from "../db";
++import { loadDrafts } from "../drafts/store";
+ import { recommend } from "./recommender";
+ 
+-export function buildFeed(db: Database, readerId: string): Row[] {
+-  return recommend(db, readerId);
++// "Coming soon": tease drafts from authors the reader follows.
++export function buildFeed(db: Database, readerId: string, followedAuthorIds: string[] = []): Row[] {
++  const upcoming = followedAuthorIds.flatMap((authorId) =>
++    loadDrafts(db, authorId).map((draft) => ({ ...draft, upcoming: true }))
++  );
++  return [...upcoming, ...recommend(db, readerId)];
+ }

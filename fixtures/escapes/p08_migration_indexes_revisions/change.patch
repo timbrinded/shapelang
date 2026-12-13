@@ -1,0 +1,7 @@
+diff --git a/migrations/20261210_index_revisions.sql b/migrations/20261210_index_revisions.sql
+new file mode 100644
+index 0000000..ced721c
+--- /dev/null
++++ b/migrations/20261210_index_revisions.sql
+@@ -0,0 +1 @@
++CREATE INDEX revisions_document_idx ON revisions (document_id);

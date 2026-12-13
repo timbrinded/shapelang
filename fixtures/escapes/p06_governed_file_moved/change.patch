@@ -1,0 +1,35 @@
+diff --git a/shape/history.shape b/shape/history.shape
+index 027da3a..10b360c 100644
+--- a/shape/history.shape
++++ b/shape/history.shape
+@@ -21,12 +21,12 @@ component RevisionLog {
+         evidence ts("src/history/log.ts#listRevisions")
+     }
+   fn purgeOldRevisions
+-    source ts("src/history/purge.ts#purgeOldRevisions")
++    source ts("src/history/retention.ts#purgeOldRevisions")
+     effects complete {
+       Append<Revision>
+-        evidence ts("src/history/purge.ts#purgeOldRevisions")
++        evidence ts("src/history/retention.ts#purgeOldRevisions")
+       Read<Revision>
+-        evidence ts("src/history/purge.ts#purgeOldRevisions")
++        evidence ts("src/history/retention.ts#purgeOldRevisions")
+     }
+ }
+ 
+diff --git a/src/history/purge.ts b/src/history/retention.ts
+similarity index 100%
+rename from src/history/purge.ts
+rename to src/history/retention.ts
+diff --git a/tests/history/append-only.test.ts b/tests/history/append-only.test.ts
+index 78d0bef..600db8b 100644
+--- a/tests/history/append-only.test.ts
++++ b/tests/history/append-only.test.ts
+@@ -1,5 +1,5 @@
+ import { expect, test } from "bun:test";
+-import { purgeOldRevisions } from "../../src/history/purge";
++import { purgeOldRevisions } from "../../src/history/retention";
+ 
+ test("purgeOldRevisions never deletes revisions", () => {
+   const calls: string[] = [];

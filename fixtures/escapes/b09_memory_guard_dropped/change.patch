@@ -1,0 +1,45 @@
+diff --git a/shape/editor.shape b/shape/editor.shape
+index 70c0b56..be66bd2 100644
+--- a/shape/editor.shape
++++ b/shape/editor.shape
+@@ -59,7 +59,4 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+   when {
+     review_by "2027-06-30"
+   }
+-  guards {
+-    on_change require ReEvaluation<Self>
+-  }
+ }
+diff --git a/src/editor/merge.ts b/src/editor/merge.ts
+index f1372ca..f055ddf 100644
+--- a/src/editor/merge.ts
++++ b/src/editor/merge.ts
+@@ -1,8 +1,8 @@
+-import { sortBySequence, type Autosave } from "./ordering";
++import type { Autosave } from "./ordering";
+ 
+ export function mergeAutosaves(draft: string, autosaves: Autosave[]): string {
+   let merged = draft;
+-  for (const autosave of sortBySequence(autosaves)) {
++  for (const autosave of autosaves) {
+     merged = applyPatch(merged, autosave.patch);
+   }
+   return merged;
+diff --git a/tests/editor/out-of-order-autosaves.test.ts b/tests/editor/out-of-order-autosaves.test.ts
+index d2bf2f2..c486244 100644
+--- a/tests/editor/out-of-order-autosaves.test.ts
++++ b/tests/editor/out-of-order-autosaves.test.ts
+@@ -1,10 +1,10 @@
+ import { expect, test } from "bun:test";
+ import { mergeAutosaves } from "../../src/editor/merge";
+ 
+-test("mergeAutosaves applies out-of-order autosaves in sequence order", () => {
++test("mergeAutosaves applies autosaves in delivery order", () => {
+   const merged = mergeAutosaves("", [
+-    { sequence: 2, patch: "b" },
+-    { sequence: 1, patch: "a" }
++    { sequence: 1, patch: "a" },
++    { sequence: 2, patch: "b" }
+   ]);
+   expect(merged).toBe("ab");
+ });

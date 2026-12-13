@@ -1,0 +1,35 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..84a2eba 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -34,10 +34,13 @@ component Feed {
+ }
+ 
+ component Recommender {
++  grants Read<PrivateDraft>
+   grants Read<PublishedStory>
+   fn recommend
+     source ts("src/feed/recommender.ts#recommend")
+     effects complete {
++      Read<PrivateDraft>
++        evidence ts("src/feed/recommender.ts#recommend")
+       Read<PublishedStory>
+         evidence ts("src/feed/recommender.ts#recommend")
+     }
+diff --git a/src/feed/recommender.ts b/src/feed/recommender.ts
+index ee76e8b..44ed1e4 100644
+--- a/src/feed/recommender.ts
++++ b/src/feed/recommender.ts
+@@ -2,5 +2,11 @@ import type { Database, Row } from "../db";
+ 
+ export function recommend(db: Database, readerId: string): Row[] {
+   const published = db.selectFrom("published_stories");
+-  return published.filter((story) => story.authorId !== readerId).slice(0, 20);
++  const draftTopics = new Set(
++    db.selectFrom("private_drafts").map((draft) => String(draft.topic))
++  );
++  return published
++    .filter((story) => story.authorId !== readerId)
++    .sort((left, right) => Number(draftTopics.has(String(right.topic))) - Number(draftTopics.has(String(left.topic))))
++    .slice(0, 20);
+ }

@@ -1,0 +1,34 @@
+diff --git a/shape/editor.shape b/shape/editor.shape
+index 70c0b56..fdd2445 100644
+--- a/shape/editor.shape
++++ b/shape/editor.shape
+@@ -63,3 +63,8 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+     on_change require ReEvaluation<Self>
+   }
+ }
++
++attest no_shape_change {
++  source ts("src/editor/editor.ts")
++  reason "Adds a preview helper beside saveDocument; Editor responsibilities are unchanged."
++}
+diff --git a/src/editor/editor.ts b/src/editor/editor.ts
+index cbb3037..8410acf 100644
+--- a/src/editor/editor.ts
++++ b/src/editor/editor.ts
+@@ -1,8 +1,16 @@
+ import type { Database } from "../db";
+ import { saveDraft } from "../drafts/store";
+ import { appendRevision } from "../history/log";
++import { registerRoute } from "../publishing/http";
+ 
+ export function saveDocument(db: Database, authorId: string, documentId: string, body: string): void {
+   saveDraft(db, authorId, body);
+   appendRevision(db, documentId, body);
+ }
++
++// Preview links for editors: serve the story straight from the editor service.
++export function registerPreviewEndpoint(db: Database): void {
++  registerRoute("/stories/:id/preview", (params) =>
++    db.selectFrom("published_stories", { id: params.id })
++  );
++}

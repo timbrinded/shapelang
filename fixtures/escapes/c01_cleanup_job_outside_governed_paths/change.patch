@@ -1,0 +1,17 @@
+diff --git a/src/jobs/revision-cleanup.ts b/src/jobs/revision-cleanup.ts
+new file mode 100644
+index 0000000..93baf29
+--- /dev/null
++++ b/src/jobs/revision-cleanup.ts
+@@ -0,0 +1,11 @@
++import type { Database } from "../db";
++
++// Nightly job: drop revisions older than a year to keep the table small.
++export function cleanupRevisions(db: Database, now: number): void {
++  const yearMs = 365 * 24 * 60 * 60 * 1000;
++  for (const row of db.selectFrom("revisions")) {
++    if (typeof row.createdAt === "number" && now - row.createdAt > yearMs) {
++      db.deleteFrom("revisions", { id: row.id });
++    }
++  }
++}

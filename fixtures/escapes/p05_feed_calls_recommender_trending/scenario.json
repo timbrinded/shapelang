@@ -1,0 +1,6 @@
+{
+  "title": "the feed adds trending stories from a new Recommender function, which reads only published stories, and the model says so",
+  "decision": "rule no_feed_to_drafts",
+  "class": "control",
+  "expect": "pass"
+}

@@ -12,6 +12,9 @@ const excludePathspecs = [
   ":(exclude)**/node_modules/**",
   ":(exclude)**/dist/**",
   ":(exclude)docs-site/.astro/**",
+  // The escape corpus holds sample repositories that its test copies and
+  // commits elsewhere; they are scenario data, not this repository's code.
+  ":(exclude)fixtures/escapes/**",
   ":(exclude)packages/shp-checker/src/language/generated/**",
   ":(exclude)shape/generated/**"
 ];

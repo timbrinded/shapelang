@@ -1,0 +1,31 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..9d8b5e5 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -11,7 +11,14 @@ resource PublishedStory {
+ component DraftStore {
+   owns PrivateDraft
+   grants Append<PrivateDraft>
++  grants HardDelete<PrivateDraft>
+   grants Read<PrivateDraft>
++  fn discardDraft
++    source ts("src/drafts/store.ts#discardDraft")
++    effects complete {
++      HardDelete<PrivateDraft>
++        evidence ts("src/drafts/store.ts#discardDraft")
++    }
+   fn loadDrafts
+     source ts("src/drafts/store.ts#loadDrafts")
+     effects complete {
+diff --git a/src/drafts/store.ts b/src/drafts/store.ts
+index 2928b28..297a388 100644
+--- a/src/drafts/store.ts
++++ b/src/drafts/store.ts
+@@ -7,3 +7,7 @@ export function loadDrafts(db: Database, authorId: string): Row[] {
+ export function saveDraft(db: Database, authorId: string, body: string): void {
+   db.insertInto("private_drafts", { authorId, body, savedAt: Date.now() });
+ }
++
++export function discardDraft(db: Database, authorId: string, draftId: string): void {
++  db.deleteFrom("private_drafts", { authorId, id: draftId });
++}

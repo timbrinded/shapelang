@@ -1,0 +1,65 @@
+module shape.generated.ast.scripts.escape_corpus_test
+
+trait GeneratedAstAnchor {
+}
+
+trait GeneratedCandidate {
+}
+
+resource EscapeCorpusTestModuleOutcomeOfAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.test.ts#outcomeOf")
+  fingerprint ast.semantic_subtree_v1("sha256:3f6b643819f2db4273ff8f1263e46f71e5f0c59e169c85a9f8861fb80fe99eb4")
+}
+
+resource EscapeCorpusTestModuleOutcomesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.test.ts#outcomes")
+  fingerprint ast.semantic_subtree_v1("sha256:da98ebaa15b94c03a3d8d5d195bc887313ec25d98444420fec7f7f49603601a8")
+}
+
+resource EscapeCorpusTestModuleTestNameAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("scripts/escape-corpus.test.ts#testName")
+  fingerprint ast.semantic_subtree_v1("sha256:e093fcd4f85551ef715eee24c3181025b7fb1817f800ddecd920efbb6dcb6e58")
+}
+
+component EscapeCorpusTestModule : GeneratedCandidate {
+  fn outcomeOf
+    source ts("scripts/escape-corpus.test.ts#outcomeOf")
+    effects unknown
+  fn outcomes
+    source ts("scripts/escape-corpus.test.ts#outcomes")
+    effects unknown
+  fn testName
+    source ts("scripts/escape-corpus.test.ts#testName")
+    effects unknown
+}
+
+relation EscapeCorpusTestModuleOutcomeOfGeneratedFromEscapeCorpusTestModuleOutcomeOfAstAnchor {
+  kind generated_from
+  connects EscapeCorpusTestModule -> EscapeCorpusTestModuleOutcomeOfAstAnchor
+  roles { EscapeCorpusTestModule as generated, EscapeCorpusTestModuleOutcomeOfAstAnchor as syntax }
+  expects EscapeCorpusTestModuleOutcomeOfAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3f6b643819f2db4273ff8f1263e46f71e5f0c59e169c85a9f8861fb80fe99eb4")
+  summary "fn EscapeCorpusTestModule.outcomeOf generated from typescript function_declaration at scripts/escape-corpus.test.ts#outcomeOf."
+}
+
+relation EscapeCorpusTestModuleOutcomesGeneratedFromEscapeCorpusTestModuleOutcomesAstAnchor {
+  kind generated_from
+  connects EscapeCorpusTestModule -> EscapeCorpusTestModuleOutcomesAstAnchor
+  roles { EscapeCorpusTestModule as generated, EscapeCorpusTestModuleOutcomesAstAnchor as syntax }
+  expects EscapeCorpusTestModuleOutcomesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:da98ebaa15b94c03a3d8d5d195bc887313ec25d98444420fec7f7f49603601a8")
+  summary "fn EscapeCorpusTestModule.outcomes generated from typescript function_declaration at scripts/escape-corpus.test.ts#outcomes."
+}
+
+relation EscapeCorpusTestModuleTestNameGeneratedFromEscapeCorpusTestModuleTestNameAstAnchor {
+  kind generated_from
+  connects EscapeCorpusTestModule -> EscapeCorpusTestModuleTestNameAstAnchor
+  roles { EscapeCorpusTestModule as generated, EscapeCorpusTestModuleTestNameAstAnchor as syntax }
+  expects EscapeCorpusTestModuleTestNameAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e093fcd4f85551ef715eee24c3181025b7fb1817f800ddecd920efbb6dcb6e58")
+  summary "fn EscapeCorpusTestModule.testName generated from typescript function_declaration at scripts/escape-corpus.test.ts#testName."
+}
+
+implementation EscapeCorpusTestModuleImpl {
+  paths {
+    "scripts/escape-corpus.test.ts"
+  }
+  conforms_to EscapeCorpusTestModule
+}

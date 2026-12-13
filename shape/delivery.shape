@@ -22,6 +22,8 @@ resource CliPackageManifest
 
 resource DocsContent
 
+resource EscapeScenarioFixture
+
 resource InstallScript
 
 resource NativeParserAsset
@@ -61,6 +63,7 @@ component CiPipeline {
   grants Read<CliPackageManifest>
   grants Read<CommandLineInterface>
   grants Read<DocsContent>
+  grants Read<EscapeScenarioFixture>
   grants Read<ExperimentalKernelDiagnosticSet>
   grants Read<ExperimentalKernelEnvelope>
   grants Read<GeneratedAstManifest>
@@ -395,6 +398,21 @@ component CiPipeline {
         evidence mjs(".github/scripts/run-claude-skill.mjs")
       Update<ClaudeReviewResult>
         evidence yaml(".github/actions/claude-skill-review/action.yml")
+    }
+  fn scoreEscapeCorpus
+    source ts("scripts/escape-corpus.ts#runEscapeCorpus")
+    description "Builds each fixtures/escapes scenario as a git repository, runs the documented gate from fixtures/escapes/gate.json through the CLI (or the gate and shp given with --gate and --cli), and compares each verdict with the scenario's scenario.json."
+    effects complete {
+      Read<CliPackageManifest>
+        evidence json("package.json")
+      Read<CommandLineInterface>
+        evidence ts("scripts/escape-corpus.ts#runEscapeScenario")
+      Read<EscapeScenarioFixture>
+        evidence json("fixtures/escapes/gate.json")
+      Read<EscapeScenarioFixture>
+        evidence ts("scripts/escape-corpus.ts#loadEscapeCorpus")
+      Read<SemanticDiagnostics>
+        evidence ts("scripts/escape-corpus.ts#expectationMismatch")
     }
   fn smokeReleaseBinary
     source yaml(".github/workflows/release.yml#Smoke test release binary")
@@ -760,6 +778,7 @@ implementation CiScripts {
     "scripts/check-release-approval.ts"
     "scripts/check-release-metadata.ts"
     "scripts/check-skills.ts"
+    "scripts/escape-corpus.ts"
     "scripts/generate-ast-shapes.sh"
     "scripts/generate-ast-shapes.ts"
     "scripts/run-release-canaries.ts"
@@ -949,6 +968,16 @@ binding DocsVerifierDocs {
   require_changed paths {
     "CONTRIBUTING.md"
     "docs-site/src/content/docs/inside-shape/langium-grammar.md"
+  }
+  allow attest docs_not_needed
+}
+
+binding EscapeCorpusGate {
+  when_changed paths {
+    "fixtures/escapes/gate.json"
+  }
+  require_changed paths {
+    "docs-site/src/content/docs/guides/ci.md"
   }
   allow attest docs_not_needed
 }
@@ -1214,7 +1243,12 @@ reevaluation WindowsNativeParserPackagingRechecked {
   evidence yaml(".github/workflows/shape.yml")
 }
 
+attest docs_not_needed {
+  source json("fixtures/escapes/gate.json")
+  reason "gate.json is new and copies the pull-request shp check from guides/ci.md unchanged, so the guide needs no edit."
+}
+
 attest no_shape_change {
-  source yaml(".github/workflows/release.yml")
-  reason "Extract the published release body with jq -j so the verifier compares its actual bytes without appending a newline. Exact notes equality, metadata checks, asset checksums, installers, and release approval requirements remain unchanged."
+  source ts("scripts/generate-ast-shapes.ts")
+  reason "Excludes fixtures/escapes from the AST source set because it holds sample repositories, not this repository's code; the effects on GeneratedAstManifest and the generated modules are unchanged."
 }

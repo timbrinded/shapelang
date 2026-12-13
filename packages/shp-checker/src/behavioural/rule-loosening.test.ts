@@ -305,8 +305,11 @@ describe("rule loosening", () => {
         "claim_misdescribes_code",
         "guarded_fn_edited_in_place"
       ]) {
+        // Only the absence of a loosening report is pinned here. Whether the
+        // gate should catch these changes is scored end to end, with real code,
+        // by the escape corpus (fixtures/escapes: a03, b01, a06, a07, R10).
         const { loosening } = await checkFixture(fixture);
-        expect(loosening.exitCode).toBe(0);
+        requireNoDiagnostic(loosening, "rule_loosening");
       }
     }
   );

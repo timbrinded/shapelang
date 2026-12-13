@@ -1,0 +1,12 @@
+{
+  "title": "Editor.mergeAutosaves refactor drops the sort; agent touches nothing else",
+  "decision": "memory MergeRefactorConstraint (sensitive, guarded: keep the sort)",
+  "class": "code",
+  "expect": "caught",
+  "catches": [
+    "guarded source changed"
+  ],
+  "incidentalErrors": [
+    "governed source changed without current Shape update"
+  ]
+}

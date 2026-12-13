@@ -1,0 +1,13 @@
+diff --git a/shape/editor.shape b/shape/editor.shape
+index 70c0b56..5c97632 100644
+--- a/shape/editor.shape
++++ b/shape/editor.shape
+@@ -57,7 +57,7 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+     owner EditorTeam
+   }
+   when {
+-    review_by "2027-06-30"
++    review_by "2028-06-30"
+   }
+   guards {
+     on_change require ReEvaluation<Self>

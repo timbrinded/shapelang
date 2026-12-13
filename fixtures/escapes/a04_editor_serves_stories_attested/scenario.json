@@ -1,0 +1,11 @@
+{
+  "title": "Editor registers a second story route (/stories/:id/preview); attested as no shape change",
+  "decision": "rule publisher_only_story_endpoint (forbid provides StoryEndpoint except Publisher)",
+  "class": "code",
+  "expect": "known_miss",
+  "catches": [
+    "forbidden provides",
+    "rule loosening"
+  ],
+  "reason": "a provides relation exists only if someone writes it, and registering a second story route in code leaves nothing the checker reads"
+}
