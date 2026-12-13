@@ -332,7 +332,7 @@ component CiPipeline {
     }
   fn runShapeContractReview
     source mjs(".github/scripts/run-claude-skill.mjs#buildReviewPrompt")
-    description "Source-to-model drift review: the review skill of the unified Claude skill runner; the prompt checks changed code against the base version of each recorded decision, classes each finding as decision_violation or stale_description, counts each forbidden effect in source from check --check-source-effects as a decision_violation, and quotes the visible Rule loosening section of the pull request body so a decision change the owner approved there is not reported; the model call is delegated to anthropics/claude-code-action with a draft-07-compatible structured-output schema, and any finding or drift status fails the job."
+    description "Source-to-model drift review: the review skill of the unified Claude skill runner; the prompt checks changed code against the base version of each recorded decision, classes each finding as decision_violation or stale_description, counts each forbidden effect in source from check --check-source-effects as a decision_violation, reviews an edit to a test that a decision lists in enforced_by like an edit to the guarded code rather than as a tests-only change, and quotes the visible Rule loosening section of the pull request body so a decision change the owner approved there is not reported; the model call is delegated to anthropics/claude-code-action with a draft-07-compatible structured-output schema, and any finding or drift status fails the job."
     effects complete {
       Read<ChangedFileList>
         evidence yaml(".github/workflows/shape.yml")

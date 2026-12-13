@@ -20,7 +20,7 @@ export const coverageCommand = buildCommand<CoverageFlags, string[], CliContext>
   docs: {
     brief: "Run changed-file Shape coverage checks.",
     fullDescription:
-      "Requires Shape updates or current attestations when governed source paths change, and a reevaluation new to this change when a guarded function's source file changed. Bindings are not enforced in coverage-only mode. With --base-ref or --base-model, only attestations new relative to that base count.",
+      "Requires Shape updates or current attestations when governed source paths change, and a reevaluation written for this change when a guarded function's source file, or a test a decision lists in enforced_by, changed. Bindings are not enforced in coverage-only mode. With --base-ref or --base-model, only attestations new relative to that base count.",
     customUsage: [
       {
         input: "--changed-files changed.txt [--base-ref REF | --base-model DIR] [files...]",

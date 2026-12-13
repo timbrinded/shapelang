@@ -9,7 +9,7 @@ video:
 Design memory records why a fragile part of the Shape model looks the way it does, as typed `rationale` and `memory` declarations. It covers constraints that an effect summary cannot express: a merge step that must stay inline, an error ordering that callers depend on, compatibility code, or a test-only helper that looks like production code. The checker enforces design memory through two separate mechanisms:
 
 - **Required context.** A shape trait such as `RefactorSensitive` requires a `rationale` or `memory` of a matching type for the same target. `shp check` evaluates this on every run and reports `missing required context` until one exists.
-- **Guards.** A `rationale` or `memory` can guard its target. When a `change` declaration modifies or removes that target, `shp check` reports `guarded shape changed` until a valid `reevaluation` satisfies the guarding declaration.
+- **Guards.** A `rationale` or `memory` can guard its target. The guard fires on three triggers: a `change` entry that modifies or removes the target (`guarded shape changed`); with a changed-file list, an edit to a guarded function's `source` file, at the head or the base; and an edit to a test the context lists in `enforced_by` (both `guarded source changed`; the base `source` and `enforced_by` triggers are not in the pinned release yet). `shp check` reports the error until a valid `reevaluation` satisfies the guarding declaration. Editing the guarded declaration itself in place in the Shape model fires nothing.
 
 One declaration can take part in both: the same `memory` can satisfy a trait's requirement and carry a guard. Neither mechanism can make an effect rejected by a final forbid pass; see [Effect Model](/shapelang/concepts/effect-model/).
 
@@ -258,7 +258,7 @@ A `rationale MergeLocal : LocalRationale<fn Editor.mergeAutosaves>` satisfies it
 
 ### When a guard fires
 
-A guard is a `guards` block inside a `rationale` or `memory`, and it protects that context's target. A `change` declaration groups `add`, `modify`, and `remove` entries against the Shape model; [Language Syntax](/shapelang/reference/language-syntax/) lists the entry forms. A guard fires from a `change` declaration: a `modify` or `remove` entry whose target is the guarded `fn`, `component`, `resource`, or `relation`. A `modify component` or `remove component` entry also fires the guards of each function it rewrites or drops, but not of a function it restates unchanged (not in the pinned release yet). With a changed-file list, a guard on a function also fires when the function's `source` file changed; see [When the guarded code changes](#when-the-guarded-code-changes). A guard on any other target kind never fires.
+A guard is a `guards` block inside a `rationale` or `memory`, and it protects that context's target. A `change` declaration groups `add`, `modify`, and `remove` entries against the Shape model; [Language Syntax](/shapelang/reference/language-syntax/) lists the entry forms. A guard fires from a `change` declaration: a `modify` or `remove` entry whose target is the guarded `fn`, `component`, `resource`, `relation`, `rule`, or `implementation`, which covers every kind a context can target (`rule` and `implementation` entries fire guards only after the pinned release). A `modify component` or `remove component` entry also fires the guards of each function it rewrites or drops, but not of a function it restates unchanged (not in the pinned release yet). With a changed-file list, a guard also fires from file edits: a guard on a function when the function's `source` file changed, and a guard on any target when a test the context lists in `enforced_by` changed (not in the pinned release yet); see [When the guarded code changes](#when-the-guarded-code-changes) and [Tests that enforce a decision](#tests-that-enforce-a-decision).
 
 A `guards` block holds two kinds of action:
 
@@ -281,7 +281,7 @@ A `remove` entry leaves every context on the removed target pointing at a declar
 
 ### A guarded change
 
-Here `MergeRefactorConstraint` guards `mergeAutosaves`, and `change RefactorMerge` modifies the function. The `modify fn` entry repeats `: RefactorSensitive` because a modify restates the whole function. Any `modify fn` counts as a change, even one that restates the function unchanged, as this one does. A function restated unchanged inside `modify component` does not (not in the pinned release yet):
+Here `MergeRefactorConstraint` guards `mergeAutosaves`, and `change RefactorMerge` modifies the function. The `modify fn` entry repeats `: RefactorSensitive` and the `source` line because a modify restates the whole function; an entry that leaves out `source` drops it, which [`guarded function has no source`](/shapelang/reference/diagnostics/#error-guarded-function-has-no-source) reports (not in the pinned release yet). Any `modify fn` counts as a change, even one that restates the function unchanged, as this one does. A function restated unchanged inside `modify component` does not (not in the pinned release yet):
 
 ```shape
 module editor
@@ -292,6 +292,7 @@ component Editor {
   owns Autosave
   grants Read<Autosave>
   fn mergeAutosaves : RefactorSensitive
+    source ts("src/editor/merge.ts#mergeAutosaves")
     effects complete {
       Read<Autosave>
     }
@@ -312,6 +313,7 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
 
 change RefactorMerge {
   modify fn Editor.mergeAutosaves : RefactorSensitive
+    source ts("src/editor/merge.ts#mergeAutosaves")
     effects complete {
       Read<Autosave>
     }
@@ -388,7 +390,7 @@ caused by:
   - shape/editor.shape: reevaluation MergeRechecked
 ```
 
-A valid reevaluation is not tied to a particular change, and it does not expire. While it exists, none of that context's guards fire on a `change` declaration, whether `on_change` or `forbid transform`, for this change or for any later `modify` or `remove` of the target. An edit to the guarded function's source is the exception: it needs a reevaluation written for that change, as described in [When the guarded code changes](#when-the-guarded-code-changes). A reevaluation should follow the review it records and cite the evidence that review used.
+A valid reevaluation is not tied to a particular change, and it does not expire. Without a base model, while it exists none of that context's guards fire on a `change` declaration, whether `on_change` or `forbid transform`, for this change or for any later `modify` or `remove` of the target. With a base model (`--base-ref` or `--base-model`), a `change` entry that is new in this change is cleared only by a reevaluation written for this change: one whose `summary` no reevaluation in the base has. An entry carried over unchanged from the base keeps the older rule, so a committed `change` block does not fire again on every pull request. A comment or a layout change inside the entry keeps it carried over; any other edit, or a target name that now resolves to another declaration, makes it new. An edit to the guarded function's source, or to a test that enforces the decision, likewise needs a reevaluation written for that change, as described in [When the guarded code changes](#when-the-guarded-code-changes). A reevaluation should follow the review it records and cite the evidence that review used.
 
 An attestation never satisfies a guard. `attest no_shape_change` answers the coverage question of whether a governed source change needs a model update; see [Keep the Model Current](/shapelang/guides/keep-model-current/).
 
@@ -447,13 +449,81 @@ caused by:
 Errors from recorded decisions: guarded source changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-A valid reevaluation clears it only when it was written for this change. With a base model (`--base-ref` or `--base-model`), that means no reevaluation in the base has the same `satisfies`, name, `outcome`, `summary`, `reviewer`, `approver`, `decided_on`, and `evidence`. Without a base, it means the reevaluation is declared in a `.shape` file in the changed-file list. A reevaluation carried over from an earlier change does not count here, although it still satisfies the guard for `change` declarations.
+A valid reevaluation clears it only when it was written for this change. With a base model (`--base-ref` or `--base-model`), that means no reevaluation in the base has the same `summary`, so redating, renaming, or re-pointing the evidence of an old reevaluation does not count. Without a base, it means the reevaluation is declared in a `.shape` file in the changed-file list. A reevaluation carried over from an earlier change does not count here, although it still satisfies the guard for `change` entries carried over from the base.
 
 - The match is by file. Editing any function in `src/editor/merge.ts` fires the guard, because the changed-file list does not say which lines changed. When the edit does not touch the guarded function, the reevaluation records that finding.
-- Only `source` counts. A function without a `source` never fires this way, and `evidence` paths do not count.
-- `forbid transform` guards never fire on a source edit, and neither do `on_change` guards whose `protects` block names only descriptions or declared traits, since a source edit cannot be matched against those properties.
-- When a `change` declaration also modifies the function and no valid reevaluation exists at all, only `guarded shape changed` is reported; one new reevaluation clears both.
+- The function's `source` counts at the head and at the base, so deleting or repointing the `source` line while editing the code still fires the guard. A guarded function with no `source` at all is reported as `guarded function has no source`, since nothing could fire its guard. The base `source` and that error are not in the pinned release yet. `evidence` paths do not count; to make a test fire the guard, list it with `enforced_by`, as described in [Tests that enforce a decision](#tests-that-enforce-a-decision).
+- `forbid transform` guards never fire on a source edit, and neither do `on_change` guards whose `protects` block names only descriptions or declared traits, since a source edit cannot be matched against those properties. With a base model, for a `rationale` or `memory` that already existed at the base, a `protects shape` label counts as a declared trait only when the trait existed there too, so an empty trait added in the same change cannot narrow the guard. A context added in this change reads its traits as written.
+- When a `change` declaration also modifies the function and no reevaluation clears that `change` entry, only `guarded shape changed` is reported; one reevaluation written for this change clears both.
 - With a base model, a guard whose `rationale` or `memory` this change adds does not fire on this change, since writing the context is its review. Renaming an existing context removes the base one, which [`--check-loosening`](/shapelang/reference/cli/#rule-loosening-and-decision-edits) reports.
+
+### Tests that enforce a decision
+
+A decision is often held in place by a test as much as by the code: the sort in `mergeAutosaves` stays because a test feeds it out-of-order autosaves. Weakening that test and then changing the code would pass every check that looks only at the function. `enforced_by` links the decision to the test, so editing the test fires the same guard as editing the code. `enforced_by` is not in the pinned release yet; use it once `shp check --help` mentions `enforced_by`:
+
+```shape
+module editor
+
+resource Autosave
+
+component Editor {
+  owns Autosave
+  grants Read<Autosave>
+  fn mergeAutosaves : RefactorSensitive
+    source ts("src/editor/merge.ts#mergeAutosaves")
+    effects complete {
+      Read<Autosave>
+    }
+}
+
+memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+  applies_to fn Editor.mergeAutosaves
+  status Explained
+  confidence High
+  summary "The sync library sends autosaves out of order, so keep the sort."
+  who {
+    owner EditorTeam
+  }
+  guards {
+    on_change require ReEvaluation<Self>
+  }
+  enforced_by test("tests/editor/out-of-order-autosaves.test.ts")
+}
+```
+
+With a base model that already lists the test, and `changed.txt` naming `tests/editor/out-of-order-autosaves.test.ts`, `shp check --changed-files changed.txt --base-ref origin/main` exits 1:
+
+```text
+error: guarded source changed
+
+tests/editor/out-of-order-autosaves.test.ts changed. It is a test that enforces memory MergeRefactorConstraint, which protects fn Editor.mergeAutosaves.
+Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
+
+Required:
+  keep the test checking what the decision says, or leave tests/editor/out-of-order-autosaves.test.ts unchanged;
+  if the change keeps the decision, add a reevaluation satisfying memory MergeRefactorConstraint, written for this change, whose summary says how;
+  if it drops the decision, stop and ask EditorTeam.
+
+caused by:
+  - shape/editor.shape: memory MergeRefactorConstraint enforced_by test("tests/editor/out-of-order-autosaves.test.ts")
+  - shape/editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
+
+warning: no implementation governs source paths
+
+The changed-file list names 1 file other than a .shape file, but no implementation declares on_change require shape_update, so coverage does not check it against this model.
+
+Errors from recorded decisions: guarded source changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
+```
+
+- `enforced_by` is a member of `memory` and `rationale`, and it can repeat. It usually takes a `test(...)` reference, but any source reference works, such as `ts(...)` for a helper file; a `#title` suffix is kept for readers but not checked.
+- It fires only for a context with an `on_change require ReEvaluation` guard, whatever the context targets, and it is cleared the same way as a source edit: by a reevaluation written for this change.
+- With a base model, the tests the base lists fire, whether or not the head still lists them, so deleting or repointing the line while editing the test still fires. A link added in this change does not fire on its own test edits.
+- Only the listed files fire the guard. A test that reads its cases from a fixture file, or checks the decision through a helper, can be weakened by editing that file instead, so add an `enforced_by` line for each fixture or helper the test depends on for the decision.
+- [`--check-cited-paths`](/shapelang/reference/cli/) reports an `enforced_by` path that is not a file in the repository.
+- [`--check-loosening`](/shapelang/reference/cli/#rule-loosening-and-decision-edits) reports removing an `enforced_by` line as a decision edit. Moving a test is not one: when the change deletes the listed file and the line now names a new file the change adds, the report lists the move as a decision change. The deleted path still fires the guard, so a move needs a reevaluation, like moving the guarded code.
+- A reevaluation whose `evidence` names an enforcing test the same change edits is listed under the decision changes, so a reviewer sees when the evidence for a review was rewritten in the change it approves.
+
+Link a small, focused test file that exercises the decision and little else. Every edit to a linked file fires the guard, because the changed-file list does not say which lines changed, so linking a large shared test file makes the guard fire on unrelated work and teaches people to write reevaluations by habit.
 
 ### Approvers and roles
 

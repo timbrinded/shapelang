@@ -123,6 +123,24 @@ describe("Shape workflow", () => {
     });
   });
 
+  test("preflight helper blocks a proposal on a guarded function that leans on an old reevaluation", async () => {
+    const result = await runPrecheck(
+      "fixtures/skills/preflight/guarded-old-reevaluation/shape",
+      "fixtures/skills/preflight/guarded-old-reevaluation/proposal.shape"
+    );
+
+    // The baseline's reevaluation predates the proposal, so it does not clear
+    // the guard the proposal's change block fires.
+    expect(result.exitCode).toBe(1);
+    const parsed = JSON.parse(result.stdout);
+    expect(parsed).toMatchObject({
+      decision: "blocked_by_contract",
+      baseline: { status: "valid", exit_code: 0 },
+      proposal: { status: "blocked", exit_code: 1 }
+    });
+    expect(parsed.proposal.output).toContain("error: guarded shape changed");
+  });
+
   test("preflight helper stops on an invalid baseline before checking the proposal", async () => {
     const result = await runPrecheck(
       "fixtures/skills/preflight/invalid-baseline/shape",

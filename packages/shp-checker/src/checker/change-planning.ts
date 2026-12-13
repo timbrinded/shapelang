@@ -15,6 +15,9 @@ export type ChangeTransition = {
   provenance: Provenance;
 };
 
+/** A transition with the identity of the change entry that produced it. */
+export type KeyedChangeTransition = ChangeTransition & { entryKey: string };
+
 export type PlannedChange = {
   stagedModel: Model;
   events: ChangeEvent[];
@@ -93,12 +96,14 @@ export function snapshotChangeTarget(model: Model, target: ShapeTarget): ChangeT
  * by Memory Guard checking. Events are emitted in a fixed order: coarse target,
  * removed traits, removed description, then transforms.
  */
-export function changeEventsForTransition(transition: ChangeTransition): ChangeEvent[] {
+export function changeEventsForTransition(transition: KeyedChangeTransition): ChangeEvent[] {
+  const { entryKey } = transition;
   const events: ChangeEvent[] = [
     {
       kind: "target_changed",
       target: transition.target,
-      provenance: transition.provenance
+      provenance: transition.provenance,
+      entryKey
     }
   ];
   for (const trait of transition.before.shapeTraits) {
@@ -107,7 +112,8 @@ export function changeEventsForTransition(transition: ChangeTransition): ChangeE
         kind: "shape_trait_removed",
         target: transition.target,
         trait,
-        provenance: transition.provenance
+        provenance: transition.provenance,
+        entryKey
       });
     }
   }
@@ -115,7 +121,8 @@ export function changeEventsForTransition(transition: ChangeTransition): ChangeE
     events.push({
       kind: "description_removed",
       target: transition.target,
-      provenance: transition.provenance
+      provenance: transition.provenance,
+      entryKey
     });
   }
   for (const label of transition.transforms) {
@@ -123,7 +130,8 @@ export function changeEventsForTransition(transition: ChangeTransition): ChangeE
       kind: "transform_applied",
       target: transition.target,
       label,
-      provenance: transition.provenance
+      provenance: transition.provenance,
+      entryKey
     });
   }
   return events;

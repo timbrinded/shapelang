@@ -17,7 +17,7 @@ Use this reference for `shape-lang` mode `drift-review`. Review changed source b
 6. Report changed Shape that claims behavior unsupported by the changed source.
 7. Treat unchanged Shape files as context, not as a current update.
 
-Do not report formatting, comments, local renames, docs-only changes, tests-only changes, or behavior faithfully represented by a current authored update or narrow current attestation.
+Do not report formatting, comments, local renames, docs-only changes, tests-only changes, or behavior faithfully represented by a current authored update or narrow current attestation. A change to a test that a memory or rationale lists in `enforced_by` is not tests-only: it can weaken the check that keeps the decision, so review it like the guarded code.
 
 ## Result
 

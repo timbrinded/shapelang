@@ -24,13 +24,14 @@ import type {
   ShapeTarget,
   TraitInfo
 } from "./model.ts";
-import { compareCodepointStrings } from "../shape-strings.ts";
+import { compareCodepointStrings, normalizeShapeSourcePath } from "../shape-strings.ts";
 import { deriveFinalForbidsForResource } from "./derivations.ts";
 import { decisionsForTarget } from "./decisions.ts";
 import { displaySymbol, formatTerm, splitFunctionTarget, splitQualifiedName } from "./display.ts";
 import { describeProvenance } from "./provenance.ts";
 import { normalizeRepoPath } from "./globs.ts";
 import { reevaluationKey } from "./rules/guards.ts";
+import { allContexts } from "./rules/context.ts";
 
 export type DecisionEditDiagnostic = Extract<SemanticDiagnostic, { kind: "decision_edit" }>;
 
@@ -73,8 +74,18 @@ type Edited = {
  * empty declaration left under the old name does not keep a rule or trait on
  * it. Renames are compared under their head names and listed as notes.
  */
-export function findDecisionEdits(base: Model, head: Model, repoRoot: string): DecisionEditReport {
+export function findDecisionEdits(
+  base: Model,
+  head: Model,
+  repoRoot: string,
+  files: ChangeFiles = {}
+): DecisionEditReport {
   const report = new Report(repoRoot, head);
+  const paths: ChangePaths = {
+    repoRoot,
+    changed: new Set((files.changed ?? []).map((file) => normalizeRepoPath(file, repoRoot))),
+    deleted: new Set((files.deleted ?? []).map((file) => normalizeRepoPath(file, repoRoot)))
+  };
   const components = matchComponents(base, head);
   const structural = {
     components,
@@ -100,13 +111,69 @@ export function findDecisionEdits(base: Model, head: Model, repoRoot: string): D
   );
   const traits = compareTraits(base, head, renames, report);
   compareFinalForbids(base, head, renames, { rules: rules.edited, traits }, report);
-  compareContexts("rationale", base.rationales, head.rationales, base, head, renames, report);
-  compareContexts("memory", base.memories, head.memories, base, head, renames, report);
+  compareContexts(
+    "rationale",
+    base.rationales,
+    head.rationales,
+    base,
+    head,
+    renames,
+    report,
+    paths
+  );
+  compareContexts("memory", base.memories, head.memories, base, head, renames, report, paths);
   compareImplementations(base, head, renames, report);
   compareBindings(base, head, report);
   noteAddedGrants(base, head, renames, report);
-  noteAddedReevaluations(base, head, report);
+  noteAddedReevaluations(base, head, report, paths);
   return report.finish();
+}
+
+/** The files a change touches, as the caller lists them. */
+export type ChangeFiles = {
+  /** The changed files, deleted ones included. */
+  changed?: readonly string[];
+  /** The changed files that no longer exist. */
+  deleted?: readonly string[];
+};
+
+type ChangePaths = {
+  repoRoot: string;
+  changed: ReadonlySet<string>;
+  deleted: ReadonlySet<string>;
+};
+
+/** A cited path as a repository path. */
+function repoPath(path: string, repoRoot: string): string {
+  return normalizeRepoPath(normalizeShapeSourcePath(path), repoRoot);
+}
+
+/**
+ * Pairs each enforcing test the head no longer lists with one it newly lists,
+ * when the change deletes the old file and adds or edits the new one: the
+ * record of a moved test. A test with the same file name is preferred.
+ */
+function enforcingTestMoves(
+  before: readonly string[],
+  after: readonly string[],
+  paths: ChangePaths
+): Map<string, string> {
+  const moves = new Map<string, string>();
+  const kept = new Set(after);
+  const listed = new Set(before);
+  const added = after.filter((path) => !listed.has(path) && paths.changed.has(path));
+  for (const from of before.filter((path) => !kept.has(path) && paths.deleted.has(path))) {
+    const unpaired = added.filter((path) => ![...moves.values()].includes(path));
+    const to = unpaired.find((path) => baseName(path) === baseName(from)) ?? unpaired[0];
+    if (to !== undefined) {
+      moves.set(from, to);
+    }
+  }
+  return moves;
+}
+
+function baseName(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
 }
 
 class Report {
@@ -974,7 +1041,8 @@ function compareContexts<Info extends RationaleInfo | MemoryInfo>(
   base: Model,
   head: Model,
   renames: Renames,
-  report: Report
+  report: Report,
+  paths: ChangePaths
 ): void {
   const content =
     (map: ReadonlyMap<string, Info>, follow: Renames | undefined) => (name: string) => {
@@ -1070,6 +1138,19 @@ function compareContexts<Info extends RationaleInfo | MemoryInfo>(
       "forbidden transforms",
       baseInfo.forbiddenTransforms.map((transform) => transform.label),
       headInfo.forbiddenTransforms.map((transform) => transform.label)
+    );
+    // Titles after `#` are not checked, so only the test file counts. A test
+    // the change moves is compared under its new path; the move is a note.
+    const baseTests = baseInfo.enforcedBy.map((ref) => repoPath(ref.path, paths.repoRoot));
+    const headTests = headInfo.enforcedBy.map((ref) => repoPath(ref.path, paths.repoRoot));
+    const moves = enforcingTestMoves(baseTests, headTests, paths);
+    for (const [from, to] of moves) {
+      report.note(`${kind} ${displaySymbol(name)}: enforcing test moved: ${from} -> ${to}`);
+    }
+    list(
+      "enforcing tests",
+      baseTests.map((path) => moves.get(path) ?? path),
+      headTests
     );
 
     if (isMemory(baseInfo) && isMemory(headInfo)) {
@@ -1262,22 +1343,68 @@ function parseGrant(grant: string): { effect: string; target: string } | undefin
   return parsed ? { effect: parsed[1] ?? "", target: parsed[2] ?? "" } : undefined;
 }
 
-function noteAddedReevaluations(base: Model, head: Model, report: Report): void {
+/**
+ * Lists each reevaluation the change adds, and each base reevaluation it
+ * rewrites with the fields that changed. A reevaluation whose evidence names
+ * an enforcing test the change also edits gets a second note: a review that
+ * cites a test rewritten in the change it approves is worth a closer look, but
+ * an honest reversal does the same, so it is only a note.
+ */
+function noteAddedReevaluations(
+  base: Model,
+  head: Model,
+  report: Report,
+  paths: ChangePaths
+): void {
   const baseKeys = new Set([...base.reevaluations.values()].map(reevaluationKey));
-  for (const [, reevaluation] of authoredEntries(head.reevaluations, head)) {
-    if (!baseKeys.has(reevaluationKey(reevaluation))) {
-      report.note(formatReevaluation(reevaluation));
+  const enforcingTests = new Set(
+    [...allContexts(base), ...allContexts(head)].flatMap(({ info }) =>
+      info.enforcedBy.map((ref) => repoPath(ref.path, paths.repoRoot))
+    )
+  );
+  for (const [name, reevaluation] of authoredEntries(head.reevaluations, head)) {
+    if (baseKeys.has(reevaluationKey(reevaluation))) {
+      continue;
+    }
+    const before = base.reevaluations.get(name);
+    report.note(formatReevaluation(reevaluation, before));
+    for (const ref of reevaluation.evidence) {
+      const path = repoPath(ref.path, paths.repoRoot);
+      if (paths.changed.has(path) && enforcingTests.has(path)) {
+        report.note(
+          `reevaluation ${displaySymbol(reevaluation.name)} cites ${path}, an enforcing test this change also edits`
+        );
+      }
     }
   }
 }
 
-function formatReevaluation(reevaluation: ReevaluationInfo): string {
+function formatReevaluation(reevaluation: ReevaluationInfo, before?: ReevaluationInfo): string {
   const satisfies =
     reevaluation.satisfiesKind && reevaluation.satisfiesName
       ? ` satisfies ${reevaluation.satisfiesKind} ${displaySymbol(reevaluation.satisfiesName)}`
       : "";
   const outcome = reevaluation.outcome ? `, outcome ${reevaluation.outcome}` : "";
-  return `reevaluation added: ${displaySymbol(reevaluation.name)}${satisfies}${outcome}: ${quote(reevaluation.summary)}`;
+  const text = `${displaySymbol(reevaluation.name)}${satisfies}${outcome}: ${quote(reevaluation.summary)}`;
+  return before === undefined
+    ? `reevaluation added: ${text}`
+    : `reevaluation rewritten: ${text} (changed: ${reevaluationFieldsChanged(before, reevaluation).join(", ")})`;
+}
+
+/** The fields of a reevaluation that differ between the base and the head, in declaration order. */
+function reevaluationFieldsChanged(before: ReevaluationInfo, after: ReevaluationInfo): string[] {
+  const fields: [string, (reevaluation: ReevaluationInfo) => unknown][] = [
+    ["satisfies", (r) => [r.satisfiesKind, r.satisfiesName]],
+    ["outcome", (r) => r.outcome],
+    ["summary", (r) => r.summary],
+    ["reviewer", (r) => r.reviewer],
+    ["approver", (r) => r.approver],
+    ["decided_on", (r) => r.decidedOn],
+    ["evidence", (r) => r.evidence.map((ref) => `${ref.language}:${ref.path}`)]
+  ];
+  return fields.flatMap(([field, read]) =>
+    JSON.stringify(read(before)) === JSON.stringify(read(after)) ? [] : [field]
+  );
 }
 
 /** The entries an authored module declares, sorted by name. */

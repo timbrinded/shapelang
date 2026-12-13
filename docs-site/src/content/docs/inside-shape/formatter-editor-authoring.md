@@ -52,7 +52,7 @@ The canonical form is:
 - `module`, then `import` lines sorted by path, then declarations grouped by kind in this order: traits, resources, components, relations, candidate effects, implementations, bindings, rules, roles, policies, rationale, memory, reevaluations, attestations, and `change` blocks. Within a group, declarations are sorted by name in codepoint order; attestations are sorted by kind and keep their source order within a kind.
 - Inside a component, `owns` lines, then `grants` lines, then `fn` members, each group sorted. Effect entries, implementation paths, binding globs, relation roles, and `expects` lines are sorted too.
 - Graph rules are written as `forbid path A -> B over k1 or k2`, with one spaced arrow and an explicit kind filter.
-- Rationale, memory, and reevaluation members follow a fixed order per kind. For `memory` it is `applies_to`, `status`, `confidence`, `sensitive`, `summary`, `who`, `when`, `protects`, `guards`, `observed`, `evidence`. Repeated `protects` or `guards` blocks merge into one block of each kind with sorted entries, repeated `who` or `when` blocks collapse to one that keeps the last owner or review date, and every block is written across several lines.
+- Rationale, memory, and reevaluation members follow a fixed order per kind. For `memory` it is `applies_to`, `status`, `confidence`, `sensitive`, `summary`, `who`, `when`, `protects`, `guards`, `enforced_by`, `observed`, `evidence`. Repeated `protects` or `guards` blocks merge into one block of each kind with sorted entries, repeated `who` or `when` blocks collapse to one that keeps the last owner or review date, and every block is written across several lines.
 - The entries of a `change` block are sorted by their formatted text in codepoint order, so their original order is not kept.
 
 For example, this input puts the memory on one line with its members out of order and two `guards` blocks, and carries a comment:
@@ -65,6 +65,7 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> { 
 // Merge only reads autosaves.
 component Editor {
   fn mergeAutosaves : RefactorSensitive
+    source ts("src/editor/merge.ts#mergeAutosaves")
     effects complete { Read<Autosave> }
   grants Read<Autosave>
   owns Autosave
@@ -84,6 +85,7 @@ component Editor {
   owns Autosave
   grants Read<Autosave>
   fn mergeAutosaves : RefactorSensitive
+    source ts("src/editor/merge.ts#mergeAutosaves")
     effects complete {
       Read<Autosave>
     }

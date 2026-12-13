@@ -265,6 +265,48 @@ describe("IncrementalShapeChecker", () => {
     expect(current.invalidation.derivedFacts).toBe("reused");
   });
 
+  test("recomputes diagnostics when only the base model's guard inputs change", () => {
+    const editor = (enforcedBy: string): IncrementalShapeDocument => ({
+      filePath: "shape/editor.shape",
+      source: `
+        module editor
+
+        component Editor {
+          fn mergeAutosaves
+            source ts("src/editor/merge.ts#mergeAutosaves")
+            effects complete {
+            }
+        }
+
+        memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+          applies_to fn Editor.mergeAutosaves
+          summary "The sync library sends autosaves out of order, so keep the sort."
+          who { owner EditorTeam }
+          guards { on_change require ReEvaluation<Self> }
+          ${enforcedBy}
+        }
+      `
+    });
+    const linked = editor('enforced_by test("tests/editor/out-of-order-autosaves.test.ts")');
+    const options = (base: IncrementalShapeDocument): CheckOptions => ({
+      repoRoot: "/repo",
+      changedFiles: ["tests/editor/out-of-order-autosaves.test.ts"],
+      baseModules: [parseDocument(base)]
+    });
+    const checker = new IncrementalShapeChecker();
+
+    // The head is the same in both checks; only the base lacks the link, so
+    // the base decides whether editing the test fires the guard.
+    const linkedBase = checker.check([linked], options(linked));
+    expect(linkedBase.result).toEqual(fullCheck([linked], options(linked)));
+    expect(linkedBase.result.exitCode).toBe(1);
+
+    const unlinkedBase = checker.check([linked], options(editor("")));
+    expect(unlinkedBase.result).toEqual(fullCheck([linked], options(editor(""))));
+    expect(unlinkedBase.result.exitCode).toBe(0);
+    expect(unlinkedBase.invalidation.causes).toEqual(["check_options_changed"]);
+  });
+
   test("recomputes diagnostics when unknown-effect policy changes", () => {
     const document: IncrementalShapeDocument = {
       filePath: "shape/service.shape",

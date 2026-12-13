@@ -6,6 +6,7 @@ component Editor {
   owns Autosave
   grants Read<Autosave>
   fn mergeAutosaves
+    source ts("src/editor/merge.ts#mergeAutosaves")
     effects complete {
       Read<Autosave>
     }

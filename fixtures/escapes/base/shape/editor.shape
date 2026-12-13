@@ -62,4 +62,5 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
   guards {
     on_change require ReEvaluation<Self>
   }
+  enforced_by test("tests/editor/out-of-order-autosaves.test.ts")
 }

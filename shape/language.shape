@@ -47,7 +47,7 @@ component ShapeGrammar {
   grants Update<SyntaxHighlighting>
   fn generateAst : RefactorSensitive
     source langium("packages/shp-checker/src/language/shape.langium")
-    description "Generates the typed AST and parser grammar, including constrained forbidden path rule members with explicit endpoint and kind fields."
+    description "Generates the typed AST and parser grammar, including constrained forbidden path rule members with explicit endpoint and kind fields and the repeatable enforced_by test member of memories and rationales."
     effects complete {
       Read<LangiumGrammar>
         evidence langium("packages/shp-checker/src/language/shape.langium")
@@ -62,7 +62,7 @@ component ShapeGrammar {
     }
   fn updateSyntaxHighlighting
     source js("docs-site/src/syntax/shape-language.mjs")
-    description "Keeps documentation highlighting aligned with every reserved Shape keyword, including singular path rules."
+    description "Keeps documentation highlighting aligned with every reserved Shape keyword, including singular path rules and enforced_by."
     effects complete {
       Update<SyntaxHighlighting>
         evidence js("docs-site/src/syntax/shape-language.mjs")
@@ -208,4 +208,14 @@ reevaluation ForbiddenPathParserRechecked {
   decided_on "2026-07-26"
   evidence md("docs-site/src/content/docs/reference/language-syntax.md")
   evidence test("packages/shp-checker/src/parser.test.ts")
+}
+
+reevaluation GrammarAddsEnforcedBy {
+  satisfies memory GrammarMemoryGuardForms
+  outcome Confirmed
+  summary "The grammar adds one repeatable member to memory and rationale, enforced_by followed by a test reference, which lowers to the decision's enforcing tests. The keyword is reserved in the AST generator and the docs highlighter, the formatter prints it after guards, and the language docs describe it; the guard forms and grouping blocks are unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence langium("packages/shp-checker/src/language/shape.langium")
+  evidence test("packages/shp-checker/src/behavioural/guarded-sources.test.ts")
 }

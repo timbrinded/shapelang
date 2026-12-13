@@ -2,14 +2,13 @@ import type {
   AttestationInfo,
   BaseModel,
   ChangedFileContext,
-  FunctionInfo,
   Model,
   Provenance,
   SemanticDiagnostic
 } from "../model.ts";
 import { globMatches, normalizeRepoPath } from "../globs.ts";
 import { describeProvenance } from "../provenance.ts";
-import { splitFunctionTarget } from "../display.ts";
+import { findFunction } from "../derivations.ts";
 import { normalizeShapeSourcePath } from "../../shape-strings.ts";
 
 /**
@@ -162,7 +161,7 @@ function sourceMovedAway(
   if (model.shapeUpdatePaths.has(changedFile)) {
     return false;
   }
-  return [...base.functionSources].some(([key, basePath]) => {
+  return [...base.functionSources].some(([key, { path: basePath }]) => {
     if (basePath !== changedFile) {
       return false;
     }
@@ -177,13 +176,6 @@ function sourceMovedAway(
       provenanceFileChanged(fn.provenance, changedSet, repoRoot)
     );
   });
-}
-
-function findFunction(model: Model, key: string): FunctionInfo | undefined {
-  const [component, name] = splitFunctionTarget(key);
-  return component === undefined || name === undefined
-    ? undefined
-    : model.components.get(component)?.functions.get(name);
 }
 
 export function currentAttestationExists(

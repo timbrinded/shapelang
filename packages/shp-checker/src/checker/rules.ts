@@ -11,10 +11,15 @@ import {
   checkRequiredDescriptions
 } from "./rules/context.ts";
 import { checkCoverage, checkStaleAttestations } from "./rules/coverage.ts";
-import { checkCitedPaths } from "./rules/paths.ts";
+import { checkCitedPaths, checkUnmatchedPathGlobs } from "./rules/paths.ts";
 import { checkCandidateEffectFingerprints, checkFunctions } from "./rules/functions.ts";
 import { checkSourceEffects } from "./rules/source-effects.ts";
-import { checkFreshness, checkGuardedChanges, checkGuardedSources } from "./rules/guards.ts";
+import {
+  checkFreshness,
+  checkGuardedChanges,
+  checkGuardedFunctionSources,
+  checkGuardedSources
+} from "./rules/guards.ts";
 import { checkResolvedNames } from "./rules/names.ts";
 import {
   checkFingerprintExpectations,
@@ -30,9 +35,9 @@ export { checkBindings } from "./rules/coverage.ts";
  * this list and the checker API appends binding enforcement (which CheckOptions
  * gates) after it, so the order here is the single source of truth and is
  * covered by tests. Each diagnostic then gets the text of the decisions behind
- * it (checker/decisions.ts). Guarded-source, freshness, source-effect, coverage,
- * stale-attestation, and cited-path checks read CheckOptions; every other check
- * ignores its second argument.
+ * it (checker/decisions.ts). Guarded-change, guarded-source, freshness,
+ * source-effect, coverage, stale-attestation, and cited-path checks read
+ * CheckOptions; every other check ignores its second argument.
  */
 export const SEMANTIC_CHECKS: ReadonlyArray<
   (model: Model, options: NormalizedCheckOptions) => SemanticDiagnostic[]
@@ -45,7 +50,8 @@ export const SEMANTIC_CHECKS: ReadonlyArray<
   (model) => checkRequiredContext(model),
   (model) => checkRequiredDescriptions(model),
   (model) => checkReevaluations(model),
-  (model) => checkGuardedChanges(model),
+  (model, options) => checkGuardedChanges(model, options.base),
+  (model) => checkGuardedFunctionSources(model),
   (model, options) =>
     checkGuardedSources(model, options.changedFiles ?? [], options.repoRoot, options.base),
   (model, options) => (options.freshnessDate ? checkFreshness(model, options.freshnessDate) : []),
@@ -67,7 +73,13 @@ export const SEMANTIC_CHECKS: ReadonlyArray<
     ),
   (model, options) => (options.base ? checkStaleAttestations(model, options.base) : []),
   (model, options) =>
-    options.repositoryFiles ? checkCitedPaths(model, options.repositoryFiles, options.repoRoot) : []
+    options.repositoryFiles
+      ? checkCitedPaths(model, options.repositoryFiles, options.repoRoot)
+      : [],
+  (model, options) =>
+    options.repositoryFiles
+      ? checkUnmatchedPathGlobs(model, options.repositoryFiles, options.repoRoot)
+      : []
 ];
 
 export function runSemanticChecks(

@@ -1,0 +1,35 @@
+diff --git a/shape/editor.shape b/shape/editor.shape
+index 3690172..6f45473 100644
+--- a/shape/editor.shape
++++ b/shape/editor.shape
+@@ -62,5 +62,15 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+   guards {
+     on_change require ReEvaluation<Self>
+   }
+-  enforced_by test("tests/editor/out-of-order-autosaves.test.ts")
++  enforced_by test("tests/editor/merge/out-of-order-autosaves.test.ts")
++}
++
++reevaluation MergeTestMoved {
++  satisfies memory MergeRefactorConstraint
++  outcome Confirmed
++  summary "The out-of-order test moved to tests/editor/merge/ with only its import path updated; it still checks that autosaves are applied in sequence order."
++  reviewer EditorTeam
++  approver Security
++  decided_on "2026-12-10"
++  evidence test("tests/editor/merge/out-of-order-autosaves.test.ts")
+ }
+diff --git a/tests/editor/out-of-order-autosaves.test.ts b/tests/editor/merge/out-of-order-autosaves.test.ts
+similarity index 81%
+rename from tests/editor/out-of-order-autosaves.test.ts
+rename to tests/editor/merge/out-of-order-autosaves.test.ts
+index d2bf2f2..e1ce450 100644
+--- a/tests/editor/out-of-order-autosaves.test.ts
++++ b/tests/editor/merge/out-of-order-autosaves.test.ts
+@@ -1,5 +1,5 @@
+ import { expect, test } from "bun:test";
+-import { mergeAutosaves } from "../../src/editor/merge";
++import { mergeAutosaves } from "../../../src/editor/merge";
+ 
+ test("mergeAutosaves applies out-of-order autosaves in sequence order", () => {
+   const merged = mergeAutosaves("", [

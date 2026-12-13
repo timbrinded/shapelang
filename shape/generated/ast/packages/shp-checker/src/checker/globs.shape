@@ -11,9 +11,14 @@ resource GlobsModuleEscapeRegexAstAnchor : GeneratedAstAnchor {
   fingerprint ast.semantic_subtree_v1("sha256:5b184c7fd748a2869afc2d461ad5d24bf46108681209869fa8d22e654e12503b")
 }
 
+resource GlobsModuleGlobMatcherAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/globs.ts#globMatcher")
+  fingerprint ast.semantic_subtree_v1("sha256:a78adfb8e1bf7b0cc5b2f016aee2d363edcde36debbb943f6cb91478a74391ac")
+}
+
 resource GlobsModuleGlobMatchesAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/globs.ts#globMatches")
-  fingerprint ast.semantic_subtree_v1("sha256:03a93344d6b672059cfdee681a59f910cd1881266fb04c3a95e29a330f34153c")
+  fingerprint ast.semantic_subtree_v1("sha256:0e6d757ca490dc00a49231fdc9c7138b3ee2714970006671462266663c23e9dd")
 }
 
 resource GlobsModuleGlobToRegexAstAnchor : GeneratedAstAnchor {
@@ -29,6 +34,9 @@ resource GlobsModuleNormalizeRepoPathAstAnchor : GeneratedAstAnchor {
 component GlobsModule : GeneratedCandidate {
   fn escapeRegex
     source ts("packages/shp-checker/src/checker/globs.ts#escapeRegex")
+    effects unknown
+  fn globMatcher
+    source ts("packages/shp-checker/src/checker/globs.ts#globMatcher")
     effects unknown
   fn globMatches
     source ts("packages/shp-checker/src/checker/globs.ts#globMatches")
@@ -49,11 +57,19 @@ relation GlobsModuleEscapeRegexGeneratedFromGlobsModuleEscapeRegexAstAnchor {
   summary "fn GlobsModule.escapeRegex generated from typescript function_declaration at packages/shp-checker/src/checker/globs.ts#escapeRegex."
 }
 
+relation GlobsModuleGlobMatcherGeneratedFromGlobsModuleGlobMatcherAstAnchor {
+  kind generated_from
+  connects GlobsModule -> GlobsModuleGlobMatcherAstAnchor
+  roles { GlobsModule as generated, GlobsModuleGlobMatcherAstAnchor as syntax }
+  expects GlobsModuleGlobMatcherAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a78adfb8e1bf7b0cc5b2f016aee2d363edcde36debbb943f6cb91478a74391ac")
+  summary "fn GlobsModule.globMatcher generated from typescript function_declaration at packages/shp-checker/src/checker/globs.ts#globMatcher."
+}
+
 relation GlobsModuleGlobMatchesGeneratedFromGlobsModuleGlobMatchesAstAnchor {
   kind generated_from
   connects GlobsModule -> GlobsModuleGlobMatchesAstAnchor
   roles { GlobsModule as generated, GlobsModuleGlobMatchesAstAnchor as syntax }
-  expects GlobsModuleGlobMatchesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:03a93344d6b672059cfdee681a59f910cd1881266fb04c3a95e29a330f34153c")
+  expects GlobsModuleGlobMatchesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:0e6d757ca490dc00a49231fdc9c7138b3ee2714970006671462266663c23e9dd")
   summary "fn GlobsModule.globMatches generated from typescript function_declaration at packages/shp-checker/src/checker/globs.ts#globMatches."
 }
 

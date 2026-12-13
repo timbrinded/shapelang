@@ -40,9 +40,9 @@ An unqualified prelude trait name, such as `AppendOnly`, resolves to the prelude
 
 ### Reserved keywords
 
-Every keyword of the grammar is reserved and cannot be used as an identifier, including as a module path segment: `module experiment.evidence` is a parse error. Keywords are lowercase, so capitalized forms such as `Summary` are ordinary identifiers. The 83 keywords are:
+Every keyword of the grammar is reserved and cannot be used as an identifier, including as a module path segment: `module experiment.evidence` is a parse error. Keywords are lowercase, so capitalized forms such as `Summary` are ordinary identifiers. The 84 keywords are:
 
-`add`, `allow`, `applies_to`, `approver`, `as`, `attest`, `binding`, `callbacks`, `calls`, `candidate`, `change`, `complete`, `component`, `confidence`, `conforms_to`, `connects`, `coordinated_call`, `decided_on`, `description`, `effect`, `effects`, `evidence`, `except`, `expects`, `expires`, `final`, `fingerprint`, `fn`, `forbid`, `grants`, `guards`, `has`, `hypercycle`, `implementation`, `import`, `kind`, `memory`, `modify`, `module`, `observed`, `on_change`, `or`, `outcome`, `over`, `owner`, `owns`, `path`, `paths`, `pin`, `policy`, `protects`, `provides`, `rationale`, `reason`, `reevaluation`, `relation`, `remove`, `require`, `require_changed`, `require_context`, `required`, `requires`, `resource`, `review_by`, `reviewer`, `role`, `roles`, `rule`, `satisfied_by`, `satisfies`, `sensitive`, `source`, `status`, `storage`, `summary`, `trait`, `transform`, `unknown`, `unsafe`, `when`, `when_changed`, `who`, `why`.
+`add`, `allow`, `applies_to`, `approver`, `as`, `attest`, `binding`, `callbacks`, `calls`, `candidate`, `change`, `complete`, `component`, `confidence`, `conforms_to`, `connects`, `coordinated_call`, `decided_on`, `description`, `effect`, `effects`, `enforced_by`, `evidence`, `except`, `expects`, `expires`, `final`, `fingerprint`, `fn`, `forbid`, `grants`, `guards`, `has`, `hypercycle`, `implementation`, `import`, `kind`, `memory`, `modify`, `module`, `observed`, `on_change`, `or`, `outcome`, `over`, `owner`, `owns`, `path`, `paths`, `pin`, `policy`, `protects`, `provides`, `rationale`, `reason`, `reevaluation`, `relation`, `remove`, `require`, `require_changed`, `require_context`, `required`, `requires`, `resource`, `review_by`, `reviewer`, `role`, `roles`, `rule`, `satisfied_by`, `satisfies`, `sensitive`, `source`, `status`, `storage`, `summary`, `trait`, `transform`, `unknown`, `unsafe`, `when`, `when_changed`, `who`, `why`.
 
 A few positions accept specific keywords as values: `kind` and `over` accept `calls`, `callbacks`, `provides`, and `coordinated_call`; a `protects` entry accepts `description`; `satisfies` and `satisfied_by` accept `memory` and `rationale`; and a declaration target accepts its kind keyword.
 
@@ -60,7 +60,7 @@ The check order is explained in [Effect Model](/shapelang/concepts/effect-model/
 
 ### Source references
 
-A source reference is `tag("path#symbol")`. It follows `source` (in functions, attestations, and effect candidates), `evidence`, and `observed`.
+A source reference is `tag("path#symbol")`. It follows `source` (in functions, attestations, and effect candidates), `evidence`, `observed`, and `enforced_by`.
 
 - The tag, such as `ts`, `rust`, `md`, or `test`, is any identifier and is never validated.
 - The checker neither opens the path nor validates the anchor.
@@ -430,7 +430,7 @@ A `change` block holds any number of entries:
 | `modify` | `modify DECLARATION` | The same kinds. Replaces the declaration with the same name; `modify attest` adds the attestation, as `add` does. |
 | `remove` | `remove KIND Name` | `resource`, `trait`, `component`, `relation`, `implementation`, `binding`, or `rule`. A prelude trait cannot be removed or modified ([`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change)). |
 
-The checker applies `change` blocks after every ordinary declaration, entry by entry, and checks the resulting model. A function target is `Component.fn` or `module::Component.fn`; for `add fn` and `modify fn`, the component must be declared ([`unknown component`](/shapelang/reference/diagnostics/#error-unknown-kind)). `modify` and `remove` entries on a `fn`, `component`, `resource`, or `relation` are the only events that trigger guards ([`guarded shape changed`](/shapelang/reference/diagnostics/#error-guarded-shape-changed)). A `modify component` or `remove component` entry also triggers the guards of each function of the component that it rewrites or drops; a function it restates unchanged triggers nothing. Give each target at most one entry across all `change` blocks: two entries for one target fail with [`conflicting change`](/shapelang/reference/diagnostics/#error-conflicting-change), and none is applied. A component entry counts as an entry for each of its functions, so it also conflicts with an `add fn`, `modify fn`, or `remove fn` entry on that component. The result therefore never depends on file order or on how [`shp fmt`](/shapelang/reference/cli/#shp-fmt) sorts entries. The component-entry guards, `conflicting change`, and `invalid change` are not in the pinned release yet; there, give each target at most one entry yourself, since the entry applied last wins. Guards and reevaluation are explained in [Design Memory](/shapelang/concepts/design-memory/).
+The checker applies `change` blocks after every ordinary declaration, entry by entry, and checks the resulting model. A function target is `Component.fn` or `module::Component.fn`; for `add fn` and `modify fn`, the component must be declared ([`unknown component`](/shapelang/reference/diagnostics/#error-unknown-kind)). `modify` and `remove` entries on a `fn`, `component`, `resource`, `relation`, `rule`, or `implementation` are the change entries that trigger guards ([`guarded shape changed`](/shapelang/reference/diagnostics/#error-guarded-shape-changed)); with a base model, an entry new in this change is cleared only by a reevaluation new in this change. A change entry is one of three guard triggers: with `--changed-files`, an edit to a guarded function's `source` file, at the head or the base, and an edit to a test the guarding context lists in `enforced_by` fire guards too ([`guarded source changed`](/shapelang/reference/diagnostics/#error-guarded-source-changed); the base `source` and `enforced_by` triggers are not in the pinned release yet). Editing a guarded declaration itself in place, with no `change` entry, fires nothing. A `modify component` or `remove component` entry also triggers the guards of each function of the component that it rewrites or drops; a function it restates unchanged triggers nothing. Give each target at most one entry across all `change` blocks: two entries for one target fail with [`conflicting change`](/shapelang/reference/diagnostics/#error-conflicting-change), and none is applied. A component entry counts as an entry for each of its functions, so it also conflicts with an `add fn`, `modify fn`, or `remove fn` entry on that component. The result therefore never depends on file order or on how [`shp fmt`](/shapelang/reference/cli/#shp-fmt) sorts entries. The component-entry guards, `conflicting change`, and `invalid change` are not in the pinned release yet; there, give each target at most one entry yourself, since the entry applied last wins. Guards and reevaluation are explained in [Design Memory](/shapelang/concepts/design-memory/).
 
 ## Design memory
 
@@ -466,6 +466,7 @@ rationale AutosaveInline : InlineRationale<fn Editor.mergeAutosaves> {
 | `why` | No | `why Identifier` | Not interpreted. |
 | `summary` | No | `summary "TEXT"` | Not interpreted. |
 | `evidence` | No | `evidence REF` | Repeatable. |
+| `enforced_by` | No | `enforced_by test("PATH[#title]")` | Repeatable; not in the pinned release yet, so use it once `shp check --help` mentions `enforced_by`. A test that enforces the decision, or a fixture or helper file it reads, with any source reference tag: with an `on_change require ReEvaluation` guard, editing it fires the guard like editing the guarded code. See [Tests that enforce a decision](/shapelang/concepts/design-memory/#tests-that-enforce-a-decision). |
 | Guard blocks | No | `protects`, `guards`, `who`, `when` | See [guard blocks](#guard-blocks). |
 
 ### `memory`
@@ -478,6 +479,7 @@ resource Autosave
 component Editor {
   grants Read<Autosave>
   fn mergeAutosaves : RefactorSensitive
+    source ts("src/editor/merge.ts#mergeAutosaves")
     effects complete {
       Read<Autosave>
     }
@@ -549,7 +551,7 @@ rationale AutosaveInline : InlineRationale<fn Editor.mergeAutosaves> {
 | `who { … }` | At most one `owner Identifier` | Shown by `shp memory` and `shp explain`, and named on the `Decision` line of a diagnostic about the target. |
 | `when { … }` | At most one `review_by "YYYY-MM-DD"` | Enforced only under [freshness](/shapelang/reference/cli/#freshness). |
 
-A block may be empty. `shp fmt` writes context members in this order: `applies_to`; then `why` (rationale) or `status`, `confidence`, and `sensitive` (memory); then `summary`, `who`, `when`, `protects`, `guards`, `observed` (memory only), and `evidence`. It sorts the entries within a block and merges repeated blocks of the same kind. When a guard fires, and what satisfies it, is explained in [Design Memory](/shapelang/concepts/design-memory/).
+A block may be empty. `shp fmt` writes context members in this order: `applies_to`; then `why` (rationale) or `status`, `confidence`, and `sensitive` (memory); then `summary`, `who`, `when`, `protects`, `guards`, `enforced_by`, `observed` (memory only), and `evidence`. It sorts the entries within a block and merges repeated blocks of the same kind. When a guard fires, and what satisfies it, is explained in [Design Memory](/shapelang/concepts/design-memory/).
 
 ### `reevaluation`
 
@@ -558,6 +560,7 @@ module editor
 
 component Editor {
   fn mergeAutosaves : RefactorSensitive
+    source ts("src/editor/merge.ts#mergeAutosaves")
     effects complete {
     }
 }

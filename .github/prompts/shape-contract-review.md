@@ -59,7 +59,11 @@ Classify every finding:
 
 Do not report formatting-only changes, comments, local renames, docs-only
 changes, tests-only changes, or behavior already faithfully represented by a
-current Shape update or current attestation.
+current Shape update or current attestation. A change to a test that a memory
+or rationale lists in `enforced_by` is not a tests-only change: it can weaken
+the check that keeps the decision, so read it as you would the guarded code
+and report it as a `decision_violation` when the test no longer holds the
+decision.
 
 ## Output
 

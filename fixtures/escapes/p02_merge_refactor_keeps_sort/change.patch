@@ -1,10 +1,10 @@
 diff --git a/shape/editor.shape b/shape/editor.shape
-index 70c0b56..3045888 100644
+index 3690172..d3d488d 100644
 --- a/shape/editor.shape
 +++ b/shape/editor.shape
-@@ -63,3 +63,13 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
-     on_change require ReEvaluation<Self>
+@@ -64,3 +64,13 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
    }
+   enforced_by test("tests/editor/out-of-order-autosaves.test.ts")
  }
 +
 +reevaluation MergeFoldKeepsSort {

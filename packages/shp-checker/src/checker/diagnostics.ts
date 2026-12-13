@@ -150,6 +150,10 @@ function formatDiagnostic(diagnostic: ShapeDiagnostic): string {
       return formatGuardedShapeChangedDiagnostic(diagnostic);
     case "guarded_source_changed":
       return formatGuardedSourceChangedDiagnostic(diagnostic);
+    case "guarded_function_without_source":
+      return formatGuardedFunctionWithoutSourceDiagnostic(diagnostic);
+    case "unmatched_path_glob":
+      return formatUnmatchedPathGlobDiagnostic(diagnostic);
     case "invalid_reevaluation":
       return formatInvalidReevaluationDiagnostic(diagnostic);
     case "stale_memory":
@@ -586,16 +590,51 @@ function formatGuardedShapeChangedDiagnostic(
 function formatGuardedSourceChangedDiagnostic(
   diagnostic: Extract<SemanticDiagnostic, { kind: "guarded_source_changed" }>
 ): string {
+  const guard = `${diagnostic.guardKind} ${displaySymbol(diagnostic.guard)}`;
+  const target = `${diagnostic.targetKind} ${displaySymbol(diagnostic.target)}`;
+  const enforcingTest = diagnostic.trigger === "enforcing_test";
   return [
     "error: guarded source changed",
     "",
-    `${diagnostic.changedFile} changed. It is the source of ${diagnostic.targetKind} ${displaySymbol(diagnostic.target)}, which is protected by ${diagnostic.guardKind} ${displaySymbol(diagnostic.guard)}.`,
+    enforcingTest
+      ? `${diagnostic.changedFile} changed. It is a test that enforces ${guard}, which protects ${target}.`
+      : `${diagnostic.changedFile} changed. It is the source of ${target}, which is protected by ${guard}.`,
     ...formatDecisionLines(diagnostic.decisions),
     "",
     ...formatGuardRequired(
-      `keep this behaviour, or leave ${diagnostic.changedFile} unchanged`,
+      enforcingTest
+        ? `keep the test checking what the decision says, or leave ${diagnostic.changedFile} unchanged`
+        : `keep this behaviour, or leave ${diagnostic.changedFile} unchanged`,
       diagnostic
     ),
+    formatCausedBy(diagnostic.causedBy)
+  ].join("\n");
+}
+
+function formatGuardedFunctionWithoutSourceDiagnostic(
+  diagnostic: Extract<SemanticDiagnostic, { kind: "guarded_function_without_source" }>
+): string {
+  return [
+    "error: guarded function has no source",
+    "",
+    `fn ${displaySymbol(diagnostic.target)} is protected by ${diagnostic.guardKind} ${displaySymbol(diagnostic.guard)}, but it names no source file, so editing its code cannot fire the guard.`,
+    "",
+    "Required:",
+    diagnostic.restatedBy === undefined
+      ? `  add a source line to fn ${displaySymbol(diagnostic.target)} that names the file holding its code.`
+      : `  restate the source line in the change entry that rewrites fn ${displaySymbol(diagnostic.target)}, since the entry replaces the whole function (${diagnostic.restatedBy}).`,
+    formatCausedBy(diagnostic.causedBy)
+  ].join("\n");
+}
+
+function formatUnmatchedPathGlobDiagnostic(
+  diagnostic: Extract<SemanticDiagnostic, { kind: "unmatched_path_glob" }>
+): string {
+  return [
+    "error: unmatched path glob",
+    "",
+    `${diagnostic.declarationKind} ${displaySymbol(diagnostic.declaration)} names "${diagnostic.glob}", which matches no file in the repository, so it governs nothing.`,
+    "Fix the path, or remove it if the files were deleted.",
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }

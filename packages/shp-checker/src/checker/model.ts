@@ -304,9 +304,33 @@ export type SemanticDiagnostic =
       targetKind: TargetKind;
       target: string;
       changedFile: string;
+      /**
+       * What ties the changed file to the guard: the guarded function's
+       * `source` (at the head or the base), or an `enforced_by` test.
+       */
+      trigger: "source" | "enforcing_test";
       missingReevaluation: string;
       /** The guarding rationale or memory, filled in after the checks run. */
       decisions?: DecisionText[];
+      filePath?: string;
+      causedBy: string[];
+    }
+  | {
+      kind: "guarded_function_without_source";
+      guardKind: ContextKind;
+      guard: string;
+      target: string;
+      /** The change entry that restated the function without a `source`, when one did. */
+      restatedBy?: string;
+      filePath?: string;
+      causedBy: string[];
+    }
+  | {
+      kind: "unmatched_path_glob";
+      /** `implementation` or `binding`. */
+      declarationKind: string;
+      declaration: string;
+      glob: string;
       filePath?: string;
       causedBy: string[];
     }
@@ -501,13 +525,22 @@ export type BaseModel = {
   attestationKeys: ReadonlySet<string>;
   /** Each base `.shape` file's source with its attestations removed. */
   attestationFreeTexts: ReadonlyMap<string, string>;
-  /** Identity keys of every reevaluation in the base. */
-  reevaluationKeys: ReadonlySet<string>;
+  /** Every base reevaluation's summary, as `reevaluationSummaryKey` values. */
+  reevaluationSummaries: ReadonlySet<string>;
   /** `kind:name` of every rationale and memory in the base. */
   contextKeys: ReadonlySet<string>;
   /** Each authored base function's `source` path, keyed by `Component.fn`. */
-  functionSources: ReadonlyMap<string, string>;
+  functionSources: ReadonlyMap<string, BasePath>;
+  /** Every trait in the base, prelude traits included. */
+  traitNames: ReadonlySet<string>;
+  /** Identity of every `change` entry in the base that emitted a change event. */
+  changeEntryKeys: ReadonlySet<string>;
+  /** Each base rationale or memory's `enforced_by` paths, keyed by `kind:name`. */
+  enforcedBy: ReadonlyMap<string, readonly BasePath[]>;
 };
+
+/** A repository path a base declaration names, with the `.shape` file that declares it. */
+export type BasePath = { path: string; declaredIn: string };
 
 export type Fact =
   | { kind: "resource"; name: string; provenance: Provenance }
@@ -771,6 +804,8 @@ export type RationaleInfo = {
   guards: GuardInfo[];
   forbiddenTransforms: TransformGuardInfo[];
   evidence: SourceRefInfo[];
+  /** `enforced_by` tests: editing one fires the context's reevaluation guard. */
+  enforcedBy: SourceRefInfo[];
   provenance: Provenance;
 };
 
@@ -790,6 +825,8 @@ export type MemoryInfo = {
   forbiddenTransforms: TransformGuardInfo[];
   observed: SourceRefInfo[];
   evidence: SourceRefInfo[];
+  /** `enforced_by` tests: editing one fires the context's reevaluation guard. */
+  enforcedBy: SourceRefInfo[];
   provenance: Provenance;
 };
 
@@ -805,6 +842,7 @@ export type ContextObjectInfo = {
   guards: GuardInfo[];
   forbiddenTransforms: TransformGuardInfo[];
   evidence: SourceRefInfo[];
+  enforcedBy: SourceRefInfo[];
   provenance: Provenance;
 };
 
@@ -823,8 +861,10 @@ export type ReevaluationInfo = {
 
 // Observed changes use the ChangeTrigger shape from shape-domain.ts that
 // memory-guards matches against; the checker emits them while lowering `change`
-// declarations.
-export type ChangeEvent = ChangeTrigger;
+// declarations. `entryKey` identifies the change entry that emitted the event,
+// so a guard can tell an entry carried over from the base from one this change
+// adds.
+export type ChangeEvent = ChangeTrigger & { entryKey: string };
 
 export type FunctionInfo = {
   component: string;

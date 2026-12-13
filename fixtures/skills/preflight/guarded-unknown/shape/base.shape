@@ -6,6 +6,7 @@ component ReportCompiler {
   owns TemplateCatalog
   grants Read<TemplateCatalog>
   fn compileReport : RefactorSensitive
+    source ts("src/reports/compile.ts#compileReport")
     effects complete {
       Read<TemplateCatalog>
     }

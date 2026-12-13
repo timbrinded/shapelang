@@ -39,6 +39,7 @@ import {
   splitFunctionTarget,
   splitQualifiedName
 } from "../display.ts";
+import { CstUtils } from "langium";
 import { describeProvenance, provenance } from "../provenance.ts";
 import { resolveDeclName, resolveDeclReference, resolveFunctionTargetName } from "../symbols.ts";
 import { KNOWN_PRELUDE_TRAITS } from "../../prelude.ts";
@@ -50,6 +51,7 @@ import {
   stageModelForChange,
   type ChangeTargetSnapshot,
   type ChangeTransition,
+  type KeyedChangeTransition,
   type PlannedChange
 } from "../change-planning.ts";
 import {
@@ -90,16 +92,45 @@ export function planChange(
   const stagedModel = stageModelForChange(model, {
     copyHypergraph: change.entries.some(changesRelation)
   });
-  const transitions: ChangeTransition[] = [];
+  const transitions: KeyedChangeTransition[] = [];
   for (const entry of change.entries) {
     if (!conflictingEntries.has(entry)) {
-      transitions.push(...applyChangeEntry(change, entry, context, stagedModel));
+      transitions.push(
+        ...applyChangeEntry(change, entry, context, stagedModel).map((transition) => ({
+          ...transition,
+          entryKey: changeEntryKey(change, entry, context, transition.target)
+        }))
+      );
     }
   }
   return {
     stagedModel,
     events: transitions.flatMap(changeEventsForTransition)
   };
+}
+
+/**
+ * Identity of a change entry, compared against the base model: the module, the
+ * change's name, the target the entry resolved to, and the entry's tokens
+ * without comments or layout. An entry carried over unchanged keeps its key
+ * when its file moves, is reformatted or gains a comment; an entry whose
+ * tokens change, or whose unchanged text now resolves to another target, gets
+ * a new one.
+ */
+export function changeEntryKey(
+  change: ChangeDecl,
+  entry: ChangeEntry,
+  context: LoweringContext,
+  target: ShapeTarget
+): string {
+  const tokens =
+    entry.$cstNode === undefined
+      ? []
+      : CstUtils.flattenCst(entry.$cstNode)
+          .filter((leaf) => !leaf.hidden)
+          .map((leaf) => leaf.text)
+          .toArray();
+  return JSON.stringify([context.name, change.name, `${target.kind} ${target.name}`, tokens]);
 }
 
 /**
@@ -310,8 +341,8 @@ type DeclarationChangeSnapshot = {
 
 /**
  * The guard-relevant state before a declaration entry: the target itself for a
- * component, resource, or relation, and for a component also each of its
- * functions, so a guard on a function fires when a component entry rewrites
+ * component, resource, relation, rule, or implementation, and for a component
+ * also each of its functions, so a guard on a function fires when a component entry rewrites
  * or drops it.
  */
 function snapshotDeclarationChange(
@@ -557,7 +588,13 @@ function guardedDeclarationTarget(
   kind: RemoveDeclarationChange["kind"],
   resolvedName: string
 ): ShapeTarget | undefined {
-  if (kind === "component" || kind === "resource" || kind === "relation") {
+  if (
+    kind === "component" ||
+    kind === "resource" ||
+    kind === "relation" ||
+    kind === "rule" ||
+    kind === "implementation"
+  ) {
     return { kind, name: resolvedName };
   }
   return undefined;

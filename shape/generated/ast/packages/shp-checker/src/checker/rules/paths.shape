@@ -8,12 +8,20 @@ trait GeneratedCandidate {
 
 resource PathsModuleCheckCitedPathsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/rules/paths.ts#checkCitedPaths")
-  fingerprint ast.semantic_subtree_v1("sha256:5e0819d820b8197403699db2f41610085110c746424585c8808e8bc93cfaeef0")
+  fingerprint ast.semantic_subtree_v1("sha256:6f239b7b2b4f4b662db81430e921a48216ec9721fbf7521249d14006ca5113a9")
+}
+
+resource PathsModuleCheckUnmatchedPathGlobsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/paths.ts#checkUnmatchedPathGlobs")
+  fingerprint ast.semantic_subtree_v1("sha256:2526344d0cc4454ce7d274fce71c5a9259f995817e8517cd2273294f55ab34fd")
 }
 
 component PathsModule : GeneratedCandidate {
   fn checkCitedPaths
     source ts("packages/shp-checker/src/checker/rules/paths.ts#checkCitedPaths")
+    effects unknown
+  fn checkUnmatchedPathGlobs
+    source ts("packages/shp-checker/src/checker/rules/paths.ts#checkUnmatchedPathGlobs")
     effects unknown
 }
 
@@ -21,8 +29,16 @@ relation PathsModuleCheckCitedPathsGeneratedFromPathsModuleCheckCitedPathsAstAnc
   kind generated_from
   connects PathsModule -> PathsModuleCheckCitedPathsAstAnchor
   roles { PathsModule as generated, PathsModuleCheckCitedPathsAstAnchor as syntax }
-  expects PathsModuleCheckCitedPathsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5e0819d820b8197403699db2f41610085110c746424585c8808e8bc93cfaeef0")
+  expects PathsModuleCheckCitedPathsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6f239b7b2b4f4b662db81430e921a48216ec9721fbf7521249d14006ca5113a9")
   summary "fn PathsModule.checkCitedPaths generated from typescript function_declaration at packages/shp-checker/src/checker/rules/paths.ts#checkCitedPaths."
+}
+
+relation PathsModuleCheckUnmatchedPathGlobsGeneratedFromPathsModuleCheckUnmatchedPathGlobsAstAnchor {
+  kind generated_from
+  connects PathsModule -> PathsModuleCheckUnmatchedPathGlobsAstAnchor
+  roles { PathsModule as generated, PathsModuleCheckUnmatchedPathGlobsAstAnchor as syntax }
+  expects PathsModuleCheckUnmatchedPathGlobsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:2526344d0cc4454ce7d274fce71c5a9259f995817e8517cd2273294f55ab34fd")
+  summary "fn PathsModule.checkUnmatchedPathGlobs generated from typescript function_declaration at packages/shp-checker/src/checker/rules/paths.ts#checkUnmatchedPathGlobs."
 }
 
 implementation PathsModuleImpl {

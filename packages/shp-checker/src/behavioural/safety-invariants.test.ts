@@ -70,6 +70,7 @@ function auditComponent(opts: { effect?: string; shapeTraits?: string[] } = {}):
   grants ${FORBIDDEN_EFFECT}<${TARGET}>
   grants ${ALLOWED_EFFECT}<${TARGET}>
   fn purgeOldEvents${traits}
+    source ts("src/audit/purge.ts#purgeOldEvents")
     effects complete {
       ${effect}
     }
@@ -115,6 +116,7 @@ const reevaluationFlow = `reevaluation PurgeRechecked {
 
 change RefactorPurge {
   modify fn AuditStore.purgeOldEvents
+    source ts("src/audit/purge.ts#purgeOldEvents")
     effects complete {
       ${FORBIDDEN_EFFECT}<${TARGET}>
     }

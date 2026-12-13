@@ -105,6 +105,7 @@ export type ShapeInspectionMemory = DeclarationIdentity & {
   forbiddenTransforms: string[];
   observed: ShapeInspectionSourceRef[];
   evidence: ShapeInspectionSourceRef[];
+  enforcedBy: ShapeInspectionSourceRef[];
 };
 
 export type ShapeInspectionRationale = DeclarationIdentity & {
@@ -119,6 +120,7 @@ export type ShapeInspectionRationale = DeclarationIdentity & {
   guards: string[];
   forbiddenTransforms: string[];
   evidence: ShapeInspectionSourceRef[];
+  enforcedBy: ShapeInspectionSourceRef[];
 };
 
 export type ShapeInspectionReevaluation = DeclarationIdentity & {
@@ -417,7 +419,8 @@ function inspectMemories(context: InspectionContext): ShapeInspectionMemory[] {
       guards: sortStrings(memory.guards.map(({ requirement }) => requirement)),
       forbiddenTransforms: sortStrings(memory.forbiddenTransforms.map(({ label }) => label)),
       observed: memory.observed.map(sourceRef).toSorted(compareJson),
-      evidence: memory.evidence.map(sourceRef).toSorted(compareJson)
+      evidence: memory.evidence.map(sourceRef).toSorted(compareJson),
+      enforcedBy: memory.enforcedBy.map(sourceRef).toSorted(compareJson)
     }))
     .toSorted(compareIdentity);
 }
@@ -440,7 +443,8 @@ function inspectRationales(context: InspectionContext): ShapeInspectionRationale
         .toSorted(compareJson),
       guards: sortStrings(rationale.guards.map(({ requirement }) => requirement)),
       forbiddenTransforms: sortStrings(rationale.forbiddenTransforms.map(({ label }) => label)),
-      evidence: rationale.evidence.map(sourceRef).toSorted(compareJson)
+      evidence: rationale.evidence.map(sourceRef).toSorted(compareJson),
+      enforcedBy: rationale.enforcedBy.map(sourceRef).toSorted(compareJson)
     }))
     .toSorted(compareIdentity);
 }

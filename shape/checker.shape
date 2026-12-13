@@ -122,12 +122,14 @@ component ShapeChecker {
     }
   fn checkShapeModules : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
-    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown, stale attestations, and the ungoverned_changed_files warning are non-fatal. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result, quotes on each error a loosening silenced the decisions as the lowered base model records them, and adds the decision edits findDecisionEdits reports between the lowered base and head models, comparing only the base files at the checked paths when compareHeadFilesOnly is set and leaving out an edit a rule loosening already names, with its notes as decision changes. The base summary also records each authored function's source path, so coverage can recognise a moved file."
+    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown, stale attestations, and the ungoverned_changed_files warning are non-fatal. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result, quotes on each error a loosening silenced the decisions as the lowered base model records them, and adds the decision edits findDecisionEdits reports between the lowered base and head models, comparing only the base files at the checked paths when compareHeadFilesOnly is set and leaving out an edit a rule loosening already names, with its notes as decision changes. The base summary also records each authored function's source path and the file that declares it, the trait names, the change entries, the reevaluation summaries, and the enforced_by tests of each memory or rationale, so coverage can recognise a moved file and the guards can tell what is new in this change. findDecisionEdits also receives the changed and deleted files."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/api.ts")
       Read<BaseShapeModel>
         evidence ts("packages/shp-checker/src/checker/api.ts#summarizeBaseModel")
+      Read<BaseShapeModel>
+        evidence ts("packages/shp-checker/src/checker/api.ts#normalizeCheckOptions")
       Read<BaseShapeModel>
         evidence ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
       Read<ChangedFileList>
@@ -141,7 +143,7 @@ component ShapeChecker {
     }
   fn explainShapeModules
     source ts("packages/shp-checker/src/checker/query.ts#explainShapeModules")
-    description "Explains resources, functions, components, relations, rationales, memories, rules, reevaluations, and traits, looking up rules, reevaluations, and traits only when no other kind matches and treating a trait name a module shadows as ambiguous; decisions print their why, summary, evidence, and reevaluations newest first with invalid ones marked, guard sections quote each guard's summary, and a protects shape label that names no trait is marked as label only."
+    description "Explains resources, functions, components, relations, rationales, memories, rules, reevaluations, and traits, looking up rules, reevaluations, and traits only when no other kind matches and treating a trait name a module shadows as ambiguous; decisions print their why, summary, enforcing tests, evidence, and reevaluations newest first with invalid ones marked, guard sections quote each guard's summary, and a protects shape label that names no trait is marked as label only."
     effects complete {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/query.ts")
@@ -154,12 +156,16 @@ component ShapeChecker {
     }
   fn findDecisionEdits : RefactorSensitive
     source ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
-    description "Compares the lowered base and head models, with change blocks applied, names resolved, and generated AST declarations left out, and returns one decision_edit diagnostic for each removed or narrowed rule or trait, final forbid a resource lost, removed or rewritten memory or rationale, removed on_change implementation, and removed binding, plus sorted notes for renames, moves, splits, additions, grants, reevaluations, and review_by, status, or confidence changes. Renames are followed by content before comparison: a component by its functions, a resource by its storage or owner, a rule by the clauses it forbids, and other declarations by local name or text, so a declaration left empty under its old name does not keep a rule or trait on it."
+    description "Compares the lowered base and head models, with change blocks applied, names resolved, and generated AST declarations left out, and returns one decision_edit diagnostic for each removed or narrowed rule or trait, final forbid a resource lost, removed or rewritten memory or rationale, enforced_by test dropped from a memory or rationale, removed on_change implementation, and removed binding, plus sorted notes for renames, moves, splits, additions, grants, added or rewritten reevaluations with the fields a rewrite changed, and review_by, status, or confidence changes. An enforced_by test that the change deletes while it lists a new changed test in its place is noted as a move instead of a dropped test, and a reevaluation whose evidence names an enforcing test in the changed-file list gets a note. Renames are followed by content before comparison: a component by its functions, a resource by its storage or owner, a rule by the clauses it forbids, and other declarations by local name or text, so a declaration left empty under its old name does not keep a rule or trait on it."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
       Read<BaseShapeModel>
         evidence ts("packages/shp-checker/src/checker/decision-edits.ts#compareRules")
+      Read<ChangedFileList>
+        evidence ts("packages/shp-checker/src/checker/decision-edits.ts#noteAddedReevaluations")
+      Read<ChangedFileList>
+        evidence ts("packages/shp-checker/src/checker/decision-edits.ts#enforcingTestMoves")
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/decision-edits.ts#compareFinalForbids")
       Read<EffectiveModel>
@@ -167,7 +173,7 @@ component ShapeChecker {
     }
   fn inspectShapeModules : RefactorSensitive
     source ts("packages/shp-checker/src/checker/inspection.ts#inspectShapeModules")
-    description "Projects the canonically lowered effective model, rationales and reevaluations included, into a versioned, codepoint-sorted JSON data transfer object with qualified identities, authored or generated-AST origin, and no clock-derived fields."
+    description "Projects the canonically lowered effective model, rationales, reevaluations, and the enforced_by tests of memories and rationales included, into a versioned, codepoint-sorted JSON data transfer object with qualified identities, authored or generated-AST origin, and no clock-derived fields."
     effects complete {
       Append<MachineReadableShapeModel>
         evidence ts("packages/shp-checker/src/checker/inspection.ts#inspectShapeModules")
@@ -199,7 +205,7 @@ component ShapeDiagnostics {
     }
   fn formatDiagnostics : RefactorSensitive
     source ts("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics")
-    description "Formats deterministic causal diagnostics, including collision-aware per-hop forbidden path witnesses, one Decision line quoting the summary and owner of each decision behind a rule, final forbid, or guard, a code-first fix for guarded changes, rule loosening reports that quote each silenced diagnostic, indented, between the edit and the fix, decision edit reports that show the base and head text of the edited declaration, a Decisions changed block listing the decision change notes before the pass or closing line, forbidden effect in source reports that name the changed file, the line and target, whether the target matched the resource's storage or name, the trait and its final forbid, and the scanned evidence, and one closing line, naming the decision errors present by title, whenever an error comes from a decision."
+    description "Formats deterministic causal diagnostics, including collision-aware per-hop forbidden path witnesses, one Decision line quoting the summary and owner of each decision behind a rule, final forbid, or guard, a code-first fix for guarded changes, rule loosening reports that quote each silenced diagnostic, indented, between the edit and the fix, decision edit reports that show the base and head text of the edited declaration, a Decisions changed block listing the decision change notes before the pass or closing line, forbidden effect in source reports that name the changed file, the line and target, whether the target matched the resource's storage or name, the trait and its final forbid, and the scanned evidence, guarded source changed reports that say whether the changed file is the function's source or a test that enforces the decision, guarded function has no source and unmatched path glob reports that name the declaration and the fix, and one closing line, naming the decision errors present by title, whenever an error comes from a decision."
     effects complete {
       Append<DiagnosticText>
         evidence ts("packages/shp-checker/src/checker/diagnostics.ts")
@@ -236,10 +242,12 @@ component ShapeModelLowerer {
     }
   fn lowerChange : RefactorSensitive
     source ts("packages/shp-checker/src/checker/lowering/changes.ts#lowerChange")
-    description "Stages one change declaration and commits it only after every entry is staged. An entry that another entry also targets, counting a component entry as an entry for each of its functions, an add fn for a function that already exists, and a remove or modify of a prelude trait are reported and not applied, and a change to a component also emits a target event for each function it alters or drops, so function guards fire."
+    description "Stages one change declaration and commits it only after every entry is staged. An entry that another entry also targets, counting a component entry as an entry for each of its functions, an add fn for a function that already exists, and a remove or modify of a prelude trait are reported and not applied, and a change to a component also emits a target event for each function it alters or drops, so function guards fire. Every event carries a key for the change entry that raised it, built from the context, the change, the target the entry resolved to, and the entry's tokens without comments or layout, so a guard can tell an entry new in this change from one carried over from the base."
     effects complete {
       Append<ChangeEventSet>
         evidence ts("packages/shp-checker/src/checker/change-planning.ts")
+      Append<ChangeEventSet>
+        evidence ts("packages/shp-checker/src/checker/lowering/changes.ts#changeEntryKey")
       Append<FactSet>
         evidence ts("packages/shp-checker/src/checker/lowering/changes.ts")
       Append<SemanticDiagnostics>
@@ -312,6 +320,8 @@ component ShapeModelLowerer {
         evidence ts("packages/shp-checker/src/checker/lowerer.ts")
       Update<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/lowerer.ts")
+      Update<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/lowering/context.ts#lowerContextMember")
     }
   fn lowerTrait
     source ts("packages/shp-checker/src/checker/lowering/declarations.ts#lowerTrait")
@@ -387,7 +397,7 @@ component ShapeRuleEngine {
     }
   fn checkCitedPaths
     source ts("packages/shp-checker/src/checker/rules/paths.ts#checkCitedPaths")
-    description "When given the repository file list, reports each source, evidence, and observed path cited by functions (generated AST functions included), candidate effects, rationale, memory, or reevaluation that is not in it; attestation sources are exempt so a deletion can be attested."
+    description "When given the repository file list, reports each source, evidence, observed, and enforced_by path cited by functions (generated AST functions included), candidate effects, rationale, memory, or reevaluation that is not in it; attestation sources are exempt so a deletion can be attested."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/rules/paths.ts#checkCitedPaths")
@@ -442,24 +452,49 @@ component ShapeRuleEngine {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/rules/guards.ts")
     }
+  fn checkFunctions : RefactorSensitive
+    source ts("packages/shp-checker/src/checker/rules/functions.ts#checkFunctions")
+    description "Reports, for each declared effect of each function, final_forbidden_effect when a final forbid on the target resource covers it, before and regardless of the component's grants, and otherwise missing_grant when the component does not grant it; it also reports unknown effects and unsafe functions missing their requirements."
+    effects complete {
+      Append<SemanticDiagnostics>
+        evidence ts("packages/shp-checker/src/checker/rules/functions.ts#checkFunctions")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/rules/functions.ts#checkFunctions")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/derivations.ts#findFinalForbidden")
+    }
   fn checkGuardedChanges : RefactorSensitive
     source ts("packages/shp-checker/src/checker/rules/guards.ts#checkGuardedChanges")
+    description "Reports each guard a declared change event matches. Without a base model any valid reevaluation clears it. With a base, an event from a change entry already present at the base keeps that rule, and an event from an entry new in this change is cleared only by a reevaluation whose summary no base reevaluation has. Rule and implementation targets are matched like other declarations, and for a memory or rationale that existed at the base, a protects shape label counts as a detectable trait only when the trait also existed there."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/rules/guards.ts")
+      Read<BaseShapeModel>
+        evidence ts("packages/shp-checker/src/checker/rules/guards.ts#buildGuardContexts")
       Read<ChangeEventSet>
         evidence ts("packages/shp-checker/src/checker/rules/guards.ts")
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/rules/guards.ts")
     }
+  fn checkGuardedFunctionSources
+    source ts("packages/shp-checker/src/checker/rules/guards.ts#checkGuardedFunctionSources")
+    description "Reports guarded_function_without_source for each function that an on_change ReEvaluation guard targets but that names no source, because editing its code could never fire the guard, naming the change entry that restated the function when one did."
+    effects complete {
+      Append<SemanticDiagnostics>
+        evidence ts("packages/shp-checker/src/checker/rules/guards.ts#checkGuardedFunctionSources")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/rules/guards.ts#checkGuardedFunctionSources")
+    }
   fn checkGuardedSources : RefactorSensitive
     source ts("packages/shp-checker/src/checker/rules/guards.ts#checkGuardedSources")
-    description "With a changed-file list, reports each on_change ReEvaluation guard on a function whose source file changed, unless a valid reevaluation of that guard is new relative to the base model, or, without a base, declared in a changed Shape file."
+    description "With a changed-file list, reports each on_change ReEvaluation guard whose function's head or base source file changed, or whose enforced_by test changed, once per changed file, unless a valid reevaluation of that guard has a summary no base reevaluation has, or, without a base, is declared in a changed Shape file. With a base, the enforced_by tests are those the base lists, whether or not the head still does. A guard new in this change, or one a declared change already reported, is not reported again."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/rules/guards.ts#checkGuardedSources")
       Read<BaseShapeModel>
-        evidence ts("packages/shp-checker/src/checker/rules/guards.ts#reevaluationKey")
+        evidence ts("packages/shp-checker/src/checker/rules/guards.ts#reevaluationSummaryKey")
+      Read<BaseShapeModel>
+        evidence ts("packages/shp-checker/src/checker/rules/guards.ts#enforcingTestTriggers")
       Read<ChangeEventSet>
         evidence ts("packages/shp-checker/src/checker/rules/guards.ts#checkGuardedSources")
       Read<ChangedFileList>
@@ -521,6 +556,17 @@ component ShapeRuleEngine {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/rules/coverage.ts#checkStaleAttestations")
     }
+  fn checkUnmatchedPathGlobs
+    source ts("packages/shp-checker/src/checker/rules/paths.ts#checkUnmatchedPathGlobs")
+    description "When given the repository file list, reports unmatched_path_glob for each implementation path glob and binding when_changed or require_changed glob that matches no file in it, since such a pattern governs nothing."
+    effects complete {
+      Append<SemanticDiagnostics>
+        evidence ts("packages/shp-checker/src/checker/rules/paths.ts#checkUnmatchedPathGlobs")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/rules/paths.ts#checkUnmatchedPathGlobs")
+      Read<RepositoryFileList>
+        evidence ts("packages/shp-checker/src/checker/globs.ts#globMatcher")
+    }
   fn deriveFinalForbidsForResource : RefactorSensitive
     source ts("packages/shp-checker/src/checker/derivations.ts#deriveFinalForbidsForResource")
     description "Derives final forbids from the effective model and returns them, each naming the rule that declares it when a rule does, without reading lowered facts or appending diagnostics."
@@ -553,6 +599,15 @@ component ShapeRuleEngine {
     effects complete {
       Read<PreludeMetadata>
         evidence ts("packages/shp-checker/src/checker/derivations.ts")
+    }
+  fn runSemanticChecks : ProtectedCheckOrder
+    source ts("packages/shp-checker/src/checker/rules.ts#runSemanticChecks")
+    description "Runs every check in SEMANTIC_CHECKS in its listed order over the same model and options, then attaches the decisions behind each diagnostic; no check is skipped because of another check's result."
+    effects complete {
+      Append<SemanticDiagnostics>
+        evidence ts("packages/shp-checker/src/checker/rules.ts#runSemanticChecks")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/rules.ts#SEMANTIC_CHECKS")
     }
 }
 
@@ -800,6 +855,22 @@ memory CheckPipelineOrder : CheckOrderRationale<fn ShapeChecker.checkShapeModule
   }
 }
 
+memory CheckRegistryOrder : CheckOrderRationale<fn ShapeRuleEngine.runSemanticChecks> {
+  applies_to fn ShapeRuleEngine.runSemanticChecks
+  status Explained
+  confidence High
+  summary "Every semantic check in the registry runs on every check, in its listed order, before decisions are attached. Dropping a check, or skipping one because another reported an error, would let a final forbid or a guard go unchecked without any diagnostic saying so. A check may leave out a diagnostic another check already reports for the same guard."
+  who {
+    owner ShapeMaintainers
+  }
+  protects {
+    shape PhaseOrder
+  }
+  guards {
+    on_change require ReEvaluation<Self>
+  }
+}
+
 memory CoverageCurrentUpdateContract : RefactorConstraint<fn ShapeRuleEngine.checkCoverage> {
   applies_to fn ShapeRuleEngine.checkCoverage
   status Explained
@@ -845,6 +916,23 @@ memory DiagnosticContract : RefactorConstraint<fn ShapeDiagnostics.formatDiagnos
   }
 }
 
+memory FinalForbidEnforcement : RefactorConstraint<fn ShapeRuleEngine.checkFunctions> {
+  applies_to fn ShapeRuleEngine.checkFunctions
+  status Explained
+  confidence High
+  summary "A final forbid is reported regardless of grants; nothing in the model waives it. checkFunctions is where the error is raised, so a grant, a memory, a reevaluation, or an attestation must never stop it."
+  who {
+    owner ShapeMaintainers
+  }
+  protects {
+    shape FinalForbidPrecedence
+  }
+  guards {
+    on_change require ReEvaluation<Self>
+  }
+  enforced_by test("packages/shp-checker/src/behavioural/safety-invariants.test.ts")
+}
+
 memory FinalForbidPrecedence : RefactorConstraint<fn ShapeRuleEngine.deriveFinalForbidsForResource> {
   applies_to fn ShapeRuleEngine.deriveFinalForbidsForResource
   status Explained
@@ -859,6 +947,7 @@ memory FinalForbidPrecedence : RefactorConstraint<fn ShapeRuleEngine.deriveFinal
   guards {
     on_change require ReEvaluation<Self>
   }
+  enforced_by test("packages/shp-checker/src/behavioural/safety-invariants.test.ts")
 }
 
 memory ForbiddenPathWitness : RefactorConstraint<fn ShapeRuleEngine.findShortestPath> {
@@ -891,6 +980,7 @@ memory FreshnessDeterminism : RefactorConstraint<fn ShapeRuleEngine.checkFreshne
   guards {
     on_change require ReEvaluation<Self>
   }
+  enforced_by test("packages/shp-checker/src/behavioural/determinism.test.ts")
 }
 
 memory GuardedChangePrecision : RefactorConstraint<fn ShapeRuleEngine.checkGuardedChanges> {
@@ -1115,6 +1205,16 @@ reevaluation BindingsIgnoreAttestationOnlyShapeChanges {
   evidence test("packages/shp-checker/src/behavioural/coverage-bindings.test.ts")
 }
 
+reevaluation BindingsUnchangedByBaseSourceRecords {
+  satisfies memory BindingDocsCouplingContract
+  outcome Confirmed
+  summary "checkBindings is unchanged. The edit to coverage.ts only reads a base source path from its new record in sourceMovedAway, which checkCoverage uses, and imports the shared findFunction from derivations.ts in place of its own copy; bindings still match normalized changed paths, and an allowed attestation still counts only when it is new relative to the base, or without a base when its Shape file changed."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/coverage-bindings.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules/coverage.ts#checkBindings")
+}
+
 reevaluation BindingsUnchangedBySourceMoves {
   satisfies memory BindingDocsCouplingContract
   outcome Confirmed
@@ -1144,6 +1244,37 @@ reevaluation ChangeEntriesStagedWithPlan {
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
   evidence ts("packages/shp-checker/src/checker/lowering/changes.ts#lowerChange")
+}
+
+reevaluation ChangeEventsCarryEntryKeys {
+  satisfies memory AtomicChangePlanning
+  outcome Confirmed
+  summary "Each change event now carries a key for the change entry that raised it, built from the context name, the change name, the target the entry resolved to, and the entry's tokens without comments or layout. Staging on an isolated snapshot, the order of transitions, and committing only after every entry is staged are unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/guarded-sources.test.ts")
+  evidence test("packages/shp-checker/src/checker/change-planning.test.ts")
+  evidence ts("packages/shp-checker/src/checker/lowering/changes.ts#changeEntryKey")
+}
+
+reevaluation ChangeGuardsRequireCurrentReevaluation {
+  satisfies memory GuardedChangePrecision
+  outcome Confirmed
+  summary "Property-level firing, forbid-transform firing, and the coarse fallback are unchanged, and final forbids are still never waived. With a base, an event from a change entry new in this change is cleared only by a reevaluation whose summary is new in this change, while an entry carried over from the base keeps the old rule so a committed change block does not fire on every pull request; a comment or layout edit keeps an entry carried over. Rule and implementation targets now match. For a memory or rationale that existed at the base, a protects shape label counts as a detectable trait only when the trait existed there too, so an empty trait added in the same change cannot narrow its guard, while a memory added with its own trait reads that trait as written."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/guarded-sources.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules/guards.ts#checkGuardedChanges")
+}
+
+reevaluation CheckPipelinePassesChangedFilesToDecisionEdits {
+  satisfies memory CheckPipelineOrder
+  outcome Confirmed
+  summary "checkShapeModules still lowers the effective model before semantic rules and binding checks. The base summary gains trait names, change entry keys, reevaluation summaries, the enforced_by tests and the declaring file of each base source path, built with the other base inputs before any rule runs, and findDecisionEdits now receives the changed and deleted files, which only add report notes and turn a moved enforcing test into a note."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/guarded-sources.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts#summarizeBaseModel")
 }
 
 reevaluation CheckPipelineRunsDecisionEditsAfterFullCheck {
@@ -1233,6 +1364,16 @@ reevaluation CoverageCurrentAttestationsRechecked {
   evidence test("packages/shp-checker/src/checker.test.ts")
 }
 
+reevaluation CoverageReadsBaseSourceRecords {
+  satisfies memory CoverageCurrentUpdateContract
+  outcome Confirmed
+  summary "The base summary now stores each function's source path with the file that declares it, and sourceMovedAway reads the path from that record. Which paths count as moved, and the rule that source references count only from Shape files in the changed-file list, are unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/source-effects.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules/coverage.ts#sourceMovedAway")
+}
+
 reevaluation DecisionEditDiagnosticOutputChecked {
   satisfies memory DiagnosticContract
   outcome Confirmed
@@ -1251,6 +1392,16 @@ reevaluation DecisionEditsFollowContent {
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+  evidence ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
+}
+
+reevaluation DecisionEditsGateEnforcingTests {
+  satisfies memory DecisionEditsGated
+  outcome Confirmed
+  summary "Dropping an enforced_by test from a memory or rationale is now a gated decision edit, like a removed guard, so the link from a decision to the test that enforces it cannot be cut quietly. A test the change deletes while it lists a new changed test in its place is a move and only a note; the guard still fires on the deleted path. A new reevaluation whose evidence names an enforcing test the same change edits gets a note only, so an honest reversal is not blocked, and a rewritten base reevaluation is listed as rewritten with the fields that changed. Every existing gate is unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/guarded-sources.test.ts")
   evidence ts("packages/shp-checker/src/checker/decision-edits.ts#findDecisionEdits")
 }
 
@@ -1303,6 +1454,16 @@ reevaluation DiagnosticOutputRechecked {
   reviewer ShapeMaintainers
   decided_on "2026-05-22"
   evidence test("packages/shp-checker/src/checker.test.ts")
+}
+
+reevaluation FinalForbidDerivationUnchangedByFunctionLookup {
+  satisfies memory FinalForbidPrecedence
+  outcome Confirmed
+  summary "derivations.ts now also exports findFunction, the one lookup of a function by its Component.fn key that the guard and coverage checks share. deriveFinalForbidsForResource and findFinalForbidden are untouched: which forbids are derived, their concrete targets, their precedence over grants, and the fact that no rationale or memory waives them are unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-11"
+  evidence test("packages/shp-checker/src/checker.test.ts")
+  evidence ts("packages/shp-checker/src/checker/derivations.ts#findFunction")
 }
 
 reevaluation FinalForbidPrecedenceRechecked {
@@ -1369,6 +1530,16 @@ reevaluation ForbiddenPathTraversalRechecked {
   evidence test("packages/shp-checker/src/checker.test.ts")
 }
 
+reevaluation FreshnessUnchangedByGuardTriggers {
+  satisfies memory FreshnessDeterminism
+  outcome Confirmed
+  summary "guards.ts changed for guard triggers and currency only; checkFreshness still compares review_by against the caller-injected ISO date, reads no clock, and accepts only YYYY-MM-DD values."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/determinism.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules/guards.ts#checkFreshness")
+}
+
 reevaluation FreshnessUnchangedByGuardedSources {
   satisfies memory FreshnessDeterminism
   outcome Confirmed
@@ -1399,6 +1570,17 @@ reevaluation GeneratedDeclarationsFilteredBeforeLowering {
   evidence ts("packages/shp-checker/src/checker/lowering/generated.ts")
 }
 
+reevaluation GuardTriggerDiagnosticsChecked {
+  satisfies memory DiagnosticContract
+  outcome Confirmed
+  summary "guarded source changed now says whether the changed file is the function's source or a test that enforces the decision, and names the test, the memory, and the function; a path read from the base is cited with the file that declared it. guarded function has no source names the function, the guard, and the source line to add, or the change entry that must restate it; unmatched path glob names the declaration and the glob and says to fix or remove it. All keep caused by lines in the existing order. The two new errors print no Decision line and are not counted in the closing decision line, because their fix is a model correction rather than a code change."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence md("docs-site/src/content/docs/reference/diagnostics.md")
+  evidence test("packages/shp-checker/src/behavioural/guarded-sources.test.ts")
+  evidence ts("packages/shp-checker/src/checker/diagnostics.ts")
+}
+
 reevaluation GuardedChangesKeptAlongsideSourceEdits {
   satisfies memory GuardedChangePrecision
   outcome Confirmed
@@ -1416,6 +1598,16 @@ reevaluation GuardedSourceDiagnosticOutputChecked {
   decided_on "2026-09-28"
   evidence md("docs-site/src/content/docs/reference/diagnostics.md")
   evidence test("packages/shp-checker/src/behavioural/guarded-sources.test.ts")
+}
+
+reevaluation GuardedSourceReadsBaseSourceAndTests {
+  satisfies memory GuardedSourceCurrency
+  outcome Confirmed
+  summary "Source edits are still cleared only by a reevaluation written for this change, now judged by its summary, so redating or renaming an old reevaluation does not count. The guard now also fires when the function's source at the base changed, so deleting or repointing the source line does not switch it off, and when a test the decision lists in enforced_by at the base changed, whether or not the head still lists it. A guarded function with no source is its own error. Declared change entries new in this change now need a current reevaluation too, so the memory's contrast with declared changes holds only for entries carried over from the base."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/guarded-sources.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules/guards.ts#checkGuardedSources")
 }
 
 reevaluation HypercycleSccTraversalRechecked {
@@ -1452,6 +1644,16 @@ reevaluation InspectionDecisionArraysChecked {
   satisfies memory InspectionSchemaContract
   outcome Confirmed
   summary "inspect adds rationales and reevaluations arrays built with the same module-qualified identities, origin, and codepoint ordering as memories, and no clock-derived field. The arrays are additive, so schemaVersion stays 1 and consumers that check the version keep working."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-cli/src/cli-contract.test.ts")
+  evidence ts("packages/shp-checker/src/checker/inspection.ts")
+}
+
+reevaluation InspectionListsEnforcingTests {
+  satisfies memory InspectionSchemaContract
+  outcome Confirmed
+  summary "inspect adds an enforcedBy array to each memory and rationale, sorted like evidence. The field is additive, so schemaVersion stays 1; identities, origin, codepoint ordering, and file normalization are unchanged, and no field reads the clock."
   reviewer ShapeMaintainers
   decided_on "2026-12-10"
   evidence test("packages/shp-cli/src/cli-contract.test.ts")
@@ -1574,6 +1776,16 @@ reevaluation RuleLooseningDiagnosticOutputChecked {
   decided_on "2026-09-28"
   evidence md("docs-site/src/content/docs/reference/diagnostics.md")
   evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+}
+
+reevaluation SharedPipelineCarriesGuardBaseInputs {
+  satisfies memory SharedCheckPipelineOrder
+  outcome Confirmed
+  summary "checkLoweredShapeModel still runs model diagnostics, semantic rules, binding checks, canonical sorting, and optional fact output in that order. The semantic rules gain the guarded-function-source check after the change guards and the unmatched-glob check after the cited-path check, both inside the same rule step."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/guarded-sources.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules.ts#SEMANTIC_CHECKS")
 }
 
 reevaluation SharedPipelineUnchangedByBaseQuotes {

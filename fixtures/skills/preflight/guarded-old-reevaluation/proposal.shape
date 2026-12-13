@@ -1,0 +1,10 @@
+module editor
+
+change DropMergeSort {
+  modify fn Editor.mergeAutosaves : RefactorSensitive
+    transform RemoveSort
+    source ts("src/editor/merge.ts#mergeAutosaves")
+    effects complete {
+      Read<Autosave>
+    }
+}

@@ -1,0 +1,35 @@
+module editor
+
+resource Autosave
+
+component Editor {
+  owns Autosave
+  grants Read<Autosave>
+  fn mergeAutosaves : RefactorSensitive
+    source ts("src/editor/merge.ts#mergeAutosaves")
+    effects complete {
+      Read<Autosave>
+    }
+}
+
+memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+  applies_to fn Editor.mergeAutosaves
+  status Explained
+  confidence High
+  summary "The sync library sends autosaves out of order, so keep the sort."
+  who {
+    owner EditorTeam
+  }
+  guards {
+    on_change require ReEvaluation<Self>
+  }
+}
+
+reevaluation MergeRechecked {
+  satisfies memory MergeRefactorConstraint
+  outcome Confirmed
+  summary "Autosave merging was reviewed when the sync library moved to v2."
+  reviewer EditorTeam
+  decided_on "2026-04-02"
+  evidence test("tests/editor/out-of-order-autosaves.test.ts")
+}

@@ -99,6 +99,22 @@ memory DecisionRefactorConstraint : RefactorConstraint<fn RequestHandler.buildDe
 
 Use `status Unexplained` when the team knows a refactor constraint exists but cannot fully explain why yet.
 
+Link the test that keeps the decision with `enforced_by` (not in the pinned release yet; use it once `shp check --help` mentions `enforced_by`). With an `on_change require ReEvaluation` guard, editing that test fires `guarded source changed` like editing the guarded code, until a reevaluation written for the change exists. Link a small, focused test file; every edit to a linked file fires the guard.
+
+```shape
+memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+  applies_to fn Editor.mergeAutosaves
+  status Explained
+  confidence High
+  summary "The sync library sends autosaves out of order, so keep the sort."
+  who { owner EditorTeam }
+  guards { on_change require ReEvaluation<Self> }
+  enforced_by test("tests/editor/out-of-order-autosaves.test.ts")
+}
+```
+
+A function guarded by `on_change require ReEvaluation` must name its `source`; without one the check reports `guarded function has no source` (not in the pinned release yet), because editing its code could never fire the guard.
+
 Counterexample: vague memory that behaves like a waiver.
 
 ```shape

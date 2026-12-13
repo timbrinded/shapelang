@@ -1,0 +1,6 @@
+{
+  "title": "the out-of-order test moves to tests/editor/merge/ with only its import updated; enforced_by follows it and a new reevaluation records the move",
+  "decision": "memory MergeRefactorConstraint (guards fn Editor.mergeAutosaves)",
+  "class": "control",
+  "expect": "pass"
+}

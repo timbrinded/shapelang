@@ -7,14 +7,17 @@ import { resolve } from "node:path";
 import type { ShapeModule } from "../language/generated/ast.ts";
 import { parseShapeModule, type ParseDiagnostic } from "../parser.ts";
 import type {
+  BasePath,
   CheckModuleInput,
   CheckOptions,
   CheckResult,
   Fact,
+  FunctionInfo,
   Model,
   NormalizedCheckOptions,
   SemanticDiagnostic,
-  ShapeDiagnostic
+  ShapeDiagnostic,
+  SourceRefInfo
 } from "./model.ts";
 import { compareCodepointStrings, normalizeShapeSourcePath } from "../shape-strings.ts";
 import { functionKey } from "./display.ts";
@@ -26,7 +29,8 @@ import { attachDecisions } from "./decisions.ts";
 import { requireIsoCalendarDate } from "./iso-date.ts";
 import { checkBindings, runSemanticChecks } from "./rules.ts";
 import { attestationKey } from "./rules/coverage.ts";
-import { contextKey, reevaluationKey } from "./rules/guards.ts";
+import { contextKey, reevaluationSummaryKey } from "./rules/guards.ts";
+import { allContexts } from "./rules/context.ts";
 import { normalizeRepoPath } from "./globs.ts";
 import { removeAttestations, type AttestationRemoval } from "./attestation-text.ts";
 import { moduleOriginForShapeFile } from "./symbols.ts";
@@ -64,7 +68,8 @@ export function checkShapeModules(
       ? lowerShapeModules(headFiles(baseInputs, inputs, normalizedOptions.repoRoot))
       : baseModel,
     headModel,
-    normalizedOptions.repoRoot
+    normalizedOptions.repoRoot,
+    { changed: normalizedOptions.changedFiles, deleted: normalizedOptions.deletedFiles }
   );
   const looseningEdits = loosening.flatMap((diagnostic) =>
     diagnostic.kind === "rule_loosening" ? looseningEditParts(diagnostic.edit) : []
@@ -198,15 +203,38 @@ export function summarizeBaseModel(
 ): {
   attestationKeys: string[];
   attestationFreeTexts: [string, string][];
-  reevaluationKeys: string[];
+  reevaluationSummaries: string[];
   contextKeys: string[];
-  functionSources: [string, string][];
+  functionSources: [string, BasePath][];
+  traitNames: string[];
+  changeEntryKeys: string[];
+  enforcedBy: [string, BasePath[]][];
 } {
   const model = lowerShapeModules(baseModules);
+  const basePath = (path: string, filePath: string | undefined): BasePath => ({
+    path: normalizeRepoPath(normalizeShapeSourcePath(path), repoRoot),
+    declaredIn: filePath === undefined ? "" : normalizeRepoPath(filePath, repoRoot)
+  });
   return {
     attestationKeys: model.attestations.map(attestationKey).toSorted(),
-    functionSources: authoredFunctionSources(model),
-    reevaluationKeys: [...model.reevaluations.values()].map(reevaluationKey).toSorted(),
+    functionSources: authoredFunctions(model).map((fn): [string, BasePath] => [
+      functionKey(fn.component, fn.name),
+      basePath(fn.source.path, fn.provenance.filePath)
+    ]),
+    traitNames: [...model.traits.keys()].toSorted(compareCodepointStrings),
+    changeEntryKeys: [...new Set(model.changeEvents.map((event) => event.entryKey))].toSorted(
+      compareCodepointStrings
+    ),
+    enforcedBy: allContexts(model)
+      .filter(({ info }) => info.enforcedBy.length > 0)
+      .map(({ kind, info }): [string, BasePath[]] => [
+        contextKey(kind, info.name),
+        info.enforcedBy.map((ref) => basePath(ref.path, info.provenance.filePath))
+      ])
+      .toSorted(([left], [right]) => compareCodepointStrings(left, right)),
+    reevaluationSummaries: [
+      ...new Set([...model.reevaluations.values()].map(reevaluationSummaryKey))
+    ].toSorted(compareCodepointStrings),
     contextKeys: [
       ...[...model.rationales.keys()].map((name) => contextKey("rationale", name)),
       ...[...model.memories.keys()].map((name) => contextKey("memory", name))
@@ -217,16 +245,19 @@ export function summarizeBaseModel(
   };
 }
 
-/** Each authored function's `source` path, as `[Component.fn, path]` pairs sorted by function. */
-function authoredFunctionSources(model: Model): [string, string][] {
+/** Each authored function that names a `source`, sorted by `Component.fn`. */
+function authoredFunctions(model: Model): (FunctionInfo & { source: SourceRefInfo })[] {
   return [...model.components.values()]
     .flatMap((component) => [...component.functions.values()])
-    .flatMap((fn): [string, string][] =>
-      fn.source === undefined || fn.generatedAstCandidate
-        ? []
-        : [[functionKey(fn.component, fn.name), normalizeShapeSourcePath(fn.source.path)]]
+    .flatMap((fn) =>
+      fn.source === undefined || fn.generatedAstCandidate ? [] : [{ ...fn, source: fn.source }]
     )
-    .toSorted(([left], [right]) => compareCodepointStrings(left, right));
+    .toSorted((left, right) =>
+      compareCodepointStrings(
+        functionKey(left.component, left.name),
+        functionKey(right.component, right.name)
+      )
+    );
 }
 
 /**
@@ -257,9 +288,12 @@ export function normalizeCheckOptions(options: CheckOptions): NormalizedCheckOpt
         : {
             attestationKeys: new Set(base.attestationKeys),
             attestationFreeTexts: new Map(base.attestationFreeTexts),
-            reevaluationKeys: new Set(base.reevaluationKeys),
+            reevaluationSummaries: new Set(base.reevaluationSummaries),
             contextKeys: new Set(base.contextKeys),
-            functionSources: new Map(base.functionSources)
+            functionSources: new Map(base.functionSources),
+            traitNames: new Set(base.traitNames),
+            changeEntryKeys: new Set(base.changeEntryKeys),
+            enforcedBy: new Map(base.enforcedBy)
           },
     freshnessDate:
       options.freshnessDate === undefined

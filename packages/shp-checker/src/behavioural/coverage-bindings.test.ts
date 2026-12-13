@@ -14,8 +14,10 @@ import { checkShapeFiles, checkShapeModules, type CheckModuleInput } from "../in
 import {
   characterization,
   diagnosticKinds,
+  expectOrderedFragments,
   lockedIntended,
   parseModuleOrThrow,
+  render,
   requireDiagnostic,
   requireNoDiagnostic
 } from "./harness.ts";
@@ -581,6 +583,87 @@ describe("#61 coverage/bindings enforcement vs vacuity + self-model dogfood", ()
 
       const optedOut = checkShapeModules([{ module }, generated]);
       expect(optedOut.ok).toBe(true);
+    }
+  );
+
+  // A `paths`, `when_changed` or `require_changed` glob that matches no
+  // repository file governs nothing, so a typo or a moved directory would leave
+  // code ungoverned silently; a binding is satisfied by any one of its
+  // require_changed paths, so a typo in one of several hides too. With the file list, each such glob is reported; one that matches
+  // a file is not, and without the list nothing is checked.
+  test(
+    lockedIntended(
+      "an implementation or binding glob that matches no repository file is reported",
+      "docs-site/src/content/docs/reference/diagnostics.md unmatched_path_glob"
+    ),
+    () => {
+      const module = parseModuleOrThrow(
+        [
+          "module history",
+          "",
+          "component RevisionLog {",
+          "  fn appendRevision",
+          `    source ts("src/history/log.ts#appendRevision")`,
+          "    effects complete {",
+          "    }",
+          "}",
+          "",
+          "implementation HistoryImpl {",
+          "  paths {",
+          `    "src/history/**/*.ts"`,
+          `    "src/histroy/**/*.ts"`,
+          "  }",
+          "  conforms_to RevisionLog",
+          "  on_change require shape_update",
+          "}",
+          "",
+          "binding HistoryDocs {",
+          "  when_changed paths {",
+          `    "src/history/purge.ts"`,
+          "  }",
+          "  require_changed paths {",
+          `    "docs/history.md"`,
+          `    "docs/histroy-guide.md"`,
+          "  }",
+          "  allow attest docs_not_needed",
+          "}",
+          ""
+        ].join("\n"),
+        "shape/history.shape"
+      );
+      const repositoryFiles = ["src/history/log.ts", "docs/history.md"];
+      const result = checkShapeModules([{ module, filePath: "shape/history.shape" }], {
+        repositoryFiles
+      });
+      expect(
+        result.diagnostics.flatMap((diagnostic) =>
+          diagnostic.kind === "unmatched_path_glob"
+            ? [`${diagnostic.declarationKind} ${diagnostic.declaration} ${diagnostic.glob}`]
+            : []
+        )
+      ).toEqual([
+        "binding history::HistoryDocs docs/histroy-guide.md",
+        "binding history::HistoryDocs src/history/purge.ts",
+        "implementation history::HistoryImpl src/histroy/**/*.ts"
+      ]);
+      expectOrderedFragments(render(result), [
+        "error: unmatched path glob",
+        'implementation HistoryImpl names "src/histroy/**/*.ts", which matches no file in the repository, so it governs nothing.',
+        "Fix the path, or remove it if the files were deleted."
+      ]);
+
+      // Controls: every glob matching a file, and no file list at all.
+      expect(
+        checkShapeModules([{ module, filePath: "shape/history.shape" }], {
+          repositoryFiles: [
+            ...repositoryFiles,
+            "src/histroy/typo.ts",
+            "src/history/purge.ts",
+            "docs/histroy-guide.md"
+          ]
+        }).ok
+      ).toBe(true);
+      expect(checkShapeModules([{ module, filePath: "shape/history.shape" }]).ok).toBe(true);
     }
   );
 });

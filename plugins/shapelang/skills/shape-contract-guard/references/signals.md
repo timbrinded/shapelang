@@ -96,6 +96,8 @@ An attestation has generic support when its reason is empty-looking, generic, co
 
 A new or edited reevaluation whose summary contradicts its memory's or rationale's summary, or does not address it, is `suspicious`: it clears the guard without saying how the change keeps the decision. Compare the two summaries with `explain` on the memory or rationale.
 
+An `enforced_by` line (not in the pinned release yet) links a memory or rationale to the test that keeps the decision. Removing or repointing it is `--check-loosening` `error: decision edit` (`drops enforcing tests`), and a high-impact loosening when the same change edits that test. A test moved with its line is listed as a decision change, not an edit. A new reevaluation that cites an enforcing test the same change rewrites is noted under decision changes; treat it as `suspicious` unless its summary says how the rewritten test still checks the decision.
+
 A rewritten `summary`, `why` or owner on an existing memory or rationale is reported by `--check-loosening` as `error: decision edit`, with the base and head text (not in the pinned release yet; there, read the `.shape` diff for it). The checker only sees that the text changed. Read the before and after text: a summary that now permits what it used to forbid is a loosening of the decision, even when the pull request body gives a reason.
 
 ## Recommended Actions

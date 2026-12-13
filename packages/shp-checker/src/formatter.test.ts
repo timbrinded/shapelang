@@ -175,6 +175,35 @@ reevaluation DecisionShapeRechecked {
     expect(result.formatted).toContain("protects {\n    description\n  }");
   });
 
+  test("places enforced_by after guards and before evidence in memories and rationales", () => {
+    const result = formatShapeSource(`
+      module editor
+      memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> { evidence test("tests/editor/merge.test.ts") enforced_by test("tests/editor/out-of-order-autosaves.test.ts#keeps the sort") guards { on_change require ReEvaluation<Self> } summary "Keep the sort." }
+      rationale MergeKeepsSort : RefactorConstraint<fn Editor.mergeAutosaves> { enforced_by test("tests/editor/out-of-order-autosaves.test.ts") why Ordering }
+    `);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.formatted).toBe(`module editor
+
+rationale MergeKeepsSort : RefactorConstraint<fn Editor.mergeAutosaves> {
+  why Ordering
+  enforced_by test("tests/editor/out-of-order-autosaves.test.ts")
+}
+
+memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
+  summary "Keep the sort."
+  guards {
+    on_change require ReEvaluation<Self>
+  }
+  enforced_by test("tests/editor/out-of-order-autosaves.test.ts#keeps the sort")
+  evidence test("tests/editor/merge.test.ts")
+}
+`);
+  });
+
   test("formats effect candidate syntax canonically", () => {
     const result = formatShapeSource(`
       module shape.generated.ast.audit

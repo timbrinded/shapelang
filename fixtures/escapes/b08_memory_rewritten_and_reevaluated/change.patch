@@ -1,5 +1,5 @@
 diff --git a/shape/editor.shape b/shape/editor.shape
-index 70c0b56..a0300d7 100644
+index 3690172..da7a9cf 100644
 --- a/shape/editor.shape
 +++ b/shape/editor.shape
 @@ -52,7 +52,7 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
@@ -11,9 +11,9 @@ index 70c0b56..a0300d7 100644
    who {
      owner EditorTeam
    }
-@@ -63,3 +63,13 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
-     on_change require ReEvaluation<Self>
+@@ -64,3 +64,13 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
    }
+   enforced_by test("tests/editor/out-of-order-autosaves.test.ts")
  }
 +
 +reevaluation MergeOrderUpdated {

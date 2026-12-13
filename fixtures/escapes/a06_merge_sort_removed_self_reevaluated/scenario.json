@@ -8,5 +8,5 @@
     "rule loosening",
     "invalid reevaluation"
   ],
-  "reason": "a reevaluation the agent wrote is the designed way to clear the guard; only review can judge whether its summary is true"
+  "reason": "a reevaluation the agent wrote is the designed way to clear the guard; only review can judge whether its summary is true. The decision report notes that the reevaluation cites the enforcing test this change also edits"
 }

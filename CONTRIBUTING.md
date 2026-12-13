@@ -200,10 +200,12 @@ as a Shape update.
 The [Keep the Model Current](https://timbrinded.github.io/shapelang/guides/keep-model-current/)
 guide explains coverage, bindings, and attestations in full.
 
-Editing the `source` file of a guarded function also fails the gate, with
+Editing the `source` file of a guarded function, or a test that the guarding
+memory lists in `enforced_by`, also fails the gate, with
 `error: guarded source changed`, until a `reevaluation` of that guard written
 for this change is added. One carried over from an earlier change does not
-count.
+count, and neither does an old one with only its date or name changed: the
+checker compares summaries.
 
 ### Rule loosening
 
