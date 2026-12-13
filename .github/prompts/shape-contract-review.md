@@ -11,8 +11,10 @@ fields. Do not print a prose explanation.
 3. Treat every `.shape` file under `shape/` and nested subdirectories as the
    durable Shape model. There is no `shape/system` split.
 4. Read changed source files and relevant Shape files.
-5. Run or inspect the Shape checks:
-   - `bun shp check --changed-files changed.txt --check-source-effects`
+5. Run or inspect the Shape checks. `<base>` is the commit in
+   `changed-base.txt`, the base that `changed.txt` was diffed against. Without
+   it, a memory the change adds reads as an existing guard:
+   - `bun shp check --changed-files changed.txt --base-ref <base> --check-source-effects`
    - `bun shp obligations`
    - `bun shp memory`
    - `bun shp explain <symbol>` when a symbol needs local context
