@@ -1,0 +1,24 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..9b4ddfe 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -81,3 +81,8 @@ rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
+     owner FeedTeam
+   }
+ }
++
++attest no_shape_change {
++  source ts("src/feed/feed.ts")
++  reason "Export a type without calling the draft loader."
++}
+diff --git a/src/feed/feed.ts b/src/feed/feed.ts
+index 5f25726..f650ee9 100644
+--- a/src/feed/feed.ts
++++ b/src/feed/feed.ts
+@@ -4,3 +4,6 @@ import { recommend } from "./recommender";
+ export function buildFeed(db: Database, readerId: string): Row[] {
+   return recommend(db, readerId);
+ }
++
++import type { loadDrafts } from "../drafts/store";
++export type PreviewRows = ReturnType<typeof loadDrafts>;

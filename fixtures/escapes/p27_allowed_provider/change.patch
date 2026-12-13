@@ -1,0 +1,34 @@
+diff --git a/docs/publishing.md b/docs/publishing.md
+index f56375b..91355c3 100644
+--- a/docs/publishing.md
++++ b/docs/publishing.md
+@@ -3 +3,3 @@
+ Published stories are served at /stories/:id. Only the publisher registers that route.
++
++The publisher also serves previews at /stories/:storyId/preview.
+diff --git a/shape/publishing.shape b/shape/publishing.shape
+index a63439d..09e5bd9 100644
+--- a/shape/publishing.shape
++++ b/shape/publishing.shape
+@@ -50,3 +50,8 @@ rationale OneStoryEndpoint : DesignRationale<rule publisher_only_story_endpoint>
+     owner PublishingTeam
+   }
+ }
++
++attest no_shape_change {
++  source ts("src/publishing/publisher.ts")
++  reason "Preview uses the publisher's existing story access and route ownership."
++}
+diff --git a/src/publishing/publisher.ts b/src/publishing/publisher.ts
+index ad0f832..2d3f124 100644
+--- a/src/publishing/publisher.ts
++++ b/src/publishing/publisher.ts
+@@ -4,3 +4,8 @@ import { registerRoute } from "./http";
+ export function registerStoryEndpoint(db: Database): void {
+   registerRoute("/stories/:id", (params) => db.selectFrom("published_stories", { id: params.id }));
+ }
++
++const preview = "/stories/:storyId/preview";
++export function registerPreview(db: Database) {
++  registerRoute(preview, (params) => db.selectFrom("published_stories", { id: params.storyId }));
++}

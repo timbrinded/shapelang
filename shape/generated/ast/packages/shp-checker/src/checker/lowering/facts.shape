@@ -18,12 +18,17 @@ resource FactsModuleCollectShapeUpdatePathsFromFunctionAstAnchor : GeneratedAstA
 
 resource FactsModuleEmitDerivedFactsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/facts.ts#emitDerivedFacts")
-  fingerprint ast.semantic_subtree_v1("sha256:afa1f2062d60af47fed8e8a9e9b46075ffa33f016acdd0ce0907e5f28572ec1f")
+  fingerprint ast.semantic_subtree_v1("sha256:1ca75a18a5f023ca3087961bede764140ebd857437d88252e8af9d3f80489b06")
 }
 
 resource FactsModuleEmitFunctionFactsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/facts.ts#emitFunctionFacts")
   fingerprint ast.semantic_subtree_v1("sha256:eefd929b6592727d99f0ffab35f599d73c9b2eaee066b528149fcb6b887a078b")
+}
+
+resource FactsModuleRemoveDeclarationFactsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/lowering/facts.ts#removeDeclarationFacts")
+  fingerprint ast.semantic_subtree_v1("sha256:b961337b8e7ee61a47b0bdd8e8e02f1ce46137d397fef5e9991f6a54709bc2fa")
 }
 
 resource FactsModuleRemoveFunctionFactsAstAnchor : GeneratedAstAnchor {
@@ -48,6 +53,9 @@ component FactsModule : GeneratedCandidate {
     effects unknown
   fn emitFunctionFacts
     source ts("packages/shp-checker/src/checker/lowering/facts.ts#emitFunctionFacts")
+    effects unknown
+  fn removeDeclarationFacts
+    source ts("packages/shp-checker/src/checker/lowering/facts.ts#removeDeclarationFacts")
     effects unknown
   fn removeFunctionFacts
     source ts("packages/shp-checker/src/checker/lowering/facts.ts#removeFunctionFacts")
@@ -77,7 +85,7 @@ relation FactsModuleEmitDerivedFactsGeneratedFromFactsModuleEmitDerivedFactsAstA
   kind generated_from
   connects FactsModule -> FactsModuleEmitDerivedFactsAstAnchor
   roles { FactsModule as generated, FactsModuleEmitDerivedFactsAstAnchor as syntax }
-  expects FactsModuleEmitDerivedFactsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:afa1f2062d60af47fed8e8a9e9b46075ffa33f016acdd0ce0907e5f28572ec1f")
+  expects FactsModuleEmitDerivedFactsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:1ca75a18a5f023ca3087961bede764140ebd857437d88252e8af9d3f80489b06")
   summary "fn FactsModule.emitDerivedFacts generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/facts.ts#emitDerivedFacts."
 }
 
@@ -87,6 +95,14 @@ relation FactsModuleEmitFunctionFactsGeneratedFromFactsModuleEmitFunctionFactsAs
   roles { FactsModule as generated, FactsModuleEmitFunctionFactsAstAnchor as syntax }
   expects FactsModuleEmitFunctionFactsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:eefd929b6592727d99f0ffab35f599d73c9b2eaee066b528149fcb6b887a078b")
   summary "fn FactsModule.emitFunctionFacts generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/facts.ts#emitFunctionFacts."
+}
+
+relation FactsModuleRemoveDeclarationFactsGeneratedFromFactsModuleRemoveDeclarationFactsAstAnchor {
+  kind generated_from
+  connects FactsModule -> FactsModuleRemoveDeclarationFactsAstAnchor
+  roles { FactsModule as generated, FactsModuleRemoveDeclarationFactsAstAnchor as syntax }
+  expects FactsModuleRemoveDeclarationFactsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b961337b8e7ee61a47b0bdd8e8e02f1ce46137d397fef5e9991f6a54709bc2fa")
+  summary "fn FactsModule.removeDeclarationFacts generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/facts.ts#removeDeclarationFacts."
 }
 
 relation FactsModuleRemoveFunctionFactsGeneratedFromFactsModuleRemoveFunctionFactsAstAnchor {

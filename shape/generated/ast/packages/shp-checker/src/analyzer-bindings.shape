@@ -1,0 +1,145 @@
+module shape.generated.ast.packages.shp_checker.src.analyzer_bindings
+
+trait GeneratedAstAnchor {
+}
+
+trait GeneratedCandidate {
+}
+
+resource AnalyzerBindingsModuleAnalyzeSourceBindingsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-bindings.ts#analyzeSourceBindings")
+  fingerprint ast.semantic_subtree_v1("sha256:b38a13d13b4fd38e8784f1f0874eff9b03f40723bcc52918ef35d4a1c410e4ea")
+}
+
+resource AnalyzerBindingsModuleGeneratedFunctionBindingAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-bindings.ts#binding")
+  fingerprint ast.semantic_subtree_v1("sha256:1bee6a21f78ddcd4eba6025ba8d6e9fde52d9d403a6f9ab380792bb56256160d")
+}
+
+resource AnalyzerBindingsModuleRecordCallAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-bindings.ts#recordCall")
+  fingerprint ast.semantic_subtree_v1("sha256:ca351372d8e336fe2cfa7f947fb6f000c63145bb670e8461337691252b6fde32")
+}
+
+resource AnalyzerBindingsModuleRegistersRouteAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-bindings.ts#registersRoute")
+  fingerprint ast.semantic_subtree_v1("sha256:62f8931239f39981d1ce5c223afc1ecb4b2c8f403f218a62ac1365b1b64ec346")
+}
+
+resource AnalyzerBindingsModuleRelativeImportAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-bindings.ts#relativeImport")
+  fingerprint ast.semantic_subtree_v1("sha256:8b1a1c5a6caf726e5f4415bf01e1ddb397b546fde97281d37b6776a6f7eac9f2")
+}
+
+resource AnalyzerBindingsModuleResolveConstantAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-bindings.ts#resolveConstant")
+  fingerprint ast.semantic_subtree_v1("sha256:b0fe85801aecd2560b0fa8957d4d8c28f63ecb8f747570707c9036684a32db72")
+}
+
+resource AnalyzerBindingsModuleVisitAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-bindings.ts#visit")
+  fingerprint ast.semantic_subtree_v1("sha256:664a3eee698ee45b08dfae2fc4a62cb05ff3fe90d69d7a87564eaa78ca8057e7")
+}
+
+resource AnalyzerBindingsModuleWriteFileAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/analyzer-bindings.ts#writeFile")
+  fingerprint ast.semantic_subtree_v1("sha256:92babf64c936ecc2d4bcf66e9d84cade30cd00778bed446a7269d2760b67046e")
+}
+
+component AnalyzerBindingsModule : GeneratedCandidate {
+  fn analyzeSourceBindings
+    source ts("packages/shp-checker/src/analyzer-bindings.ts#analyzeSourceBindings")
+    effects unknown
+  fn generatedFunction_binding
+    source ts("packages/shp-checker/src/analyzer-bindings.ts#binding")
+    effects unknown
+  fn recordCall
+    source ts("packages/shp-checker/src/analyzer-bindings.ts#recordCall")
+    effects unknown
+  fn registersRoute
+    source ts("packages/shp-checker/src/analyzer-bindings.ts#registersRoute")
+    effects unknown
+  fn relativeImport
+    source ts("packages/shp-checker/src/analyzer-bindings.ts#relativeImport")
+    effects unknown
+  fn resolveConstant
+    source ts("packages/shp-checker/src/analyzer-bindings.ts#resolveConstant")
+    effects unknown
+  fn visit
+    source ts("packages/shp-checker/src/analyzer-bindings.ts#visit")
+    effects unknown
+  fn writeFile
+    source ts("packages/shp-checker/src/analyzer-bindings.ts#writeFile")
+    effects unknown
+}
+
+relation AnalyzerBindingsModuleAnalyzeSourceBindingsGeneratedFromAnalyzerBindingsModuleAnalyzeSourceBindingsAstAnchor {
+  kind generated_from
+  connects AnalyzerBindingsModule -> AnalyzerBindingsModuleAnalyzeSourceBindingsAstAnchor
+  roles { AnalyzerBindingsModule as generated, AnalyzerBindingsModuleAnalyzeSourceBindingsAstAnchor as syntax }
+  expects AnalyzerBindingsModuleAnalyzeSourceBindingsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b38a13d13b4fd38e8784f1f0874eff9b03f40723bcc52918ef35d4a1c410e4ea")
+  summary "fn AnalyzerBindingsModule.analyzeSourceBindings generated from typescript function_declaration at packages/shp-checker/src/analyzer-bindings.ts#analyzeSourceBindings."
+}
+
+relation AnalyzerBindingsModuleGeneratedFunctionBindingGeneratedFromAnalyzerBindingsModuleGeneratedFunctionBindingAstAnchor {
+  kind generated_from
+  connects AnalyzerBindingsModule -> AnalyzerBindingsModuleGeneratedFunctionBindingAstAnchor
+  roles { AnalyzerBindingsModule as generated, AnalyzerBindingsModuleGeneratedFunctionBindingAstAnchor as syntax }
+  expects AnalyzerBindingsModuleGeneratedFunctionBindingAstAnchor fingerprint ast.semantic_subtree_v1("sha256:1bee6a21f78ddcd4eba6025ba8d6e9fde52d9d403a6f9ab380792bb56256160d")
+  summary "fn AnalyzerBindingsModule.generatedFunction_binding generated from typescript function_declaration at packages/shp-checker/src/analyzer-bindings.ts#binding."
+}
+
+relation AnalyzerBindingsModuleRecordCallGeneratedFromAnalyzerBindingsModuleRecordCallAstAnchor {
+  kind generated_from
+  connects AnalyzerBindingsModule -> AnalyzerBindingsModuleRecordCallAstAnchor
+  roles { AnalyzerBindingsModule as generated, AnalyzerBindingsModuleRecordCallAstAnchor as syntax }
+  expects AnalyzerBindingsModuleRecordCallAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ca351372d8e336fe2cfa7f947fb6f000c63145bb670e8461337691252b6fde32")
+  summary "fn AnalyzerBindingsModule.recordCall generated from typescript function_declaration at packages/shp-checker/src/analyzer-bindings.ts#recordCall."
+}
+
+relation AnalyzerBindingsModuleRegistersRouteGeneratedFromAnalyzerBindingsModuleRegistersRouteAstAnchor {
+  kind generated_from
+  connects AnalyzerBindingsModule -> AnalyzerBindingsModuleRegistersRouteAstAnchor
+  roles { AnalyzerBindingsModule as generated, AnalyzerBindingsModuleRegistersRouteAstAnchor as syntax }
+  expects AnalyzerBindingsModuleRegistersRouteAstAnchor fingerprint ast.semantic_subtree_v1("sha256:62f8931239f39981d1ce5c223afc1ecb4b2c8f403f218a62ac1365b1b64ec346")
+  summary "fn AnalyzerBindingsModule.registersRoute generated from typescript function_declaration at packages/shp-checker/src/analyzer-bindings.ts#registersRoute."
+}
+
+relation AnalyzerBindingsModuleRelativeImportGeneratedFromAnalyzerBindingsModuleRelativeImportAstAnchor {
+  kind generated_from
+  connects AnalyzerBindingsModule -> AnalyzerBindingsModuleRelativeImportAstAnchor
+  roles { AnalyzerBindingsModule as generated, AnalyzerBindingsModuleRelativeImportAstAnchor as syntax }
+  expects AnalyzerBindingsModuleRelativeImportAstAnchor fingerprint ast.semantic_subtree_v1("sha256:8b1a1c5a6caf726e5f4415bf01e1ddb397b546fde97281d37b6776a6f7eac9f2")
+  summary "fn AnalyzerBindingsModule.relativeImport generated from typescript function_declaration at packages/shp-checker/src/analyzer-bindings.ts#relativeImport."
+}
+
+relation AnalyzerBindingsModuleResolveConstantGeneratedFromAnalyzerBindingsModuleResolveConstantAstAnchor {
+  kind generated_from
+  connects AnalyzerBindingsModule -> AnalyzerBindingsModuleResolveConstantAstAnchor
+  roles { AnalyzerBindingsModule as generated, AnalyzerBindingsModuleResolveConstantAstAnchor as syntax }
+  expects AnalyzerBindingsModuleResolveConstantAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b0fe85801aecd2560b0fa8957d4d8c28f63ecb8f747570707c9036684a32db72")
+  summary "fn AnalyzerBindingsModule.resolveConstant generated from typescript function_declaration at packages/shp-checker/src/analyzer-bindings.ts#resolveConstant."
+}
+
+relation AnalyzerBindingsModuleVisitGeneratedFromAnalyzerBindingsModuleVisitAstAnchor {
+  kind generated_from
+  connects AnalyzerBindingsModule -> AnalyzerBindingsModuleVisitAstAnchor
+  roles { AnalyzerBindingsModule as generated, AnalyzerBindingsModuleVisitAstAnchor as syntax }
+  expects AnalyzerBindingsModuleVisitAstAnchor fingerprint ast.semantic_subtree_v1("sha256:664a3eee698ee45b08dfae2fc4a62cb05ff3fe90d69d7a87564eaa78ca8057e7")
+  summary "fn AnalyzerBindingsModule.visit generated from typescript function_declaration at packages/shp-checker/src/analyzer-bindings.ts#visit."
+}
+
+relation AnalyzerBindingsModuleWriteFileGeneratedFromAnalyzerBindingsModuleWriteFileAstAnchor {
+  kind generated_from
+  connects AnalyzerBindingsModule -> AnalyzerBindingsModuleWriteFileAstAnchor
+  roles { AnalyzerBindingsModule as generated, AnalyzerBindingsModuleWriteFileAstAnchor as syntax }
+  expects AnalyzerBindingsModuleWriteFileAstAnchor fingerprint ast.semantic_subtree_v1("sha256:92babf64c936ecc2d4bcf66e9d84cade30cd00778bed446a7269d2760b67046e")
+  summary "fn AnalyzerBindingsModule.writeFile generated from typescript method_definition at packages/shp-checker/src/analyzer-bindings.ts#writeFile."
+}
+
+implementation AnalyzerBindingsModuleImpl {
+  paths {
+    "packages/shp-checker/src/analyzer-bindings.ts"
+  }
+  conforms_to AnalyzerBindingsModule
+}

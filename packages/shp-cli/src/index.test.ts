@@ -1,12 +1,216 @@
 import { describe, expect, test } from "bun:test";
-import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+  writeFile
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { extractShapeFences } from "../../../docs-site/scripts/verify-shape-blocks.ts";
 
 const repoRoot = resolve(import.meta.dir, "../../..");
 const cliPath = resolve(repoRoot, "packages/shp-cli/src/index.ts");
 
 describe("shp CLI", () => {
+  test("[locked-intended] the quickstart reproduces the documented model and source failures — anchor: docs-site/src/content/docs/learn/quickstart.md", async () => {
+    const page = await readFile(
+      join(repoRoot, "docs-site/src/content/docs/learn/quickstart.md"),
+      "utf8"
+    );
+    const fences = extractShapeFences(page);
+    const example = (info: string, fragment: string) => {
+      const found = fences.find((block) => block.info === info && block.code.includes(fragment));
+      if (!found) throw new Error(`Missing ${info} quickstart example containing ${fragment}`);
+      return found.code;
+    };
+    // Read examples as data. Never execute a shell command or application code from the page.
+    const history = example("shape", "component RevisionLog");
+    const proposal = example("shape no-verify", "fn purgeOldRevisions");
+    const repo = await mkdtemp(join(tmpdir(), "shp-quickstart-"));
+    const check = (...flags: string[]) => runCli(["check", ...flags], cliPath, repo);
+    try {
+      git(repo, ["init", "-q"]);
+      await mkdir(join(repo, "shape"));
+      await mkdir(join(repo, "src/history"), { recursive: true });
+      const model = join(repo, "shape/history.shape");
+      await writeFile(model, history);
+      await writeFile(
+        join(repo, "src/history/log.ts"),
+        example("typescript", "function appendRevision")
+      );
+      git(repo, ["add", "."]);
+      git(repo, [
+        "-c",
+        "user.name=shp",
+        "-c",
+        "user.email=shp@example.com",
+        "commit",
+        "-qm",
+        "history baseline"
+      ]);
+      expect((await runCli(["fmt", "--check"], cliPath, repo)).exitCode).toBe(0);
+      expect((await check("--since", "HEAD")).exitCode).toBe(0);
+      const purge = join(repo, "src/history/purge.ts");
+      await writeFile(purge, example("typescript", "function purgeOldRevisions"));
+      const changed = await check("--since", "HEAD");
+      expect(changed.exitCode).toBe(1);
+      expect(changed.stderr).toContain(example("text", "error: forbidden effect in source"));
+      expect(changed.stderr).toContain(
+        "error: governed source changed without current Shape update"
+      );
+      const end = history.indexOf("\n}", history.indexOf("component RevisionLog"));
+      expect(end).toBeGreaterThan(0);
+      await writeFile(
+        model,
+        history.slice(0, end) + "\n" + proposal.trimEnd() + history.slice(end)
+      );
+      const declared = await check();
+      expect(declared.exitCode).toBe(1);
+      expect(declared.stderr).toContain(example("text", "error: forbidden effect\n"));
+      await rm(purge);
+      await writeFile(model, history);
+      expect((await check("--since", "HEAD")).exitCode).toBe(0);
+    } finally {
+      await rm(repo, { recursive: true, force: true });
+    }
+  }, 15000);
+
+  test("[locked-intended] --since compares the merge base to committed, staged, unstaged and untracked code — anchor: docs-site/src/content/docs/guides/ci.md", async () => {
+    const repo = await mkdtemp(join(tmpdir(), "shp-change-check-"));
+    const commit = (message: string) =>
+      git(repo, [
+        "-c",
+        "user.name=shp",
+        "-c",
+        "user.email=shp@example.com",
+        "commit",
+        "-qm",
+        message
+      ]);
+    const write = (path: string, text: string) => writeFile(join(repo, path), text);
+    try {
+      await mkdir(join(repo, "shape"));
+      git(repo, ["init", "-q"]);
+      await write(
+        "shape/01 résumé.shape",
+        'module journal\nresource Journal : AppendOnly { storage postgres.table("journal") }\n'
+      );
+      await write("shape/02 records.shape", "module records\nresource Record : AppendOnly\n");
+      await write("before.ts", 'db.selectFrom("journal");');
+      await write(".gitignore", "ignored.ts\n");
+      git(repo, ["add", "."]);
+      commit("baseline");
+      git(repo, ["tag", "base"]);
+      const clean = await runCli(["check", "--since", "base"], cliPath, repo);
+      expect(clean.exitCode).toBe(0);
+      expect(clean.stdout).toContain("Shape check passed.");
+      await write("committed.ts", 'db.deleteFrom("journal")');
+      git(repo, ["add", "committed.ts"]);
+      commit("committed change");
+      await write("staged.ts", 'db.deleteFrom("Record")');
+      git(repo, ["add", "staged.ts"]);
+      await write("before.ts", 'db.deleteFrom("journal")');
+      await write("untracked café.ts", 'const table = "journal"; db.deleteFrom(table)');
+      await write("ignored.ts", 'db.deleteFrom("journal")');
+      const actual = await runCli(["check", "--since", "base"], cliPath, repo);
+      expect(actual.exitCode).toBe(1);
+      expect(
+        [...actual.stderr.matchAll(/^This change touches (.+?), which performs/gm)].map(
+          (match) => match[1]
+        )
+      ).toEqual(["before.ts", "committed.ts", "staged.ts", "untracked café.ts"]);
+      expect(await Bun.file(join(repo, "changed.txt")).exists()).toBe(false);
+      await write("changed.txt", "before.ts\ncommitted.ts\nstaged.ts\nuntracked café.ts\n");
+      const explicit = await runCli(
+        [
+          "check",
+          "--base-ref",
+          "base",
+          "--changed-files",
+          "changed.txt",
+          "--check-cited-paths",
+          "--check-source-effects",
+          "--check-source-relations",
+          "--check-loosening"
+        ],
+        cliPath,
+        repo
+      );
+      expect(actual).toEqual(explicit);
+      await write("shape/02 records.shape", "module records\nresource Record\n");
+      const loosened = await runCli(["check", "--since", "base"], cliPath, repo);
+      expect(loosened.exitCode).toBe(1);
+      expect(loosened.stderr).toContain("error: rule loosening");
+      expect(loosened.stderr).toContain("staged.ts");
+    } finally {
+      await rm(repo, { recursive: true, force: true });
+    }
+  }, 15000);
+
+  test("[locked-intended] --since reports a skipped parse and refuses to silently narrow the repository boundary — anchor: docs-site/src/content/docs/guides/ci.md", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "shp-boundary-"));
+    const repo = join(directory, "project");
+    try {
+      await mkdir(join(repo, "shape"), { recursive: true });
+      git(repo, ["init", "-q"]);
+      await writeFile(join(repo, "shape/service.shape"), "module service\nresource Book\n");
+      git(repo, ["add", "."]);
+      git(repo, [
+        "-c",
+        "user.name=shp",
+        "-c",
+        "user.email=shp@example.com",
+        "commit",
+        "-qm",
+        "baseline"
+      ]);
+      const nested = await runCli(["check", "--since", "HEAD"], cliPath, join(repo, "shape"));
+      expect(nested.exitCode).toBe(2);
+      expect(nested.stderr).toContain("root of the Git repository");
+      await writeFile(join(repo, "invalid.ts"), "function broken(");
+      const warning = await runCli(["check", "--since", "HEAD"], cliPath, repo);
+      expect(warning.stderr).toContain("invalid.ts:1: syntax error");
+      expect(warning.exitCode).toBe(0);
+      if (process.platform !== "win32") {
+        await writeFile(join(directory, "external.ts"), "external");
+        await symlink("../external.ts", join(repo, "link.ts"));
+        const link = await runCli(["check", "--since", "HEAD"], cliPath, repo);
+        expect(link.exitCode).toBe(2);
+        expect(link.stderr).toContain("cannot read link.ts outside the Git repository");
+        expect(link.stdout).toBe("");
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 15000);
+
+  test("[locked-intended] --since rejects narrowed checks and source relations require a change list — anchor: docs-site/src/content/docs/reference/cli.md", async () => {
+    for (const args of [
+      ["--changed-files", "missing"],
+      ["--base-ref", "HEAD"],
+      ["--base-model", "."],
+      ["--allow-unknown-effects"],
+      ["--no-check-cited-paths"],
+      ["--no-check-source-effects"],
+      ["--no-check-source-relations"],
+      ["--no-check-loosening"],
+      ["shape/tooling.shape"]
+    ]) {
+      const result = await runCli(["check", "--since", "HEAD", ...args]);
+      expect(result.exitCode).toBe(2);
+      expect(result.stderr).toContain("error: --since");
+      expect(result.stdout).toBe("");
+    }
+    const missing = await runCli(["check", "--check-source-relations"]);
+    expect(missing.exitCode).toBe(2);
+    expect(missing.stderr).toContain("--check-source-relations needs --changed-files");
+  }, 15000);
+
   test("checks default shape files", async () => {
     const result = await runCli(["check"]);
 

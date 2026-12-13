@@ -1,0 +1,97 @@
+module shape.generated.ast.packages.shp_checker.src.checker.rules.source_relations
+
+trait GeneratedAstAnchor {
+}
+
+trait GeneratedCandidate {
+}
+
+resource SourceRelationsModuleCoversRouteAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/source-relations.ts#coversRoute")
+  fingerprint ast.semantic_subtree_v1("sha256:c6eafd031e9a7bb49fdeea63bc7db78b92b54b441c2ac24816f5cb687dd73fc7")
+}
+
+resource SourceRelationsModuleImportedComponentAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/source-relations.ts#importedComponent")
+  fingerprint ast.semantic_subtree_v1("sha256:68c36ad05c70e2450d0a73e55dc07193dce01f774e6dd309d8ffe5c1020e2b7e")
+}
+
+resource SourceRelationsModuleOnlyAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/source-relations.ts#only")
+  fingerprint ast.semantic_subtree_v1("sha256:a6248d43f2253628b6f1e3adac2ef7efb808ffbe93d60925e8044cdabd9f7c56")
+}
+
+resource SourceRelationsModuleRoutePathAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/source-relations.ts#routePath")
+  fingerprint ast.semantic_subtree_v1("sha256:7fb40e04e0a1337d0c32f62e17e6fde4ccf8ffdc9731bccfb82b7b954f43b66d")
+}
+
+resource SourceRelationsModuleWithSourceRelationsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/rules/source-relations.ts#withSourceRelations")
+  fingerprint ast.semantic_subtree_v1("sha256:cc580cc26e4cc333eafc7713cec13c861fbab050ed6e82f26de901a4289e3d51")
+}
+
+component SourceRelationsModule : GeneratedCandidate {
+  fn coversRoute
+    source ts("packages/shp-checker/src/checker/rules/source-relations.ts#coversRoute")
+    effects unknown
+  fn importedComponent
+    source ts("packages/shp-checker/src/checker/rules/source-relations.ts#importedComponent")
+    effects unknown
+  fn only
+    source ts("packages/shp-checker/src/checker/rules/source-relations.ts#only")
+    effects unknown
+  fn routePath
+    source ts("packages/shp-checker/src/checker/rules/source-relations.ts#routePath")
+    effects unknown
+  fn withSourceRelations
+    source ts("packages/shp-checker/src/checker/rules/source-relations.ts#withSourceRelations")
+    effects unknown
+}
+
+relation SourceRelationsModuleCoversRouteGeneratedFromSourceRelationsModuleCoversRouteAstAnchor {
+  kind generated_from
+  connects SourceRelationsModule -> SourceRelationsModuleCoversRouteAstAnchor
+  roles { SourceRelationsModule as generated, SourceRelationsModuleCoversRouteAstAnchor as syntax }
+  expects SourceRelationsModuleCoversRouteAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c6eafd031e9a7bb49fdeea63bc7db78b92b54b441c2ac24816f5cb687dd73fc7")
+  summary "fn SourceRelationsModule.coversRoute generated from typescript function_declaration at packages/shp-checker/src/checker/rules/source-relations.ts#coversRoute."
+}
+
+relation SourceRelationsModuleImportedComponentGeneratedFromSourceRelationsModuleImportedComponentAstAnchor {
+  kind generated_from
+  connects SourceRelationsModule -> SourceRelationsModuleImportedComponentAstAnchor
+  roles { SourceRelationsModule as generated, SourceRelationsModuleImportedComponentAstAnchor as syntax }
+  expects SourceRelationsModuleImportedComponentAstAnchor fingerprint ast.semantic_subtree_v1("sha256:68c36ad05c70e2450d0a73e55dc07193dce01f774e6dd309d8ffe5c1020e2b7e")
+  summary "fn SourceRelationsModule.importedComponent generated from typescript function_declaration at packages/shp-checker/src/checker/rules/source-relations.ts#importedComponent."
+}
+
+relation SourceRelationsModuleOnlyGeneratedFromSourceRelationsModuleOnlyAstAnchor {
+  kind generated_from
+  connects SourceRelationsModule -> SourceRelationsModuleOnlyAstAnchor
+  roles { SourceRelationsModule as generated, SourceRelationsModuleOnlyAstAnchor as syntax }
+  expects SourceRelationsModuleOnlyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:a6248d43f2253628b6f1e3adac2ef7efb808ffbe93d60925e8044cdabd9f7c56")
+  summary "fn SourceRelationsModule.only generated from typescript function_declaration at packages/shp-checker/src/checker/rules/source-relations.ts#only."
+}
+
+relation SourceRelationsModuleRoutePathGeneratedFromSourceRelationsModuleRoutePathAstAnchor {
+  kind generated_from
+  connects SourceRelationsModule -> SourceRelationsModuleRoutePathAstAnchor
+  roles { SourceRelationsModule as generated, SourceRelationsModuleRoutePathAstAnchor as syntax }
+  expects SourceRelationsModuleRoutePathAstAnchor fingerprint ast.semantic_subtree_v1("sha256:7fb40e04e0a1337d0c32f62e17e6fde4ccf8ffdc9731bccfb82b7b954f43b66d")
+  summary "fn SourceRelationsModule.routePath generated from typescript function_declaration at packages/shp-checker/src/checker/rules/source-relations.ts#routePath."
+}
+
+relation SourceRelationsModuleWithSourceRelationsGeneratedFromSourceRelationsModuleWithSourceRelationsAstAnchor {
+  kind generated_from
+  connects SourceRelationsModule -> SourceRelationsModuleWithSourceRelationsAstAnchor
+  roles { SourceRelationsModule as generated, SourceRelationsModuleWithSourceRelationsAstAnchor as syntax }
+  expects SourceRelationsModuleWithSourceRelationsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:cc580cc26e4cc333eafc7713cec13c861fbab050ed6e82f26de901a4289e3d51")
+  summary "fn SourceRelationsModule.withSourceRelations generated from typescript function_declaration at packages/shp-checker/src/checker/rules/source-relations.ts#withSourceRelations."
+}
+
+implementation SourceRelationsModuleImpl {
+  paths {
+    "packages/shp-checker/src/checker/rules/source-relations.ts"
+  }
+  conforms_to SourceRelationsModule
+}

@@ -64,7 +64,7 @@ import {
   lowerRule,
   lowerTrait
 } from "./declarations.ts";
-import { emitFunctionFacts, removeFunctionFacts } from "./facts.ts";
+import { emitFunctionFacts, removeDeclarationFacts, removeFunctionFacts } from "./facts.ts";
 import { lowerRelation, removeRelation } from "./relations.ts";
 
 type ChangeEntry = ChangeDecl["entries"][number];
@@ -726,6 +726,7 @@ export function removeDeclaration(
   model: Model
 ): void {
   const resolvedName = resolveDeclName(name, kind, context, model);
+  removeDeclarationFacts(model, kind, resolvedName);
   if (kind === "resource") {
     model.resources.delete(resolvedName);
   } else if (kind === "trait") {

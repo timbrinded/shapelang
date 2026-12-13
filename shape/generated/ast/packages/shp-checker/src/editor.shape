@@ -26,6 +26,11 @@ resource EditorModuleDiagnosticToEditorDiagnosticAstAnchor : GeneratedAstAnchor 
   fingerprint ast.semantic_subtree_v1("sha256:8789c371ce36ce2e83529de0a0ed243f4a30e3b9d75d17a2e62bbb118f4ab5af")
 }
 
+resource EditorModuleEditorOriginAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/editor.ts#editorOrigin")
+  fingerprint ast.semantic_subtree_v1("sha256:6dc3b27f3b5c62e182225973618b02c6e682c983c4e607b29ab302c51ab77b5a")
+}
+
 resource EditorModuleFormatContextTypeReferenceAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/editor.ts#formatContextTypeReference")
   fingerprint ast.semantic_subtree_v1("sha256:b5c87d1ea3d22ace777e1aa864fff16ac26ceb0376d5f9d77041538b722fc45b")
@@ -53,17 +58,17 @@ resource EditorModuleGetDefinitionLocationAstAnchor : GeneratedAstAnchor {
 
 resource EditorModuleGetEditorDiagnosticsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/editor.ts#getEditorDiagnostics")
-  fingerprint ast.semantic_subtree_v1("sha256:e600582530e83387bdfdb810a8a5dbd1a4cc02c7afcd9938b11034dee4707fab")
+  fingerprint ast.semantic_subtree_v1("sha256:b00207899efbd61b62413d385154f9bc70bd49ac4aa61d4175d92fae14cef832")
 }
 
 resource EditorModuleGetEditorDiagnosticsForDocumentsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/editor.ts#getEditorDiagnosticsForDocuments")
-  fingerprint ast.semantic_subtree_v1("sha256:bd540ea4fd737e4af9c680e540bc7747096fa1f199528749c0b3b3fd7e07548b")
+  fingerprint ast.semantic_subtree_v1("sha256:ad4d93245aad699bccf744b5c81d7ccf4be79bd0c0ebfd5bc677ee842f568096")
 }
 
 resource EditorModuleGetHoverTextAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/editor.ts#getHoverText")
-  fingerprint ast.semantic_subtree_v1("sha256:47a735adddd0cf4e880d8683e45eca2b206bb0865a721680a6bedf8b34a3a927")
+  fingerprint ast.semantic_subtree_v1("sha256:ae1ab008e31ea73f8599cb72a41accc787ae19afd3050c04bade0e10023fcd5e")
 }
 
 resource EditorModuleLocalEditorReferenceAstAnchor : GeneratedAstAnchor {
@@ -98,6 +103,9 @@ component EditorModule : GeneratedCandidate {
     effects unknown
   fn diagnosticToEditorDiagnostic
     source ts("packages/shp-checker/src/editor.ts#diagnosticToEditorDiagnostic")
+    effects unknown
+  fn editorOrigin
+    source ts("packages/shp-checker/src/editor.ts#editorOrigin")
     effects unknown
   fn formatContextTypeReference
     source ts("packages/shp-checker/src/editor.ts#formatContextTypeReference")
@@ -169,6 +177,14 @@ relation EditorModuleDiagnosticToEditorDiagnosticGeneratedFromEditorModuleDiagno
   summary "fn EditorModule.diagnosticToEditorDiagnostic generated from typescript function_declaration at packages/shp-checker/src/editor.ts#diagnosticToEditorDiagnostic."
 }
 
+relation EditorModuleEditorOriginGeneratedFromEditorModuleEditorOriginAstAnchor {
+  kind generated_from
+  connects EditorModule -> EditorModuleEditorOriginAstAnchor
+  roles { EditorModule as generated, EditorModuleEditorOriginAstAnchor as syntax }
+  expects EditorModuleEditorOriginAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6dc3b27f3b5c62e182225973618b02c6e682c983c4e607b29ab302c51ab77b5a")
+  summary "fn EditorModule.editorOrigin generated from typescript function_declaration at packages/shp-checker/src/editor.ts#editorOrigin."
+}
+
 relation EditorModuleFormatContextTypeReferenceGeneratedFromEditorModuleFormatContextTypeReferenceAstAnchor {
   kind generated_from
   connects EditorModule -> EditorModuleFormatContextTypeReferenceAstAnchor
@@ -213,7 +229,7 @@ relation EditorModuleGetEditorDiagnosticsForDocumentsGeneratedFromEditorModuleGe
   kind generated_from
   connects EditorModule -> EditorModuleGetEditorDiagnosticsForDocumentsAstAnchor
   roles { EditorModule as generated, EditorModuleGetEditorDiagnosticsForDocumentsAstAnchor as syntax }
-  expects EditorModuleGetEditorDiagnosticsForDocumentsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:bd540ea4fd737e4af9c680e540bc7747096fa1f199528749c0b3b3fd7e07548b")
+  expects EditorModuleGetEditorDiagnosticsForDocumentsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ad4d93245aad699bccf744b5c81d7ccf4be79bd0c0ebfd5bc677ee842f568096")
   summary "fn EditorModule.getEditorDiagnosticsForDocuments generated from typescript function_declaration at packages/shp-checker/src/editor.ts#getEditorDiagnosticsForDocuments."
 }
 
@@ -221,7 +237,7 @@ relation EditorModuleGetEditorDiagnosticsGeneratedFromEditorModuleGetEditorDiagn
   kind generated_from
   connects EditorModule -> EditorModuleGetEditorDiagnosticsAstAnchor
   roles { EditorModule as generated, EditorModuleGetEditorDiagnosticsAstAnchor as syntax }
-  expects EditorModuleGetEditorDiagnosticsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e600582530e83387bdfdb810a8a5dbd1a4cc02c7afcd9938b11034dee4707fab")
+  expects EditorModuleGetEditorDiagnosticsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b00207899efbd61b62413d385154f9bc70bd49ac4aa61d4175d92fae14cef832")
   summary "fn EditorModule.getEditorDiagnostics generated from typescript function_declaration at packages/shp-checker/src/editor.ts#getEditorDiagnostics."
 }
 
@@ -229,7 +245,7 @@ relation EditorModuleGetHoverTextGeneratedFromEditorModuleGetHoverTextAstAnchor 
   kind generated_from
   connects EditorModule -> EditorModuleGetHoverTextAstAnchor
   roles { EditorModule as generated, EditorModuleGetHoverTextAstAnchor as syntax }
-  expects EditorModuleGetHoverTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:47a735adddd0cf4e880d8683e45eca2b206bb0865a721680a6bedf8b34a3a927")
+  expects EditorModuleGetHoverTextAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ae1ab008e31ea73f8599cb72a41accc787ae19afd3050c04bade0e10023fcd5e")
   summary "fn EditorModule.getHoverText generated from typescript function_declaration at packages/shp-checker/src/editor.ts#getHoverText."
 }
 

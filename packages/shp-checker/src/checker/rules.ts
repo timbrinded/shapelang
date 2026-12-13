@@ -17,6 +17,7 @@ import {
   checkUnmatchedPathGlobs
 } from "./rules/paths.ts";
 import { checkCandidateEffectFingerprints, checkFunctions } from "./rules/functions.ts";
+import { withSourceRelations } from "./rules/source-relations.ts";
 import { checkSourceEffects } from "./rules/source-effects.ts";
 import {
   checkFreshness,
@@ -40,7 +41,7 @@ export { checkBindings } from "./rules/coverage.ts";
  * gates) after it, so the order here is the single source of truth and is
  * covered by tests. Each diagnostic then gets the text of the decisions behind
  * it (checker/decisions.ts). Guarded-change, guarded-source, freshness,
- * source-effect, coverage, stale-attestation, and cited-path checks read
+ * source-effect, source-relation, coverage, stale-attestation, and cited-path checks read
  * CheckOptions; every other check ignores its second argument.
  */
 export const SEMANTIC_CHECKS: ReadonlyArray<
@@ -67,9 +68,14 @@ export const SEMANTIC_CHECKS: ReadonlyArray<
     options.sourceEffectHints
       ? checkSourceEffects(model, options.sourceEffectHints, options.repoRoot)
       : [],
-  (model) => checkProvidesRules(model),
-  (model) => checkForbiddenPaths(model),
-  (model) => checkHypercycles(model),
+  (model, options) => {
+    const graph = withSourceRelations(model, options.sourceRelationHints, options.repoRoot);
+    return [
+      ...checkProvidesRules(graph),
+      ...checkForbiddenPaths(graph),
+      ...checkHypercycles(graph)
+    ];
+  },
   (model, options) =>
     checkCoverage(
       model,

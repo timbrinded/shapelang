@@ -10,7 +10,7 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
 
 <section class="shape-hero" aria-labelledby={PAGE_TITLE_ID}>
   <div class="shape-hero__copy">
-    <p class="shape-hero__kicker">Typed architecture claims</p>
+    <p class="shape-hero__kicker">Architecture checks for code review</p>
     <h1 id={PAGE_TITLE_ID} data-page-title set:html={title} />
     {data.draft && <DraftContentNotice />}
     {tagline && <p class="shape-hero__tagline" set:html={tagline} />}
@@ -35,7 +35,7 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
       position: relative;
       display: grid;
       align-items: center;
-      min-height: clamp(28rem, calc(68svh - var(--sl-nav-height)), 38rem);
+      min-height: clamp(24rem, calc(56svh - var(--sl-nav-height)), 34rem);
       width: 100vw;
       margin-block: -1.5rem 3rem;
       margin-inline: calc(50% - 50vw);
@@ -49,12 +49,12 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
       z-index: 1;
       width: min(100% - 2rem, 68rem);
       margin-inline: auto;
-      padding: clamp(4.5rem, 10vw, 7.5rem) 1rem clamp(4rem, 8vw, 6.5rem);
+      padding: clamp(3.5rem, 7vw, 5rem) 1rem clamp(3.5rem, 6vw, 5rem);
     }
 
     .shape-hero__kicker {
       margin: 0 0 1.15rem;
-      color: color-mix(in srgb, var(--shape-agent), white 30%);
+      color: color-mix(in srgb, var(--shape-agent), var(--shape-ink) 28%);
       font-family: var(--sl-font-mono);
       font-size: 0.78rem;
       font-weight: 600;
@@ -79,6 +79,7 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
       font-size: clamp(1.1rem, 2.4vw, 1.55rem);
       font-weight: 500;
       line-height: 1.28;
+      text-wrap: balance;
     }
 
     .shape-hero__actions {

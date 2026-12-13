@@ -1,3 +1,4 @@
+import { analyzeSourceBindings, type SourceBindings } from "./analyzer-bindings.ts";
 import {
   isIdentifierPart,
   isIdentifierStart,
@@ -105,12 +106,20 @@ const RAW_SQL_SINK_PATTERNS = [
 /** A `sql` template tag on its own, as in postgres.js, not a property such as `db.sql`. */
 const SQL_TEMPLATE_TAG_PATTERN = /(?<![\w$.])sql\b/g;
 
-export function analyzeSourceText(sourcePath: string, source: string): AnalyzerHint[] {
+export function analyzeSourceText(
+  sourcePath: string,
+  source: string,
+  bindings?: SourceBindings
+): AnalyzerHint[] {
   const isSqlFile = sourcePath.toLowerCase().endsWith(".sql");
   const lexical = scanLexicalRegions(source, isSqlFile ? "sql" : "typescript");
   const matches = isSqlFile
     ? collectSqlFileMatches(source, lexical)
-    : collectTypeScriptMatches(source, lexical);
+    : collectTypeScriptMatches(
+        source,
+        lexical,
+        () => (bindings ??= analyzeSourceBindings(sourcePath, source))
+      );
   const functionScopes = isSqlFile ? [] : collectTypeScriptFunctionScopes(lexical.masked);
   const rollbackSpans = isSqlFile
     ? collectSqlRollbackSpans(sourcePath, source)
@@ -171,11 +180,22 @@ function collectSqlFileMatches(source: string, lexical: LexicalScan): AnalyzerMa
   }));
 }
 
-function collectTypeScriptMatches(source: string, lexical: LexicalScan): AnalyzerMatch[] {
-  return [...collectLibraryCallMatches(source, lexical), ...collectRawSqlMatches(source, lexical)];
+function collectTypeScriptMatches(
+  source: string,
+  lexical: LexicalScan,
+  bindings: () => SourceBindings
+): AnalyzerMatch[] {
+  return [
+    ...collectLibraryCallMatches(source, lexical, bindings),
+    ...collectRawSqlMatches(source, lexical, bindings)
+  ];
 }
 
-function collectLibraryCallMatches(source: string, lexical: LexicalScan): AnalyzerMatch[] {
+function collectLibraryCallMatches(
+  source: string,
+  lexical: LexicalScan,
+  bindings: () => SourceBindings
+): AnalyzerMatch[] {
   const matches: AnalyzerMatch[] = [];
 
   for (const definition of LIBRARY_CALL_PATTERNS) {
@@ -187,7 +207,7 @@ function collectLibraryCallMatches(source: string, lexical: LexicalScan): Analyz
       const target =
         definition.targetMode === "captured_model"
           ? normalizeStaticTarget(match[1])
-          : readDirectLibraryTarget(source, lexical, end, definition.targetMode);
+          : readDirectLibraryTarget(source, lexical, end, definition.targetMode, bindings);
       matches.push({
         effect: definition.effect,
         span: { start, end },
@@ -213,14 +233,17 @@ function readDirectLibraryTarget(
   source: string,
   lexical: LexicalScan,
   argumentStart: number,
-  mode: Exclude<LibraryTargetMode, "captured_model">
+  mode: Exclude<LibraryTargetMode, "captured_model">,
+  bindings: () => SourceBindings
 ): string | undefined {
   const cursor = skipTrivia(source, lexical.regionsByStart, argumentStart);
   const literal = literalAt(lexical.regionsByStart, cursor);
 
   if (mode === "literal_argument") {
+    if (!literal || !isDirectArgumentBoundary(source, lexical.regionsByStart, literal.span.end)) {
+      return normalizeStaticTarget(bindings().constantArguments.get(cursor));
+    }
     if (
-      !literal ||
       !literal.closed ||
       !literal.static ||
       literal.literalKind === "quoted_identifier" ||
@@ -229,10 +252,7 @@ function readDirectLibraryTarget(
       return undefined;
     }
     const value = source.slice(literal.contentSpan.start, literal.contentSpan.end);
-    if (
-      value.includes("\\") ||
-      !isDirectArgumentBoundary(source, lexical.regionsByStart, literal.span.end)
-    ) {
+    if (value.includes("\\")) {
       return undefined;
     }
     return normalizeStaticTarget(value);
@@ -254,7 +274,11 @@ function isDirectArgumentBoundary(
   return source[cursor] === ")" || source[cursor] === ",";
 }
 
-function collectRawSqlMatches(source: string, lexical: LexicalScan): AnalyzerMatch[] {
+function collectRawSqlMatches(
+  source: string,
+  lexical: LexicalScan,
+  bindings: () => SourceBindings
+): AnalyzerMatch[] {
   const matches: AnalyzerMatch[] = [];
   const scannedLiteralStarts = new Set<number>();
 
@@ -265,6 +289,27 @@ function collectRawSqlMatches(source: string, lexical: LexicalScan): AnalyzerMat
       const sinkEnd = sinkStart + match[0].length;
       const literal = findDirectRawSqlLiteral(source, lexical, sinkEnd, sink.allowsTaggedTemplate);
       if (!literal) {
+        // A constant is only an operation where it reaches a supported SQL sink.
+        // Use the call site for function attribution, rollback detection and evidence.
+        const open = skipTrivia(source, lexical.regionsByStart, sinkEnd);
+        if (source[open] !== "(") continue;
+        const argument = skipTrivia(source, lexical.regionsByStart, open + 1);
+        const sql = bindings().constantArguments.get(argument);
+        if (sql === undefined) continue;
+        const evidenceSpan = callEvidenceSpan(source, sinkStart, argument);
+        for (const { effect, target, targetIdentity } of embeddedSqlMatches(
+          sql,
+          sink.requiresDestructiveFirstStatement
+        )) {
+          matches.push({
+            effect,
+            target,
+            targetIdentity,
+            span: { start: sinkStart, end: sinkEnd },
+            evidenceSpan,
+            lineOffset: sinkStart
+          });
+        }
         continue;
       }
       scannedLiteralStarts.add(literal.span.start);
@@ -318,15 +363,7 @@ function rawSqlLiteralMatches(
     start: literal.contentSpan.start + (offsets[span.start] ?? 0),
     end: literal.contentSpan.start + (offsets[span.end] ?? 0)
   });
-  const sqlLexical = scanLexicalRegions(sql, "sql");
-  const sqlMatches = scanDestructiveSql(sql, sqlLexical);
-  if (requiresDestructiveFirstStatement) {
-    const firstToken = firstIdentifierStart(sqlLexical.masked);
-    if (!sqlMatches.some((sqlMatch) => sqlMatch.span.start === firstToken)) {
-      return [];
-    }
-  }
-
+  const sqlMatches = embeddedSqlMatches(sql, requiresDestructiveFirstStatement);
   return sqlMatches.map((sqlMatch) => {
     const span = toSource(sqlMatch.span);
     return {
@@ -339,6 +376,16 @@ function rawSqlLiteralMatches(
       ...(sqlMatch.targetSpan === undefined ? {} : { targetSpan: toSource(sqlMatch.targetSpan) })
     };
   });
+}
+
+function embeddedSqlMatches(sql: string, requiresDestructiveFirstStatement: boolean) {
+  const lexical = scanLexicalRegions(sql, "sql");
+  const matches = scanDestructiveSql(sql, lexical);
+  if (requiresDestructiveFirstStatement) {
+    const firstToken = firstIdentifierStart(lexical.masked);
+    if (!matches.some((match) => match.span.start === firstToken)) return [];
+  }
+  return matches;
 }
 
 function firstIdentifierStart(masked: string): number | undefined {

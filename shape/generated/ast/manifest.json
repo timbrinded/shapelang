@@ -38,6 +38,13 @@
       ]
     },
     {
+      "module": "shape.generated.ast.docs_site.scripts.reference_examples_test",
+      "path": "shape/generated/ast/docs-site/scripts/reference-examples.test.shape",
+      "sources": [
+        "docs-site/scripts/reference-examples.test.ts"
+      ]
+    },
+    {
       "module": "shape.generated.ast.docs_site.scripts.verify_shape_blocks_test",
       "path": "shape/generated/ast/docs-site/scripts/verify-shape-blocks.test.shape",
       "sources": [
@@ -273,6 +280,13 @@
       "path": "shape/generated/ast/fixtures/source/swift/architecture.shape",
       "sources": [
         "fixtures/source/swift/architecture.swift"
+      ]
+    },
+    {
+      "module": "shape.generated.ast.packages.shp_checker.src.analyzer_bindings",
+      "path": "shape/generated/ast/packages/shp-checker/src/analyzer-bindings.shape",
+      "sources": [
+        "packages/shp-checker/src/analyzer-bindings.ts"
       ]
     },
     {
@@ -581,6 +595,13 @@
       "path": "shape/generated/ast/packages/shp-checker/src/behavioural/source-effects.test.shape",
       "sources": [
         "packages/shp-checker/src/behavioural/source-effects.test.ts"
+      ]
+    },
+    {
+      "module": "shape.generated.ast.packages.shp_checker.src.behavioural.source_relations_test",
+      "path": "shape/generated/ast/packages/shp-checker/src/behavioural/source-relations.test.shape",
+      "sources": [
+        "packages/shp-checker/src/behavioural/source-relations.test.ts"
       ]
     },
     {
@@ -938,6 +959,13 @@
       "path": "shape/generated/ast/packages/shp-checker/src/checker/rules/source-effects.shape",
       "sources": [
         "packages/shp-checker/src/checker/rules/source-effects.ts"
+      ]
+    },
+    {
+      "module": "shape.generated.ast.packages.shp_checker.src.checker.rules.source_relations",
+      "path": "shape/generated/ast/packages/shp-checker/src/checker/rules/source-relations.shape",
+      "sources": [
+        "packages/shp-checker/src/checker/rules/source-relations.ts"
       ]
     },
     {

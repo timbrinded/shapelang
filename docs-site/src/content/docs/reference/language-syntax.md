@@ -1,9 +1,12 @@
 ---
-title: Language Syntax
-description: Lookup for every Shape declaration form, with a minimal parseable example, its members, and the constraints the checker enforces.
+title: Language syntax
+description: Look up declaration forms, member order, names and constraints. Each example is a separate Shape file.
 ---
 
-Each entry gives a minimal example that parses and passes `shp check` (the `effect candidate` example only under `shape/generated/ast/`), a table of its members, and the constraints that the parser or the checker enforces, linked to the diagnostic each one produces. What the declarations mean is explained on the concept pages that the entries link to. The examples are in the canonical form that `shp fmt` writes.
+Each example stands alone. Save one as `shape/example.shape` and run
+`shp check`. Save the [generated example](#effect-candidate) under
+`shape/generated/ast/` instead. The file and test paths are illustrative.
+Replace them before checking a change against your repository.
 
 ## Files and names
 
@@ -17,83 +20,98 @@ import shared.resources
 resource Revision : AppendOnly
 ```
 
-A file holds an optional `module` line, then any number of `import` lines, then declarations. An `import` after a declaration is a parse error. `shp fmt` sorts imports, and sorts declarations by kind and then by name. Every `.shape` file the checker loads belongs to one Shape model; which files those are is set by [file discovery](/shapelang/reference/cli/#file-discovery).
+Put the optional `module` first, then imports, then declarations.
+`shp fmt` sorts imports and groups declarations by kind and name.
+All [loaded files](/shapelang/reference/cli/#file-discovery) form one model.
 
 ### Modules and references
 
-A module name is a dotted path of identifiers, such as `history.log`. Every declaration belongs to its file's module, so two modules can both declare `Store`. Files without a `module` line share one unnamed module.
+Files without `module` share an unnamed module. Two modules can both
+declare `Store`.
 
-References are resolved in this order:
+| Reference | How Shape resolves it |
+| --- | --- |
+| `history.log::Revision` | Directly in `history.log`, even without an import |
+| `Revision` | In the current module first, then in imported modules |
+| `Store.read` | A function in the named component |
+| `history.log::Store.read` | A function in a specific module |
 
-1. A qualified reference, `history.log::Revision`, names that module's declaration directly. The module need not be imported.
-2. An unqualified reference resolves to a declaration in the referencing module first.
-3. Otherwise it resolves to the one imported module that declares the name. Two or more matches are [`ambiguous <kind>`](/shapelang/reference/diagnostics/#error-ambiguous-kind), and none is [`unknown <kind>`](/shapelang/reference/diagnostics/#error-unknown-kind).
-
-An unqualified prelude trait name, such as `AppendOnly`, resolves to the prelude unless the referencing module, or a file with no `module` line, declares a trait with that name, which then shadows the prelude trait. An `import` only enables unqualified references; importing a module that no file declares is not an error. A function is referenced as `Component.fn` or `module::Component.fn`.
+If two imports supply a name, qualify it. An import allows short names.
+It neither loads files nor checks that its module exists. A local trait
+or one declared in an unnamed module can shadow a prelude trait. It
+must preserve the prelude's final forbids.
 
 ### Lexical rules
 
-- **Identifiers** match `[_a-zA-Z][\w_]*`: a letter or underscore, then letters, digits, or underscores. They are case-sensitive.
-- **Strings** are single- or double-quoted, and a backslash escapes the next character. `shp fmt` rewrites them with double quotes.
-- **Comments** are `// …` to the end of the line, or `/* … */`. `shp fmt` drops both.
-- **Whitespace**, including newlines, only separates tokens.
+- Identifiers are case-sensitive. Start with an ASCII letter or `_`.
+  Continue with letters, digits or `_`.
+- Quote strings with single or double quotes. Backslash escapes the next
+  character. Formatting uses double quotes.
+- Whitespace separates tokens. End-of-line `//` and block `/* … */`
+  comments are allowed. **Formatting removes comments.** Put lasting
+  explanations in [design memory](#design-memory).
 
 ### Reserved keywords
 
-Every keyword of the grammar is reserved and cannot be used as an identifier, including as a module path segment: `module experiment.evidence` is a parse error. Keywords are lowercase, so capitalized forms such as `Summary` are ordinary identifiers. The 84 keywords are:
+Use these words only where the grammar expects them, including inside
+module names. For example, `module history.evidence` fails to parse.
+`module history.Evidence` is valid.
 
 `add`, `allow`, `applies_to`, `approver`, `as`, `attest`, `binding`, `callbacks`, `calls`, `candidate`, `change`, `complete`, `component`, `confidence`, `conforms_to`, `connects`, `coordinated_call`, `decided_on`, `description`, `effect`, `effects`, `enforced_by`, `evidence`, `except`, `expects`, `expires`, `final`, `fingerprint`, `fn`, `forbid`, `grants`, `guards`, `has`, `hypercycle`, `implementation`, `import`, `kind`, `memory`, `modify`, `module`, `observed`, `on_change`, `or`, `outcome`, `over`, `owner`, `owns`, `path`, `paths`, `pin`, `policy`, `protects`, `provides`, `rationale`, `reason`, `reevaluation`, `relation`, `remove`, `require`, `require_changed`, `require_context`, `required`, `requires`, `resource`, `review_by`, `reviewer`, `role`, `roles`, `rule`, `satisfied_by`, `satisfies`, `sensitive`, `source`, `status`, `storage`, `summary`, `trait`, `transform`, `unknown`, `unsafe`, `when`, `when_changed`, `who`, `why`.
-
-A few positions accept specific keywords as values: `kind` and `over` accept `calls`, `callbacks`, `provides`, and `coordinated_call`; a `protects` entry accepts `description`; `satisfies` and `satisfied_by` accept `memory` and `rationale`; and a declaration target accepts its kind keyword.
 
 ## Shared forms
 
 ### Effect terms
 
-An effect term is `Name` or `Name<Target>`. It appears in effect entries, `grants`, `requires`, trait `allow`, `forbid`, and `require` members, rule `forbid` members, and an `effect candidate`'s `effect`.
-
-- `Name` is any identifier and is matched literally; the checker gives no effect name a built-in meaning. The editor completes the prelude names `Read`, `Append`, `Update`, `Redact`, `LogicalDelete`, `HardDelete`, `Truncate`, `DropStorage`, `Export`, and `Import`, and the prelude `AppendOnly` trait forbids three of them.
-- `Target` is a resource reference; inside a trait it may be a type parameter, and inside a rule the `when` subject. In an effect entry it must name a declared resource, otherwise [`unknown resource`](/shapelang/reference/diagnostics/#error-unknown-kind).
-- An effect entry without a target skips both the final-forbid check and the grant check.
-
-The check order is explained in [Effect Model](/shapelang/concepts/effect-model/).
+Write `Name` or `Name<Target>`. Effect names match literally. The target
+is a resource, a trait parameter or the subject of a rule's `when`.
+Only targeted entries in a complete summary require grants and undergo
+final-forbid checks. See [the check order](/shapelang/concepts/effect-model/#check-order).
 
 ### Source references
 
-A source reference is `tag("path#symbol")`. It follows `source` (in functions, attestations, and effect candidates), `evidence`, `observed`, and `enforced_by`.
+Use `tag("path#symbol")`, for example `ts("src/log.ts#append")`.
+Use the file alone when no stable symbol exists. `source`, `evidence`,
+`observed` and `enforced_by` all take this form. Any identifier can be
+a tag.
 
-- The tag, such as `ts`, `rust`, `md`, or `test`, is any identifier and is never validated.
-- The checker neither opens the path nor validates the anchor.
-- For coverage matching it drops the `#anchor` and any `:line` or `:line-line` suffix.
-- Prefer a `#symbol` anchor, use a file-only reference when no stable symbol exists, and avoid line numbers.
+Coverage ignores the anchor and any line range. `--check-cited-paths`
+checks that files exist. A valid citation alone tells you nothing
+about what the code does. The [source checks](/shapelang/guides/analyzer/#gate)
+use a limited set of operations and can use symbols to connect calls.
 
 ### Declaration targets
 
-A target is `KIND Name`, where `KIND` is `fn`, `component`, `resource`, `implementation`, `rule`, or `relation`. Targets appear in context types (`RefactorConstraint<fn Editor.mergeAutosaves>`) and in `applies_to`.
+A context or `applies_to` target takes a kind and a name, such as
+`fn Editor.merge`. The kinds are `fn`, `component`, `resource`,
+`implementation`, `rule` and `relation`.
 
 ### Type parameters and bounds
 
-A trait may declare type parameters: `<T>` or `<T: Bound>`, separated by commas.
-
-- `require_context` uses the bound to choose the target kind: `Fn` or `Function` for functions, `Component`, or `Resource`. An unbound parameter targets functions.
-- A rule's `when … has` trait must have no type parameter, or exactly one bounded by `Resource`.
-- Bounds are compared case-insensitively, but `fn`, `component`, and `resource` are keywords, so write `Fn`, `Component`, and `Resource`.
-- Any other bound parses and is rejected only where one of these uses applies ([`invalid require_context`](/shapelang/reference/diagnostics/#error-invalid-require_context), [`invalid rule`](/shapelang/reference/diagnostics/#error-invalid-rule)).
+Write `trait Name<T, U: Resource>`. For `require_context` use `Fn`,
+`Component` or `Resource`. `Function` and an omitted bound mean `Fn`.
+Bounds compare without regard to case. Use capitals to avoid reserved
+words. A final-forbid rule accepts a condition trait with no parameter
+or exactly one parameter bound to `Resource`.
 
 ### Dates and value types
 
-`review_by` and `decided_on` are strings. `review_by` must be a real ISO `YYYY-MM-DD` calendar date on every run; any other value, such as `"next quarter"` or `"2026-02-30"`, fails with [`invalid review_by`](/shapelang/reference/diagnostics/#error-invalid-review_by) (not in the pinned release yet). It is compared with today's date only when freshness is on ([Freshness](/shapelang/reference/cli/#freshness)). `decided_on` (required on `reevaluation`) and `expires` (required on `unsafe` functions) are never parsed as dates.
+| Value | Members |
+| --- | --- |
+| Identifier | `why`, `status`, `confidence`, `outcome`, `owner`, `reviewer`, `approver` |
+| Quoted string | `summary`, `description`, `reason`, `expires`, `decided_on` |
+| Quoted `YYYY-MM-DD` | `review_by` |
 
-`why`, `status`, `confidence`, `outcome`, `owner`, `reviewer`, and `approver` take a single identifier, so `status "Unexplained"` is a parse error. `summary`, `description`, `reason`, `expires`, `review_by`, and `decided_on` take a string.
+Shape always validates the calendar date in `review_by`.
+[Freshness](/shapelang/reference/cli/#freshness) controls comparison
+with a reference date. Shape treats `expires` and `decided_on` as text.
 
 ### Path globs
 
-The `paths` blocks of `implementation` and `binding` hold quoted globs, matched against repository-relative paths:
-
-- `**/` matches zero or more directories, and `**` elsewhere matches any characters, including `/`.
-- `*` matches any characters except `/`.
-- `?` matches any single character.
-- Braces and character classes are not supported.
+Use quoted repository-relative paths. `**/` matches zero or more
+directories, `**` any characters including `/`, `*` any characters
+except `/` and `?` one character. Braces and character classes have
+no special meaning.
 
 ## Model declarations
 
@@ -111,15 +129,16 @@ resource RevisionLogAstAnchor {
 }
 ```
 
-| Member | Required | Form | Notes |
-| --- | --- | --- | --- |
-| Name | Yes | `resource Name` | Unique per module ([`duplicate resource`](/shapelang/reference/diagnostics/#error-duplicate-kind)). |
-| Traits | No | `: Trait, Trait` | Each must resolve ([`unknown trait`](/shapelang/reference/diagnostics/#error-unknown-kind)). |
-| Body | No | `{ … }` | Holds the two members below. |
-| `storage` | No | `storage provider.name("value")` | Repeatable. Names the table or route that holds the resource, such as `postgres.table("revisions")`. Plain `shp check` does not read it; `shp analyze` compares source table names with it. `shp check --check-source-effects` matches a delete, truncate, or drop in changed code to a resource by this value, or failing that by the resource's name ignoring case, with no plural forms, so give a protected resource a `storage` value that names the table its code uses. Under `--check-loosening`, removing or changing a value is a [`rule loosening`](/shapelang/reference/diagnostics/#error-rule-loosening) when that silences an error, and a new resource on the storage of a resource that a rule names or a final forbid protects is a [`decision edit`](/shapelang/reference/diagnostics/#error-decision-edit). `--check-source-effects` and these two `--check-loosening` reports are not in the pinned release yet. |
-| `fingerprint` | No | `fingerprint provider.name("value")` | One per provider ([`duplicate fingerprint`](/shapelang/reference/diagnostics/#error-duplicate-fingerprint)). Read by `expects` and `pin`. |
+Both the comma-separated trait list and the body are optional.
 
-The prelude supplies the resource traits `AppendOnly`, whose only members are final forbids of `HardDelete<T>`, `Truncate<T>`, and `DropStorage<T>`, and the markers `Persistent`, `Ephemeral`, `PII`, `Secret`, `Public`, `External`, and `Internal`, which have no members. See [Effect Model](/shapelang/concepts/effect-model/).
+- Repeat `storage provider.name("value")` for each location. Use the
+  table name the code uses or a route such as `http.route("/stories/:id")`.
+  Changing storage can affect source checks.
+- Use one `fingerprint provider.name("value")` per provider. A relation
+  can check it with `expects`, a candidate with `pin`.
+
+`AppendOnly` forbids `HardDelete`, `Truncate` and `DropStorage`.
+The prelude also supplies [marker traits](/shapelang/concepts/effect-model/#prelude-traits).
 
 ### `trait`
 
@@ -138,15 +157,18 @@ trait Sealed<T: Resource> {
 resource RevisionArchive : Sealed
 ```
 
-| Member | Checked | Form | Notes |
-| --- | --- | --- | --- |
-| Name and type parameters | — | `trait Name<T: Bound, …>` | Required name; parameters optional. Unique per module. |
-| `forbid final` | Yes | `forbid final Effect<T>` | A final forbid on every resource that bears the trait. A target of `<T>` or no target applies to the bearing resource; a concrete resource target takes effect only when that resource itself bears the trait, and must be declared. |
-| `require_context` | Yes | `require_context Type<T> [satisfied_by rationale or memory]` | A context obligation on every bearer of the parameter's target kind. `T` must be a declared parameter ([`invalid require_context`](/shapelang/reference/diagnostics/#error-invalid-require_context)). Without `satisfied_by`, either kind satisfies it. |
-| `allow`, `require` | No | `allow Effect<T>` | Parsed and formatted, but not enforced. |
-| `forbid` | Rejected | `forbid Effect<T>` | A plain `forbid` fails with [`invalid trait`](/shapelang/reference/diagnostics/#error-invalid-trait); write `forbid final`, or remove it if the decision's owner agrees. |
+A body is required and may be empty.
 
-Only `forbid final` and `require_context` affect checking. A plain `forbid` reads as a protection but would reject nothing, so the checker rejects it; `require` does not demand an effect, and `allow` grants nothing; grants come only from a component's `grants`. A trait with final forbids is a resource trait: naming it as a component's or a function's shape trait fails with [`invalid trait application`](/shapelang/reference/diagnostics/#error-invalid-trait-application), because the forbids apply only to a resource that bears the trait, and so does a trait with a `Resource`-bound parameter. A trait declared with a prelude trait's name shadows the prelude trait within its module, or, in a file with no `module` line, in every module that does not declare its own, and must restate each of its final forbids ([`weakened prelude trait`](/shapelang/reference/diagnostics/#error-weakened-prelude-trait)). `invalid trait`, `invalid trait application`, and `weakened prelude trait` are not in the pinned release yet; there, a plain `forbid` and a resource trait on a component or function are accepted and do nothing. Final forbids are explained in [Effect Model](/shapelang/concepts/effect-model/), and context obligations in [Design Memory](/shapelang/concepts/design-memory/).
+- `forbid final Effect<T>` protects each resource bearing the trait.
+  Omitting the target also applies it to the bearer. A concrete target
+  applies only when that resource bears the trait. Plain `forbid` fails.
+- `require_context Type<T>` requires a matching rationale or memory.
+  `T` must be a declared parameter. Add `satisfied_by rationale` or
+  `satisfied_by memory` to restrict the kind. Join alternatives with `or`.
+- `allow` and `require` accept effect patterns and carry no enforcement.
+
+Put resource protections on the resource. Use a separate trait for a
+component's review obligations.
 
 ### `component`
 
@@ -174,25 +196,20 @@ component RevisionLog {
 }
 ```
 
-| Member | Required | Form | Notes |
-| --- | --- | --- | --- |
-| Name | Yes | `component Name` | Unique per module. |
-| Shape traits | No | `: Trait, Trait` | Each must resolve. The prelude shape traits that apply to components are `RefactorSensitive`, `NonIdiomatic`, and `TestOnly`. A resource trait, one with final forbids or a `Resource`-bound parameter, fails with [`invalid trait application`](/shapelang/reference/diagnostics/#error-invalid-trait-application) (not in the pinned release yet). |
-| `owns` | No | `owns Resource` | Repeatable. The resource must be declared; `owns` has no other effect on checking. |
-| `grants` | No | `grants Effect<Resource>` | Repeatable. Matches an effect entry only with the same name and target. The target is not name-checked. |
-| `fn` | No | See [`fn`](#fn) | Repeatable. |
-
-A component body holds only these members. Structural links between components and resources are top-level [`relation`](#relation) declarations; see [Relations and Graph Rules](/shapelang/concepts/relations/).
+After `component Name` you can add `: Trait, Trait`. Inside the braces,
+repeat `owns Resource`, `grants Effect<Resource>` and function summaries
+as needed. Ownership is neither exclusive nor a grant. Each function name
+must be unique in the component. Declare relations outside it.
 
 ### `fn`
 
-A function summary lives inside a component, and its members come in this fixed order:
+Write the members in this order. Brackets mark optional parts.
 
 ```text
-fn NAME [: Trait, …]
+fn Name [: Trait, …]
   [source REF]
   [description [required] "TEXT"]
-  [unsafe] effects complete { EFFECT [evidence REF] … } | effects unknown
+  [unsafe] effects complete { EFFECT [evidence REF] … }
   [requires EFFECT | reason "TEXT" | expires "TEXT"] …
 ```
 
@@ -216,20 +233,14 @@ component RevisionLog {
 }
 ```
 
-| Member | Required | Form | Notes |
-| --- | --- | --- | --- |
-| Name | Yes | `fn name` | Unique within its component; a second `fn` with the same name fails with [`duplicate fn`](/shapelang/reference/diagnostics/#error-duplicate-kind), and the first is kept (not in the pinned release yet). |
-| Shape traits | No | `: Trait, Trait` | Each must resolve. A resource trait fails with [`invalid trait application`](/shapelang/reference/diagnostics/#error-invalid-trait-application), as on a component (not in the pinned release yet). |
-| `source` | No | `source REF` | At most one. Counts toward coverage. When an implementation that conforms to the component lists paths, the source file must match one of them ([`function outside its implementation`](/shapelang/reference/diagnostics/#error-function-outside-its-implementation), not in the pinned release yet), so a function cannot borrow another component's grants. Required on a function that a `rationale` or `memory` guards with `on_change require ReEvaluation`, unless its `protects` block lists only `description` or `shape` entries that name a trait the model has, built-in or declared; without it, editing the function's code could never fire the guard ([`guarded function has no source`](/shapelang/reference/diagnostics/#error-guarded-function-has-no-source), not in the pinned release yet). |
-| `description` | No | `description "TEXT"` or `description required "TEXT"` | `description required ""` and a `RequiresDescription` trait without text fail ([`missing required description`](/shapelang/reference/diagnostics/#error-missing-required-description)). |
-| `unsafe` | No | `unsafe` before `effects` | Requires `reason`, `expires`, and at least one `requires` ([`unsafe effects missing policy metadata`](/shapelang/reference/diagnostics/#error-unsafe-effects-missing-policy-metadata)). |
-| Effects | Yes | `effects complete { … }` or `effects unknown` | Exactly one. Strict checking rejects `effects unknown` in authored modules ([`unknown effects`](/shapelang/reference/diagnostics/#error-unknown-effects)). `effects complete {}` claims no effects. |
-| Effect entry | No | `Effect<Resource>` then optional `evidence REF` | At most one `evidence` per entry, which counts toward coverage. |
-| `requires` | Only with `unsafe` | `requires Capability` | Repeatable. The capability is any effect term and is not name-checked. |
-| `reason` | Only with `unsafe` | `reason "TEXT"` | |
-| `expires` | Only with `unsafe` | `expires "TEXT"` | Not parsed as a date. |
+Use one effects block. `effects complete {}` means no effects.
+`effects unknown` takes the place of a complete block while drafting.
+Strict checks reject unknowns in authored files. Each effect can carry
+one `evidence` citation. Use `description required` to demand nonblank text.
 
-Out-of-order members, a missing effects block, and two effects blocks are parse errors. `shp fmt` prints `unsafe` on the effects line, sorts effect entries, and sorts the trailing members by their text. What complete and unknown summaries claim is explained in [Effect Model](/shapelang/concepts/effect-model/).
+`unsafe` requires a reason, expiry and at least one `requires` term.
+It grants no permissions. If the component has implementations with
+paths, a function's `source` must match at least one of them.
 
 ### `relation`
 
@@ -257,25 +268,21 @@ relation RevisionWritePath {
 }
 ```
 
-| Member | Required | Form | Notes |
-| --- | --- | --- | --- |
-| Name | Yes | `relation Name` | Unique per module. |
-| `kind` | Yes | `kind KIND` | Once. |
-| `connects` | Yes | `connects A -> B [-> …]` (ordered) or `connects { A, B, … }` (unordered) | Once. At least two endpoints, enforced by the parser. Endpoints are distinct components or resources. |
-| `roles` | No | `roles { A as role, … }` | Once. Each name is a `connects` endpoint with at most one role. |
-| `expects` | No | `expects Endpoint fingerprint provider.name("value")` | Repeatable. Pins a resource endpoint's fingerprint. |
-| `summary` | No | `summary "TEXT"` | Once. Printed by `shp graph` and `shp explain`. |
+Give one `kind` and one `connects` with at least two distinct components
+or resources. The kind determines the connection and traversal.
 
-The prelude kinds constrain `connects`:
-
-| Kind | Endpoints |
+| Kind | Connection |
 | --- | --- |
-| `calls`, `callbacks` | Exactly two, ordered `A -> B`. |
-| `provides` | Exactly two, ordered, from a component to a resource. |
-| `coordinated_call` | Two or more, ordered. |
-| Any other identifier | Any number, in either form. |
+| `calls`, `callbacks` | Ordered pair `A -> B` |
+| `provides` | `Component -> Resource` |
+| `coordinated_call` | Ordered chain `A -> B -> …` |
+| Custom identifier | Ordered chain or unordered `{ A, B, … }` |
 
-An `expects` endpoint must be one of the relation's `connects` endpoints and must be a resource, otherwise [`invalid relation`](/shapelang/reference/diagnostics/#error-invalid-relation). When that resource lacks the provider's fingerprint, or its value differs, the result is [`stale fingerprint expectation`](/shapelang/reference/diagnostics/#error-stale-fingerprint-expectation). Every malformed relation is reported as `invalid relation`, with the reasons listed in its entry. How kinds become traversal steps is explained in [Relations and Graph Rules](/shapelang/concepts/relations/).
+Optionally add a `summary`, one `roles` block mapping each named endpoint
+at most once, and expectations such as
+`expects Revision fingerprint ast.semantic_subtree_v1("…")`.
+Each expectation must refer to a connected resource. See
+[which steps each kind produces](/shapelang/concepts/relations/#kinds-and-traversal).
 
 ### `rule`
 
@@ -311,18 +318,19 @@ rule publisher_only_story_endpoint {
 }
 ```
 
-A rule header takes no type parameters. Every member is optional and repeatable:
+A rule has no type parameters. Its clauses may repeat.
 
-| Member | Form | Notes |
-| --- | --- | --- |
-| `when` | `when T has Trait` | Binds the subject `T` for final forbids. Repeated clauses on one subject are a conjunction. The trait must resolve. In rules with `forbid final`, it must also have no type parameter or one `Resource`-bound parameter, and only one subject may be bound. |
-| `forbid final` | `forbid final Effect<T>` | A final forbid on every resource that has all the `when` traits. Needs exactly one subject. |
-| `forbid` | `forbid Effect<T>` | Rejected as [`invalid rule`](/shapelang/reference/diagnostics/#error-invalid-rule): a plain `forbid` would reject nothing. Write `forbid final`. Not in the pinned release yet; there, a plain `forbid` is accepted and does nothing. |
-| `forbid provides` | `forbid provides Resource [except Component]` | Rejects every `provides` relation for the resource from a provider other than the `except` component, or from any provider without `except`. |
-| `forbid hypercycle` | `forbid hypercycle [over KIND or KIND …]` | Rejects a directed cycle among relations of the listed kinds, or of every kind without `over`. Only the four prelude kinds contribute steps, so `over` must list only `calls`, `callbacks`, `provides`, or `coordinated_call` (not in the pinned release yet; there, another kind is accepted and adds no steps). |
-| `forbid path` | `forbid path Source -> Target over KIND [or KIND …]` | `over` is required. The endpoints are distinct and the kinds must be `calls`, `callbacks`, `provides`, or `coordinated_call`. Over `provides`, a component's declared complete effect on a resource is also a step (not in the pinned release yet; there, the path follows relations only). |
+- Pair `forbid final Effect<T>` with one or more `when T has Trait`
+  clauses. All conditions must hold for the same subject.
+- `forbid provides Resource` excludes every provider. Add `except Component`
+  to permit one.
+- `forbid path A -> B over Kind` requires distinct endpoints and at least
+  one kind. Paths over `provides` can include declared effects.
+- `forbid hypercycle` rejects directed cycles. Add `over Kind` to restrict it.
 
-A rule that breaks these constraints is reported as [`invalid rule`](/shapelang/reference/diagnostics/#error-invalid-rule). Only the offending part goes inert: an invalid final-forbid set derives no forbid and an invalid `forbid path` or `forbid hypercycle` clause is not evaluated; the rule's other clauses still run. What each clause rejects is explained in [Relations and Graph Rules](/shapelang/concepts/relations/) and, for final forbids, [Effect Model](/shapelang/concepts/effect-model/).
+Join kinds with `or`. Only the four built-in kinds have directed steps.
+[Source observations](/shapelang/guides/analyzer/#source-relations) can
+add steps for a change check.
 
 ### `implementation`
 
@@ -341,14 +349,10 @@ implementation RevisionLogImpl {
 }
 ```
 
-| Member | Required | Form | Notes |
-| --- | --- | --- | --- |
-| Name | Yes | `implementation Name` | Not checked for duplicates. |
-| `paths` | No | `paths { "glob" … }` | Repeatable. See [path globs](#path-globs). |
-| `conforms_to` | No | `conforms_to Component` | The component must be declared. Coverage never reads it. With `paths`, every non-generated function of the component whose `source` names a file must name one under these paths, or under another conforming implementation's ([`function outside its implementation`](/shapelang/reference/diagnostics/#error-function-outside-its-implementation), not in the pinned release yet). |
-| `on_change` | No | `on_change require shape_update` | `shape_update` is the only supported requirement; any other identifier is rejected with `invalid implementation`, so a typo cannot silently ungovern the paths. |
-
-An implementation with `on_change require shape_update` makes its paths governed. How a changed governed path is covered is described in [Keep the Model Current](/shapelang/guides/keep-model-current/).
+All three members are optional. `paths` contains quoted globs.
+`conforms_to` maps the code to a declared component.
+`on_change require shape_update` turns on [coverage](/shapelang/guides/keep-model-current/#governed-paths)
+for those paths. No other requirement name is supported here.
 
 ## Change-set declarations
 
@@ -368,14 +372,11 @@ binding CheckerDocs {
 }
 ```
 
-| Member | Required | Form | Notes |
-| --- | --- | --- | --- |
-| Name | Yes | `binding Name` | Unique per module. |
-| `when_changed` | No | `when_changed paths { "glob" … }` | Repeatable. Without it the binding never triggers. |
-| `require_changed` | No | `require_changed paths { "glob" … }` | Repeatable. |
-| `allow attest` | No | `allow attest KIND` | Repeatable. Without it, an attestation cannot satisfy the binding. |
-
-Only `shp check --changed-files` enforces bindings. The rule for a satisfied binding is in [Keep the Model Current](/shapelang/guides/keep-model-current/).
+Repeat `when_changed paths`, `require_changed paths` and `allow attest` as
+needed. A trigger requires at least one matching change or a permitted
+attestation for each triggering file. Use `shp check --since` with a
+target branch or `shp check --changed-files` with a list to
+[check bindings](/shapelang/guides/keep-model-current/#bindings).
 
 ### `attest`
 
@@ -384,16 +385,19 @@ module repo
 
 attest docs_not_needed {
   source ts("packages/shp-checker/src/checker/rules.ts")
-  reason "Internal extraction only; no documented behaviour changed."
+  reason "Internal extraction only. Documented behaviour is unchanged."
 }
 
 attest no_shape_change {
   source ts("src/history/log.ts")
-  reason "Renamed a local variable; the architecture is unchanged."
+  reason "Renamed a local variable. The architecture is unchanged."
 }
 ```
 
-An attestation is `attest KIND { source REF reason "TEXT" }`. Both members are required, in that order, and the declaration has no name. `KIND` is any identifier: coverage accepts only `no_shape_change`, and a binding accepts the kinds its `allow attest` lists. An attestation counts only when its `source` path equals the changed path, ignoring anchor and line suffixes, its `reason` is not empty, and it is current: with a base model (`--base-ref` or `--base-model`), its kind, path, and reason are new relative to the base; without one, its own `.shape` file is in the changed-file list. An attestation never satisfies a guard. See [Keep the Model Current](/shapelang/guides/keep-model-current/).
+Use an identifier for the kind, then `source` and a nonblank `reason`
+in that order. Coverage accepts `no_shape_change`. A binding chooses
+its own kinds. Cite the exact file and give a [current reason](/shapelang/guides/keep-model-current/#what-counts-as-covered-and-current).
+A guard requires a separate review.
 
 ### `change`
 
@@ -420,24 +424,27 @@ change RefactorMerge {
 }
 ```
 
-A `change` block holds any number of entries:
+Shape applies these entries after loading ordinary declarations. They
+remain active as long as the block is loaded.
 
-| Entry | Form | Notes |
-| --- | --- | --- |
-| `add fn` | `add fn Component.fn …` | The full function members, as in [`fn`](#fn). The function must be new; for an existing one, use `modify fn` ([`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change)). |
-| `modify fn` | `modify fn Component.fn [: Trait, …] [transform Label, …] …` | Restates the complete function. Shape traits or a description it omits count as removed. `transform` goes after the shape traits and before `source`. |
-| `remove fn` | `remove fn Component.fn` | |
-| `add` | `add DECLARATION` | A `resource`, `trait`, `component`, `relation`, `implementation`, `binding`, `attest`, or `rule` declaration. |
-| `modify` | `modify DECLARATION` | The same kinds. Replaces the declaration with the same name; `modify attest` adds the attestation, as `add` does. |
-| `remove` | `remove KIND Name` | `resource`, `trait`, `component`, `relation`, `implementation`, `binding`, or `rule`. A prelude trait cannot be removed or modified ([`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change)). |
+| Entry | Form |
+| --- | --- |
+| New function | `add fn Component.name` followed by the rest of a function summary |
+| Replacement function | `modify fn Component.name` with a full summary and optional `transform Label, Label` after traits and before source |
+| Function removal | `remove fn Component.name` |
+| New or replacement declaration | `add` or `modify` followed by a full declaration |
+| Declaration removal | `remove Kind Name` |
 
-A `modify` or `remove` entry, including `modify fn` and `remove fn`, must name a declaration that exists; a misspelled or missing target fails with [`invalid change`](/shapelang/reference/diagnostics/#error-invalid-change) and the entry is not applied, so a typo in `remove rule` leaves the rule in force and says so. Use `add` for a new declaration. The missing-target check is not in the pinned release yet; there, check `modify` and `remove` names by hand.
+Function targets can include a module, as in `editor::Editor.mergeAutosaves`.
+The declaration forms accept resources, traits, components, relations,
+implementations, bindings and rules. Attestations accept `add` and `modify`.
 
-The checker applies `change` blocks after every ordinary declaration, entry by entry, and checks the resulting model. A function target is `Component.fn` or `module::Component.fn`; for `add fn` and `modify fn`, the component must be declared ([`unknown component`](/shapelang/reference/diagnostics/#error-unknown-kind)). `modify` and `remove` entries on a `fn`, `component`, `resource`, `relation`, `rule`, or `implementation` are the change entries that trigger guards ([`guarded shape changed`](/shapelang/reference/diagnostics/#error-guarded-shape-changed)); with a base model, an entry new in this change is cleared only by a reevaluation written for this change, one whose `summary` no base reevaluation has (not in the pinned release yet; there, any valid reevaluation clears every `change` entry). A change entry is one of three guard triggers: with `--changed-files`, an edit to a guarded function's `source` file, at the head or the base, and an edit to a test the guarding context lists in `enforced_by` fire guards too ([`guarded source changed`](/shapelang/reference/diagnostics/#error-guarded-source-changed); the base `source` and `enforced_by` triggers are not in the pinned release yet). Editing a guarded declaration itself in place, with no `change` entry, fires nothing. A `modify component` or `remove component` entry also triggers the guards of each function of the component that it rewrites or drops; a function it restates unchanged triggers nothing. Give each target at most one entry across all `change` blocks: two entries for one target fail with [`conflicting change`](/shapelang/reference/diagnostics/#error-conflicting-change), and none is applied. A component entry counts as an entry for each of its functions, so it also conflicts with an `add fn`, `modify fn`, or `remove fn` entry on that component. The result therefore never depends on file order or on how [`shp fmt`](/shapelang/reference/cli/#shp-fmt) sorts entries. The component-entry guards, `conflicting change`, and `invalid change` are not in the pinned release yet; there, give each target at most one entry yourself, since the entry applied last wins. Guards and reevaluation are explained in [Design Memory](/shapelang/concepts/design-memory/).
+Use one entry per target. Replacing a component also replaces its
+functions. Restate any trait, source or description you intend to keep.
+Use `modify` for an existing function. A `modify` or `remove` must have a
+target and cannot change a prelude trait. See [change errors](/shapelang/reference/diagnostics/#error-invalid-change).
 
 ## Design memory
-
-`rationale` and `memory` attach typed context to a declaration target. Their headers name a context type and its target, and both accept the grouped guard blocks described below. What they mean is explained in [Design Memory](/shapelang/concepts/design-memory/).
 
 ### `rationale`
 
@@ -462,15 +469,17 @@ rationale AutosaveInline : InlineRationale<fn Editor.mergeAutosaves> {
 }
 ```
 
-| Member | Required | Form | Notes |
-| --- | --- | --- | --- |
-| Header | Yes | `rationale Name : ContextType<KIND Target>` | Unique per module. The target must exist ([`invalid context target`](/shapelang/reference/diagnostics/#error-invalid-context-target)). Any context type name parses. |
-| `applies_to` | No | `applies_to KIND Target` | Defaults to the header's target; when present, it must be identical ([`context target mismatch`](/shapelang/reference/diagnostics/#error-context-target-mismatch)). |
-| `why` | No | `why Identifier` | Not interpreted. Not in the pinned release yet: `shp explain`, `shp memory`, and the `Decision` line of a forbid, guard, rule loosening, or decision edit error about the target quote it, and `--check-loosening` reports a changed value as a [`decision edit`](/shapelang/reference/diagnostics/#error-decision-edit). |
-| `summary` | No | `summary "TEXT"` | Not interpreted. Quoted and reported like `why` (not in the pinned release yet). |
-| `evidence` | No | `evidence REF` | Repeatable. |
-| `enforced_by` | No | `enforced_by test("PATH[#title]")` | Repeatable; not in the pinned release yet, so use it once `shp check --help` mentions `enforced_by`. A test that enforces the decision, or a fixture or helper file it reads, with any source reference tag: with an `on_change require ReEvaluation` guard, editing it fires the guard like editing the guarded code. See [Tests that enforce a decision](/shapelang/concepts/design-memory/#tests-that-enforce-a-decision). |
-| Guard blocks | No | `protects`, `guards`, `who`, `when` | See [guard blocks](#guard-blocks). |
+Write `rationale Name : Type<KIND Target>` and a body. `why` takes an
+identifier. Use `summary` for the reason in the author's own words.
+Both rationale and memory accept these optional members.
+
+| Member | Purpose |
+| --- | --- |
+| `applies_to KIND Target` | Restates the same target as the type |
+| `summary "TEXT"` | Explains the decision to a reader |
+| `evidence REF` | Cites supporting material, repeatable |
+| `enforced_by test("path#title")` | Links an enforcing test, fixture or helper to review, repeatable |
+| `who`, `when`, `protects`, `guards` | Name an owner, set a review date or control when review is required |
 
 ### `memory`
 
@@ -500,24 +509,16 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
   guards {
     on_change require ReEvaluation<Self>
   }
-  observed ts("src/editor/autosave.ts#mergeAutosaves")
+  observed ts("src/editor/merge.ts#mergeAutosaves")
 }
 ```
 
-`memory` accepts the `rationale` members except `why`, plus:
-
-| Member | Required | Form | Notes |
-| --- | --- | --- | --- |
-| `status` | No | `status Identifier` | Not interpreted. |
-| `confidence` | No | `confidence Identifier` | Not interpreted. |
-| `sensitive` | No | `sensitive` | With a `policy { require approver }`, a reevaluation that satisfies this memory needs an `approver`. Only `memory` accepts it. |
-| `observed` | No | `observed REF` | Repeatable. |
-
-The checker requires none of these members.
+`memory Name : Type<KIND Target>` accepts the shared members above.
+It also accepts `status`, `confidence`, a `sensitive` marker and
+`observed REF` citations. Only a rationale takes `why`.
+See [how to choose between them](/shapelang/concepts/design-memory/#rationale-and-memory).
 
 ### Guard blocks
-
-Guard members are written only as grouped blocks. This is their canonical syntax:
 
 ```shape
 module editor
@@ -547,14 +548,15 @@ rationale AutosaveInline : InlineRationale<fn Editor.mergeAutosaves> {
 }
 ```
 
-| Block | Entries | Notes |
-| --- | --- | --- |
-| `protects { … }` | Comma-separated: `description`, `shape Trait`, or any `label [Value]` | Which entries are detectable, and how that narrows when the guard fires, is in [Design Memory](/shapelang/concepts/design-memory/). |
-| `guards { … }` | One action per line: `on_change require ReEvaluation<Self>` or `forbid transform Label` | `ReEvaluation<Self>` and `ReEvaluation` are the only requirements that act; any other parses and is inert. `forbid transform Label` fires only on a `modify fn` that declares `transform Label`. |
-| `who { … }` | At most one `owner Identifier` | Shown by `shp memory` and `shp explain`, and named on the `Decision` line of a diagnostic about the target (not in the pinned release yet). |
-| `when { … }` | At most one `review_by "YYYY-MM-DD"` | A value that is not a real calendar date fails with [`invalid review_by`](/shapelang/reference/diagnostics/#error-invalid-review_by) on every run (not in the pinned release yet). The date is compared with today only under [freshness](/shapelang/reference/cli/#freshness). |
+- `who` takes one `owner` and `when` takes one `review_by`.
+- In `protects`, separate properties with commas. A list confined to
+  detectable properties narrows the guard to those losses.
+- In `guards`, `on_change require ReEvaluation<Self>` requests review.
+  `ReEvaluation` alone also works. Other requirement names have no effect.
+- `forbid transform Label` fires on a `modify fn` with that transform.
 
-A block may be empty. `shp fmt` writes context members in this order: `applies_to`; then `why` (rationale) or `status`, `confidence`, and `sensitive` (memory); then `summary`, `who`, `when`, `protects`, `guards`, `enforced_by`, `observed` (memory only), and `evidence`. It sorts the entries within a block and merges repeated blocks of the same kind. When a guard fires, and what satisfies it, is explained in [Design Memory](/shapelang/concepts/design-memory/).
+A guard can apply to a change entry, a source file or an enforcing test.
+See [when a guard fires](/shapelang/concepts/design-memory/#when-a-guard-fires).
 
 ### `reevaluation`
 
@@ -594,18 +596,11 @@ reevaluation MergeRechecked {
 }
 ```
 
-| Member | Required | Form | Notes |
-| --- | --- | --- | --- |
-| Name | Yes | `reevaluation Name` | Unique per module. |
-| `satisfies` | Yes | `satisfies memory Name` or `satisfies rationale Name` | The context must exist. The name may be module-qualified. |
-| `outcome` | Yes | `outcome Identifier` | Not interpreted. |
-| `summary` | Yes | `summary "TEXT"` | Not blank. |
-| `evidence` | Yes | `evidence REF` | At least one; repeatable. |
-| `reviewer` | Yes | `reviewer Identifier` | Must be a declared `role` once any role exists. |
-| `approver` | When required by policy | `approver Identifier` | Required when a `policy { require approver }` exists and the satisfied memory is `sensitive`. Must be a declared `role` once any role exists. |
-| `decided_on` | Yes | `decided_on "TEXT"` | Presence only; not parsed as a date. |
-
-A reevaluation that misses a requirement is reported, one diagnostic per reason, as [`invalid reevaluation`](/shapelang/reference/diagnostics/#error-invalid-reevaluation), and satisfies nothing.
+Give `satisfies memory Name` or `satisfies rationale Name`, an `outcome`,
+a nonblank `summary`, at least one `evidence` citation, a `reviewer`
+and `decided_on`. Include an `approver` where policy requires one.
+Reviewers need to verify the evidence and outcome. For a fresh review,
+explain this change in a new summary.
 
 ### `role` and `policy`
 
@@ -619,11 +614,17 @@ policy RequireApprover {
 }
 ```
 
-`role Name` declares a reviewer or approver identity. Roles match by local name from any module, and declaring any role turns on role validation for every reevaluation. `policy Name { … }` holds zero or more `require approver` members; one policy with `require approver` anywhere in the Shape model makes approvers required for reevaluations of `sensitive` memory. Policies with the same name merge.
+Once a role exists, reviewers and approvers must name declared roles.
+Names match across modules by local name. A policy containing
+`require approver` makes an approver mandatory for reviews of memories
+marked `sensitive`.
 
 ## Generated forms
 
-Every `.shape` file under `shape/generated/ast/` counts as generated, whatever its `module` line. A declaration the generator never writes, such as a `change` block, `rule`, `memory`, or `attest`, fails there with [`invalid generated declaration`](/shapelang/reference/diagnostics/#error-invalid-generated-declaration) and is left out of the model. This check, and treating every file there as generated, are not in the pinned release yet; there, a file counts as generated only when its module is also `shape.generated.ast` or a child. [Generated modules](/shapelang/guides/ast-drafts/#generated-modules) lists what such a file may hold.
+All files in `shape/generated/ast/` are generated regardless of module
+name. They may contain resources, components, relations, effect candidates,
+implementations without `on_change` and empty traits with non-prelude names.
+Keep decisions in authored files.
 
 ### `effect candidate`
 
@@ -651,15 +652,7 @@ effect candidate AppendRevisionCandidate {
 }
 ```
 
-`shp ast` writes these declarations. This example passes `shp check` only at a path under `shape/generated/ast/`, where the generated-AST exemption allows `effects unknown`. An `effect candidate` is a hint, not a reviewed effect claim: it grants and forbids nothing.
-
-| Member | Required | Form | Notes |
-| --- | --- | --- | --- |
-| Name | Yes | `effect candidate Name` | Unique per module. |
-| `fn` | Yes, once | `fn Component.fn` | The function must be declared. |
-| `effect` | Yes, once | `effect Effect<Resource>` | The target must be declared. |
-| `source` | Yes, once | `source REF` | |
-| `confidence` | Yes, once | `confidence Identifier` | |
-| `pin` | Yes, once | `pin Resource fingerprint provider.name("value")` | Must match that resource's fingerprint ([`stale candidate effect pin`](/shapelang/reference/diagnostics/#error-stale-candidate-effect-pin)). |
-
-A missing or repeated member is reported as [`invalid candidate effect`](/shapelang/reference/diagnostics/#error-invalid-candidate-effect). How drafts are generated and promoted is described in [Generate Drafts from Source](/shapelang/guides/ast-drafts/).
+Supply exactly one `fn`, `effect`, `source`, `confidence` and `pin`.
+The pin must match a resource fingerprint. A candidate is a suggestion.
+[Review it](/shapelang/guides/ast-drafts/#promote-and-pin-reviewed-claims)
+before adding it to a complete function summary.

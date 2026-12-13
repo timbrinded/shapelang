@@ -24,7 +24,7 @@ component ShapeIncrementalChecker {
   grants Update<IncrementalCheckState>
   fn check : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/incremental.ts#check")
-    description "Reuses parsed documents and a globally lowered model, rebuilding derived facts after document or implicit-origin changes and reporting deterministic invalidation."
+    description "Rebuilds the full model after document or implicit origin changes. Changes to base declarations or source observations recompute diagnostics through the full decision and rule comparison while retaining parsed documents and head facts."
     effects complete {
       Append<IncrementalInvalidationReport>
         evidence ts("packages/shp-checker/src/checker/incremental.ts")
@@ -59,7 +59,7 @@ relation ShapeIncrementalCheckerProvidesInvalidationReport {
 relation ShapeIncrementalCheckerUsesFullPipeline {
   kind calls
   connects ShapeIncrementalChecker -> ShapeChecker
-  summary "SharedSemanticAndBindingPipeline"
+  summary "The incremental checker uses the same semantic, binding and decision checks as a full check."
 }
 
 relation ShapeIncrementalCheckerUsesModelPipeline {
@@ -143,4 +143,20 @@ reevaluation IncrementalOriginFromPathChecked {
   decided_on "2026-12-10"
   evidence test("packages/shp-checker/src/checker/incremental.test.ts")
   evidence ts("packages/shp-checker/src/checker/incremental.ts")
+}
+
+reevaluation ObservedEdgesInvalidateDiagnostics {
+  satisfies memory IncrementalInvalidationContract
+  outcome Confirmed
+  summary "The options key captures observed relations, complete base syntax, text and origins. A change to a call or a base-only protection reruns the same checks as a full check while retaining head facts. Repeating identical inputs reuses diagnostics. Document and origin changes still rebuild all derived facts."
+  reviewer AutomatedReleaseReview
+  decided_on "2026-12-13"
+  evidence test("packages/shp-checker/src/behavioural/source-relations.test.ts")
+  evidence test("packages/shp-checker/src/checker/incremental.test.ts")
+  evidence ts("packages/shp-checker/src/checker/incremental.ts#checkOptionsKey")
+}
+
+attest no_shape_change {
+  source ts("packages/shp-checker/src/checker/incremental.test.ts")
+  reason "The new tests compare cached and fresh decision checks and verify reuse after a rejected option. They add no runtime behaviour."
 }

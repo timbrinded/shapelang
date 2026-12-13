@@ -27,6 +27,7 @@ import { checkCustomKindRelations, checkRuleLoosening } from "./loosening.ts";
 import { findDecisionEdits, findEndpointRenames } from "./decision-edits.ts";
 import { attachDecisions } from "./decisions.ts";
 import { requireIsoCalendarDate } from "./iso-date.ts";
+import { withSourceRelations } from "./rules/source-relations.ts";
 import { checkBindings, runSemanticChecks } from "./rules.ts";
 import { attestationKey } from "./rules/coverage.ts";
 import { contextKey, reevaluationSummaryKey } from "./rules/guards.ts";
@@ -39,27 +40,36 @@ export function checkShapeModules(
   modules: ShapeModule[] | CheckModuleInput[],
   options: CheckOptions = {}
 ): CheckResult {
-  const normalizedOptions = normalizeCheckOptions(options);
   const inputs = normalizeModuleInputs(modules);
-  const headModel = lowerShapeModules(inputs);
+  return checkEffectiveShapeModel(inputs, lowerShapeModules(inputs), options);
+}
+
+/** Shared by the full and incremental checkers, including rule and decision comparisons. */
+export function checkEffectiveShapeModel(
+  inputs: CheckModuleInput[],
+  headModel: Model,
+  options: CheckOptions
+): CheckResult {
+  const baseInputs =
+    options.baseModules === undefined ? undefined : normalizeModuleInputs(options.baseModules);
+  const baseModel = baseInputs === undefined ? undefined : lowerShapeModules(baseInputs);
+  const normalizedOptions = normalizeCheckOptions(options, baseModel);
   const result = checkLoweredShapeModel(headModel, normalizedOptions);
   if (!options.checkLoosening) {
     return result;
   }
-  if (options.baseModules === undefined) {
+  if (baseInputs === undefined || baseModel === undefined) {
     throw new Error("CheckOptions.checkLoosening requires CheckOptions.baseModules");
   }
   const composedOptions = { ...normalizedOptions, includeFacts: false };
-  const baseInputs = normalizeModuleInputs(options.baseModules);
-  const baseModel = lowerShapeModules(baseInputs);
   const loosening = checkRuleLoosening({
     head: inputs,
     base: baseInputs,
+    headModel,
+    baseModel,
     headDiagnostics: result.diagnostics.filter(isSemantic),
     check: (composed) =>
-      checkLoweredShapeModel(lowerShapeModules(composed), composedOptions).diagnostics.filter(
-        isSemantic
-      ),
+      checkLoweredShapeModel(composed, composedOptions).diagnostics.filter(isSemantic),
     repoRoot: normalizedOptions.repoRoot,
     repositoryFiles: normalizedOptions.repositoryFiles
   });
@@ -72,7 +82,11 @@ export function checkShapeModules(
     { changed: normalizedOptions.changedFiles, deleted: normalizedOptions.deletedFiles }
   );
   const customKinds = checkCustomKindRelations(
-    headModel,
+    withSourceRelations(
+      headModel,
+      normalizedOptions.sourceRelationHints,
+      normalizedOptions.repoRoot
+    ),
     baseModel,
     findEndpointRenames(baseModel, headModel)
   );
@@ -198,12 +212,11 @@ function compareFacts(left: Fact, right: Fact): number {
 }
 
 /**
- * @internal The parts of a base model the checks read, in a deterministic,
- * serializable form. The incremental checker also uses it as its cache key, since
- * nothing else about the base influences the result.
+ * @internal Base inputs to guards, coverage and bindings. Decision comparisons
+ * also need the full model and original declarations.
  */
 export function summarizeBaseModel(
-  baseModules: ShapeModule[] | CheckModuleInput[],
+  baseModules: ShapeModule[] | CheckModuleInput[] | Model,
   repoRoot: string
 ): {
   attestationKeys: string[];
@@ -215,7 +228,7 @@ export function summarizeBaseModel(
   changeEntryKeys: string[];
   enforcedBy: [string, BasePath[]][];
 } {
-  const model = lowerShapeModules(baseModules);
+  const model = Array.isArray(baseModules) ? lowerShapeModules(baseModules) : baseModules;
   const basePath = (path: string, filePath: string | undefined): BasePath => ({
     path: normalizeRepoPath(normalizeShapeSourcePath(path), repoRoot),
     declaredIn: filePath === undefined ? "" : normalizeRepoPath(filePath, repoRoot)
@@ -278,12 +291,15 @@ export function staleAttestationPruner(
 }
 
 /** @internal Shared by the full and incremental checker entrypoints. */
-export function normalizeCheckOptions(options: CheckOptions): NormalizedCheckOptions {
+export function normalizeCheckOptions(
+  options: CheckOptions,
+  baseModel?: Model
+): NormalizedCheckOptions {
   const repoRoot = resolve(options.repoRoot ?? process.cwd());
   const base =
     options.baseModules === undefined
       ? undefined
-      : summarizeBaseModel(options.baseModules, repoRoot);
+      : summarizeBaseModel(baseModel ?? options.baseModules, repoRoot);
   return {
     ...options,
     repoRoot,
@@ -343,13 +359,13 @@ export async function checkShapeFiles(
     };
   }
 
-  const normalizedOptions = normalizeCheckOptions(options);
+  const repoRoot = resolve(options.repoRoot ?? process.cwd());
   return checkShapeModules(
     parsedModules.map(({ module, filePath }) => ({
       module,
       filePath,
-      origin: moduleOriginForShapeFile(filePath, normalizedOptions.repoRoot)
+      origin: moduleOriginForShapeFile(filePath, repoRoot)
     })),
-    normalizedOptions
+    options
   );
 }

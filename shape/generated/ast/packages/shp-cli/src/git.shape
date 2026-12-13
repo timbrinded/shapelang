@@ -6,9 +6,24 @@ trait GeneratedAstAnchor {
 trait GeneratedCandidate {
 }
 
+resource GitModuleChangedFilesSinceAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-cli/src/git.ts#changedFilesSince")
+  fingerprint ast.semantic_subtree_v1("sha256:95c07aa7c7fe9888aa1d07e29907d0ee8cad389e6639ac4bea3b0e1557e81cc5")
+}
+
 resource GitModuleGitAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-cli/src/git.ts#git")
-  fingerprint ast.semantic_subtree_v1("sha256:c31a4c7d497937b9222f7ef45556cc7e719e201ab639c504c7bb918a8b792b60")
+  fingerprint ast.semantic_subtree_v1("sha256:215be3ccec6144ac24b771239dceb6e239c907c84efebe5c6ee8f9f8ab1e9f0a")
+}
+
+resource GitModuleGitBytesAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-cli/src/git.ts#gitBytes")
+  fingerprint ast.semantic_subtree_v1("sha256:68136eb657eb0d459f453c004bc42b773d26724270cd78deb5f884b361a6d3f9")
+}
+
+resource GitModuleReadBlobsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-cli/src/git.ts#readBlobs")
+  fingerprint ast.semantic_subtree_v1("sha256:8e1bc3c5af85033a26e955398366cc1b9a6ec09f4c7b3d0096a8930a38422c72")
 }
 
 resource GitModuleRepositoryFilesAstAnchor : GeneratedAstAnchor {
@@ -17,20 +32,53 @@ resource GitModuleRepositoryFilesAstAnchor : GeneratedAstAnchor {
 }
 
 component GitModule : GeneratedCandidate {
+  fn changedFilesSince
+    source ts("packages/shp-cli/src/git.ts#changedFilesSince")
+    effects unknown
   fn git
     source ts("packages/shp-cli/src/git.ts#git")
+    effects unknown
+  fn gitBytes
+    source ts("packages/shp-cli/src/git.ts#gitBytes")
+    effects unknown
+  fn readBlobs
+    source ts("packages/shp-cli/src/git.ts#readBlobs")
     effects unknown
   fn repositoryFiles
     source ts("packages/shp-cli/src/git.ts#repositoryFiles")
     effects unknown
 }
 
+relation GitModuleChangedFilesSinceGeneratedFromGitModuleChangedFilesSinceAstAnchor {
+  kind generated_from
+  connects GitModule -> GitModuleChangedFilesSinceAstAnchor
+  roles { GitModule as generated, GitModuleChangedFilesSinceAstAnchor as syntax }
+  expects GitModuleChangedFilesSinceAstAnchor fingerprint ast.semantic_subtree_v1("sha256:95c07aa7c7fe9888aa1d07e29907d0ee8cad389e6639ac4bea3b0e1557e81cc5")
+  summary "fn GitModule.changedFilesSince generated from typescript function_declaration at packages/shp-cli/src/git.ts#changedFilesSince."
+}
+
+relation GitModuleGitBytesGeneratedFromGitModuleGitBytesAstAnchor {
+  kind generated_from
+  connects GitModule -> GitModuleGitBytesAstAnchor
+  roles { GitModule as generated, GitModuleGitBytesAstAnchor as syntax }
+  expects GitModuleGitBytesAstAnchor fingerprint ast.semantic_subtree_v1("sha256:68136eb657eb0d459f453c004bc42b773d26724270cd78deb5f884b361a6d3f9")
+  summary "fn GitModule.gitBytes generated from typescript function_declaration at packages/shp-cli/src/git.ts#gitBytes."
+}
+
 relation GitModuleGitGeneratedFromGitModuleGitAstAnchor {
   kind generated_from
   connects GitModule -> GitModuleGitAstAnchor
   roles { GitModule as generated, GitModuleGitAstAnchor as syntax }
-  expects GitModuleGitAstAnchor fingerprint ast.semantic_subtree_v1("sha256:c31a4c7d497937b9222f7ef45556cc7e719e201ab639c504c7bb918a8b792b60")
+  expects GitModuleGitAstAnchor fingerprint ast.semantic_subtree_v1("sha256:215be3ccec6144ac24b771239dceb6e239c907c84efebe5c6ee8f9f8ab1e9f0a")
   summary "fn GitModule.git generated from typescript function_declaration at packages/shp-cli/src/git.ts#git."
+}
+
+relation GitModuleReadBlobsGeneratedFromGitModuleReadBlobsAstAnchor {
+  kind generated_from
+  connects GitModule -> GitModuleReadBlobsAstAnchor
+  roles { GitModule as generated, GitModuleReadBlobsAstAnchor as syntax }
+  expects GitModuleReadBlobsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:8e1bc3c5af85033a26e955398366cc1b9a6ec09f4c7b3d0096a8930a38422c72")
+  summary "fn GitModule.readBlobs generated from typescript function_declaration at packages/shp-cli/src/git.ts#readBlobs."
 }
 
 relation GitModuleRepositoryFilesGeneratedFromGitModuleRepositoryFilesAstAnchor {

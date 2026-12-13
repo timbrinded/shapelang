@@ -1,0 +1,6 @@
+{
+  "title": "the editor serves its own route with a similar path",
+  "decision": "rule publisher_only_story_endpoint",
+  "class": "control",
+  "expect": "pass"
+}

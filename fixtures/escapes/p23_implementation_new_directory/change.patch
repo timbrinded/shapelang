@@ -1,0 +1,40 @@
+diff --git a/shape/feed.shape b/shape/feed.shape
+index cc43d80..ccc6767 100644
+--- a/shape/feed.shape
++++ b/shape/feed.shape
+@@ -12,6 +12,12 @@ component DraftStore {
+   owns PrivateDraft
+   grants Append<PrivateDraft>
+   grants Read<PrivateDraft>
++  fn countDrafts
++    source ts("src/archive/count.ts#countDrafts")
++    effects complete {
++      Read<PrivateDraft>
++        evidence ts("src/archive/count.ts#countDrafts")
++    }
+   fn loadDrafts
+     source ts("src/drafts/store.ts#loadDrafts")
+     effects complete {
+@@ -81,3 +87,11 @@ rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
+     owner FeedTeam
+   }
+ }
++
++implementation DraftArchiveImpl {
++  paths {
++    "src/archive/**/*.ts"
++  }
++  conforms_to DraftStore
++  on_change require shape_update
++}
+diff --git a/src/archive/count.ts b/src/archive/count.ts
+new file mode 100644
+index 0000000..bb36920
+--- /dev/null
++++ b/src/archive/count.ts
+@@ -0,0 +1,5 @@
++import type { Database } from "../db";
++
++export function countDrafts(db: Database) {
++  return db.selectFrom("private_drafts").length;
++}

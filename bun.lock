@@ -33,11 +33,12 @@
       "dependencies": {
         "@kreuzberg/tree-sitter-language-pack": "1.9.0",
         "langium": "^4.2.4",
+        "typescript": "6.0.3",
       },
     },
     "packages/shp-cli": {
       "name": "@shape/shp-cli",
-      "version": "0.10.0",
+      "version": "0.11.0",
       "bin": {
         "shp": "./src/index.ts",
       },

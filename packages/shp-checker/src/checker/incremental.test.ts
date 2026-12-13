@@ -307,6 +307,59 @@ describe("IncrementalShapeChecker", () => {
     expect(unlinkedBase.invalidation.causes).toEqual(["check_options_changed"]);
   });
 
+  test("checks decisions and restored rules even when only an in-memory base changes", () => {
+    const checker = new IncrementalShapeChecker();
+    const documents = [RESOURCE_DOCUMENT, STORE_DOCUMENT];
+    // Without file paths, the guard/attestation summary cannot distinguish these bases.
+    const options = (resource: string): CheckOptions => ({
+      checkLoosening: true,
+      includeFacts: true,
+      baseModules: [
+        parseDocument({ ...RESOURCE_DOCUMENT, source: `module resources\n${resource}` }).module,
+        parseDocument(STORE_DOCUMENT).module
+      ]
+    });
+    const original = options("resource AuditEvent");
+    const allowed = checker.check(documents, original);
+    expect(allowed.result).toEqual(fullCheck(documents, original));
+    expect(allowed.result.ok).toBe(true);
+
+    const protectedBase = options("resource AuditEvent : AppendOnly");
+    const changed = checker.check(documents, protectedBase);
+    expect(changed.result).toEqual(fullCheck(documents, protectedBase));
+    expect(changed.result.diagnostics.map((d) => d.kind)).toContain("decision_edit");
+    expect(changed.invalidation).toMatchObject({
+      causes: ["check_options_changed"],
+      derivedFacts: "reused",
+      diagnostics: "recomputed"
+    });
+    const repeated = checker.check(documents, options("resource AuditEvent : AppendOnly"));
+    expect(repeated.result).toEqual(changed.result);
+    expect(repeated.invalidation.diagnostics).toBe("reused");
+
+    const purge = {
+      ...STORE_DOCUMENT,
+      source: STORE_DOCUMENT.source.replaceAll("Append<AuditEvent>", "HardDelete<AuditEvent>")
+    };
+    const deletes = [RESOURCE_DOCUMENT, purge];
+    const violation = checker.check(deletes, protectedBase);
+    expect(violation.result).toEqual(fullCheck(deletes, protectedBase));
+    expect(violation.result.diagnostics.map((d) => d.kind)).toContain("rule_loosening");
+    expect(checker.check(documents, original).result).toEqual(allowed.result);
+  });
+
+  test("requires a base for incremental decision checks and keeps the previous result on error", () => {
+    const checker = new IncrementalShapeChecker();
+    const documents = [RESOURCE_DOCUMENT];
+    const previous = checker.check(documents);
+    expect(() => checker.check(documents, { checkLoosening: true })).toThrow(
+      "CheckOptions.checkLoosening requires CheckOptions.baseModules"
+    );
+    const unchanged = checker.check(documents);
+    expect(unchanged.result).toEqual(previous.result);
+    expect(unchanged.invalidation.diagnostics).toBe("reused");
+  });
+
   test("recomputes diagnostics when unknown-effect policy changes", () => {
     const document: IncrementalShapeDocument = {
       filePath: "shape/service.shape",

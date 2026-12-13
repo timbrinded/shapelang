@@ -113,7 +113,7 @@ resource ChangesModulePushMissingTargetAstAnchor : GeneratedAstAnchor {
 
 resource ChangesModuleRemoveDeclarationAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/changes.ts#removeDeclaration")
-  fingerprint ast.semantic_subtree_v1("sha256:e02179ac51d0713bf5d2e4bca2fa9122db981704a29e2004986deedc61c55fc4")
+  fingerprint ast.semantic_subtree_v1("sha256:6a93a87ed059841e71e7ca6e6e57830ce5cd5c90c5c2fc35ed15e5c0c1903640")
 }
 
 resource ChangesModuleResolveFunctionTargetPartsAstAnchor : GeneratedAstAnchor {
@@ -397,7 +397,7 @@ relation ChangesModuleRemoveDeclarationGeneratedFromChangesModuleRemoveDeclarati
   kind generated_from
   connects ChangesModule -> ChangesModuleRemoveDeclarationAstAnchor
   roles { ChangesModule as generated, ChangesModuleRemoveDeclarationAstAnchor as syntax }
-  expects ChangesModuleRemoveDeclarationAstAnchor fingerprint ast.semantic_subtree_v1("sha256:e02179ac51d0713bf5d2e4bca2fa9122db981704a29e2004986deedc61c55fc4")
+  expects ChangesModuleRemoveDeclarationAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6a93a87ed059841e71e7ca6e6e57830ce5cd5c90c5c2fc35ed15e5c0c1903640")
   summary "fn ChangesModule.removeDeclaration generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/changes.ts#removeDeclaration."
 }
 

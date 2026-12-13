@@ -1,8 +1,8 @@
 import { resolve } from "node:path";
 import { parseShapeModule, type ParseDiagnostic, type ParseShapeModuleResult } from "../parser.ts";
 import { compareCodepointStrings } from "../shape-strings.ts";
-import { checkLoweredShapeModel, normalizeCheckOptions, summarizeBaseModel } from "./api.ts";
-import { lowerShapeModules } from "./lowerer.ts";
+import { checkEffectiveShapeModel } from "./api.ts";
+import { lowerShapeModules, normalizeModuleInputs } from "./lowerer.ts";
 import type {
   CheckModuleInput,
   CheckModuleOrigin,
@@ -129,28 +129,29 @@ export class IncrementalShapeChecker {
       };
     }
 
-    const normalizedOptions = normalizeCheckOptions(options);
+    const repoRoot = resolve(options.repoRoot ?? process.cwd());
+    const inputs = collectModuleInputs(nextDocuments, repoRoot);
     let nextModel = this.#model;
     let modelRebuilt = false;
     const originsChanged =
       !documentsChanged &&
       nextModel !== undefined &&
       this.#modelOriginRoot !== undefined &&
-      moduleOriginsChanged(nextDocuments, this.#modelOriginRoot, normalizedOptions.repoRoot);
+      moduleOriginsChanged(nextDocuments, this.#modelOriginRoot, repoRoot);
     if (documentsChanged || originsChanged || nextModel === undefined) {
-      nextModel = lowerShapeModules(collectModuleInputs(nextDocuments, normalizedOptions.repoRoot));
+      nextModel = lowerShapeModules(inputs);
       modelRebuilt = true;
     }
 
     const nextResult =
       modelRebuilt || optionsChanged || this.#lastResult === undefined
-        ? checkLoweredShapeModel(nextModel, normalizedOptions)
+        ? checkEffectiveShapeModel(inputs, nextModel, options)
         : this.#lastResult;
 
     this.#documents = nextDocuments;
     this.#model = nextModel;
     if (modelRebuilt) {
-      this.#modelOriginRoot = normalizedOptions.repoRoot;
+      this.#modelOriginRoot = repoRoot;
     }
     this.#lastResult = nextResult;
     this.#lastOptionsKey = optionsKey;
@@ -240,7 +241,13 @@ function checkOptionsKey(options: CheckOptions): string {
     baseModules:
       options.baseModules === undefined
         ? null
-        : summarizeBaseModel(options.baseModules, resolve(options.repoRoot ?? process.cwd())),
+        : normalizeModuleInputs(options.baseModules).map(({ filePath, origin, module }) => ({
+            filePath,
+            origin,
+            module,
+            // Bindings compare source text as well as parsed claims.
+            text: module.$cstNode?.root.fullText
+          })),
     checkLoosening: options.checkLoosening ?? null,
     compareHeadFilesOnly: options.compareHeadFilesOnly ?? null,
     changedFiles: options.changedFiles ?? null,
@@ -249,10 +256,15 @@ function checkOptionsKey(options: CheckOptions): string {
     includeFacts: options.includeFacts ?? null,
     repositoryFiles: options.repositoryFiles ?? null,
     sourceEffectHints: options.sourceEffectHints ?? null,
+    sourceRelationHints: options.sourceRelationHints ?? null,
     repoRoot: resolve(options.repoRoot ?? process.cwd()),
     freshnessDate: options.freshnessDate ?? null
   } satisfies Record<keyof CheckOptions, unknown>;
-  return JSON.stringify(snapshot);
+  // Base comparisons read every declaration, including modules without a path.
+  // Keep node kinds but omit Langium's cyclic parent and parser metadata.
+  return JSON.stringify(snapshot, (key, value: unknown) =>
+    key.startsWith("$") && key !== "$type" ? undefined : value
+  );
 }
 
 function invalidationCauses(

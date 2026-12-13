@@ -14,7 +14,6 @@ import {
   isBindingDecl,
   isComponentDecl,
   isFunctionSummary,
-  isImplementationDecl,
   isMemoryDecl,
   isOwnsDecl,
   isPolicyDecl,
@@ -28,7 +27,6 @@ import {
   type ComponentDecl,
   type Declaration,
   type FunctionSummary,
-  type ImplementationDecl,
   type MemoryDecl,
   type PolicyDecl,
   type RationaleDecl,
@@ -43,6 +41,7 @@ import type {
   CheckModuleInput,
   HyperedgeInfo,
   HyperedgeMember,
+  ImplementationInfo,
   Model,
   SemanticDiagnostic
 } from "./model.ts";
@@ -51,12 +50,12 @@ import { compareCodepointStrings, unquoteShapeString } from "../shape-strings.ts
 import { compareShapeDiagnostics } from "./diagnostics.ts";
 import { displaySymbol, splitQualifiedName } from "./display.ts";
 import { normalizeRepoPath } from "./globs.ts";
+import { lowerShapeModules } from "./lowerer.ts";
 import { describeProvenance } from "./provenance.ts";
 import { checkForbiddenPaths, checkHypercycles, checkProvidesRules } from "./rules/relations.ts";
 
 type RuleDeclaration =
   | BindingDecl
-  | ImplementationDecl
   | MemoryDecl
   | PolicyDecl
   | RationaleDecl
@@ -66,7 +65,6 @@ type RuleDeclaration =
 
 const RULE_DECLARATION_KINDS: Record<RuleDeclaration["$type"], string> = {
   BindingDecl: "binding",
-  ImplementationDecl: "implementation",
   MemoryDecl: "memory",
   PolicyDecl: "policy",
   RationaleDecl: "rationale",
@@ -111,12 +109,19 @@ type RuleEdit = {
   revert: (entries: Entry[]) => void;
 };
 
+type ImplementationEdit = Omit<RuleEdit, "revert"> & {
+  name: string;
+  previous: ImplementationInfo[];
+};
+
 export type RuleLooseningInput = {
+  headModel: Model;
+  baseModel: Model;
   head: readonly CheckModuleInput[];
   base: readonly CheckModuleInput[];
   /** The diagnostics of the head model, checked with the options `check` uses. */
   headDiagnostics: readonly SemanticDiagnostic[];
-  check: (inputs: CheckModuleInput[]) => SemanticDiagnostic[];
+  check: (model: Model) => SemanticDiagnostic[];
   repoRoot: string;
   /**
    * Every file in the repository. When given, a coverage or binding error about
@@ -129,8 +134,9 @@ export type RuleLooseningInput = {
 /**
  * Reports each rule-layer edit in `head`, relative to `base`, whose revert makes
  * `check` report a rule violation that `headDiagnostics` does not contain.
- * Added declarations are not reverted, although some can loosen the model and
- * this check does not see it: an added change entry, or an added trait that
+ * Among additions, only new implementation mappings are reverted. Other
+ * additions can still loosen the model unseen, such as a change entry
+ * that edits another kind of rule, or an added trait that
  * takes the name of a prelude shape trait such as RefactorSensitive and so
  * drops its obligation. Lowering protects only the prelude final forbids: a
  * trait that drops one fails with weakened_prelude_trait, and a change entry
@@ -138,7 +144,10 @@ export type RuleLooseningInput = {
  */
 export function checkRuleLoosening(input: RuleLooseningInput): SemanticDiagnostic[] {
   const { head, base, headDiagnostics, check, repoRoot } = input;
-  const edits = findRuleEdits(head, base, repoRoot);
+  const edits = [
+    ...findRuleEdits(head, base, repoRoot),
+    ...implementationEdits(input.baseModel, input.headModel, repoRoot)
+  ];
   if (edits.length === 0) {
     return [];
   }
@@ -147,9 +156,14 @@ export function checkRuleLoosening(input: RuleLooseningInput): SemanticDiagnosti
   const counts = (diagnostic: SemanticDiagnostic): boolean =>
     isViolation(diagnostic) && (present === undefined || !aboutDeletedFile(diagnostic, present));
   const before = new Set(headDiagnostics.filter(isViolation).map(diagnosticKey));
-  const silencedBy = (reverted: RuleEdit[]): SemanticDiagnostic[] => {
+  const silencedBy = (reverted: (RuleEdit | ImplementationEdit)[]): SemanticDiagnostic[] => {
+    const declarations = reverted.filter((edit) => "revert" in edit);
+    const mappings = reverted.filter((edit) => "previous" in edit);
+    const model = declarations.length
+      ? lowerShapeModules(compose(head, declarations))
+      : input.headModel;
     const found = new Map<string, SemanticDiagnostic>();
-    for (const diagnostic of check(compose(head, reverted))) {
+    for (const diagnostic of check(restoreImplementations(model, mappings))) {
       const key = diagnosticKey(diagnostic);
       if (counts(diagnostic) && !before.has(key)) {
         found.set(key, diagnostic);
@@ -523,6 +537,80 @@ function diagnosticKey(diagnostic: SemanticDiagnostic): string {
   });
 }
 
+/**
+ * Compare the effective mappings. A change block can add, replace or remove
+ * one alongside the very function it would hide. Reverting the whole block
+ * would also remove the function. A rename or reordered globs changes no boundary.
+ */
+function implementationEdits(base: Model, head: Model, repoRoot: string): ImplementationEdit[] {
+  const byName = (model: Model) =>
+    Map.groupBy(
+      model.implementations.filter((item) => isAuthoredName(item.name, model)),
+      (item) => item.name
+    );
+  const previous = byName(base);
+  if (!previous.size) return [];
+  const current = byName(head);
+  const signature = (items: ImplementationInfo[]) =>
+    JSON.stringify(
+      items
+        .map((item) =>
+          JSON.stringify([
+            item.conformsTo,
+            item.onChangeRequirement,
+            item.paths
+              .map(({ glob }) => normalizeRepoPath(glob, repoRoot))
+              .toSorted(compareCodepointStrings)
+          ])
+        )
+        .sort()
+    );
+  const removed = new Set(
+    [...previous].filter(([name]) => !current.has(name)).map(([, items]) => signature(items))
+  );
+  const added = new Set(
+    [...current].filter(([name]) => !previous.has(name)).map(([, items]) => signature(items))
+  );
+  const edits: ImplementationEdit[] = [];
+  for (const name of new Set([...previous.keys(), ...current.keys()])) {
+    const before = previous.get(name) ?? [];
+    const after = current.get(name) ?? [];
+    if (
+      signature(before) === signature(after) ||
+      (!before.length && removed.has(signature(after))) ||
+      (!after.length && added.has(signature(before)))
+    )
+      continue;
+    const label = `implementation ${displaySymbol(name)}`;
+    const action = before.length === 0 ? "adds" : after.length === 0 ? "removes" : "edits";
+    const path = (item: ImplementationInfo) => displayPath(item.provenance.filePath, repoRoot);
+    edits.push({
+      name,
+      previous: before,
+      description: `${action} ${label}`,
+      filePath: path((after[0] ?? before[0])!),
+      causedBy: [
+        ...before.map((item) => `base ${path(item)}: ${label}`),
+        ...after.map((item) => `${path(item)}: ${label}`)
+      ]
+    });
+  }
+  return edits;
+}
+
+/** Only the comparison uses these paths. Never mutate the cached model or export its temporary facts. */
+function restoreImplementations(model: Model, edits: ImplementationEdit[]): Model {
+  if (!edits.length) return model;
+  const names = new Set(edits.map((edit) => edit.name));
+  return {
+    ...model,
+    implementations: [
+      ...model.implementations.filter((item) => !names.has(item.name)),
+      ...edits.flatMap((edit) => edit.previous)
+    ]
+  };
+}
+
 function findRuleEdits(
   head: readonly CheckModuleInput[],
   base: readonly CheckModuleInput[],
@@ -858,7 +946,6 @@ function ownedNames(component: ComponentDecl): string[] {
 function isRuleDeclaration(declaration: Declaration): declaration is RuleDeclaration {
   return (
     isBindingDecl(declaration) ||
-    isImplementationDecl(declaration) ||
     isMemoryDecl(declaration) ||
     isPolicyDecl(declaration) ||
     isRationaleDecl(declaration) ||
