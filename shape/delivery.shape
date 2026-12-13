@@ -139,7 +139,7 @@ component CiPipeline {
     }
   fn evaluateReleaseSkills
     source mjs(".github/scripts/run-claude-skill.mjs#buildSkillsReleasePrompt")
-    description "Runs configured static conformance checks and focused fixture canaries across all six shipped skills, including deterministic ignored visualiser generation and guided architecture journeys, then emits one blocking structured report."
+    description "Runs configured static conformance checks and focused fixture canaries across all six shipped skills, including deterministic ignored visualiser generation and guided architecture journeys. The blocking report records commands separately. Each outcome and its evidence identify the relevant declarations and observed behaviour without relying on the command list."
     effects complete {
       Read<CiWorkflow>
         evidence yaml(".github/workflows/release-candidate.yml")
