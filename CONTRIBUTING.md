@@ -310,7 +310,7 @@ with a `manifest.json` that records each generated module and its source file.
 
 ```bash
 bun run ast:generate   # regenerate the committed files
-bun run ast:check      # exit 1 if any manifest-owned file is stale, missing, or extra
+bun run ast:check      # exit 1 if a manifest-owned file is stale, missing, or extra, or an unlisted file declares a generated module
 ```
 
 Both scripts run `shp ast source --out-dir shape/generated/ast` over one source

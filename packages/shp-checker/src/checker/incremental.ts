@@ -206,8 +206,7 @@ function collectModuleInputs(
     modules.push({
       module: cached.parsed.module,
       filePath,
-      origin:
-        cached.origin ?? moduleOriginForShapeFile(cached.parsed.module, filePath, normalizationRoot)
+      origin: cached.origin ?? moduleOriginForShapeFile(filePath, normalizationRoot)
     });
   }
   return modules;
@@ -226,8 +225,8 @@ function moduleOriginsChanged(
     if (
       cached.origin === undefined &&
       cached.parsed.ok &&
-      moduleOriginForShapeFile(cached.parsed.module, filePath, previousRoot) !==
-        moduleOriginForShapeFile(cached.parsed.module, filePath, nextRoot)
+      moduleOriginForShapeFile(filePath, previousRoot) !==
+        moduleOriginForShapeFile(filePath, nextRoot)
     ) {
       return true;
     }

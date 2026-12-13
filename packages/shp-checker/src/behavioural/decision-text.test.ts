@@ -676,8 +676,8 @@ reevaluation ${name} {
       );
 
       // A module trait with a prelude trait's name replaces it inside that
-      // module, so the bare name is ambiguous instead of showing the prelude
-      // forbids the resource no longer has.
+      // module, so the bare name is ambiguous. The replacement still carries
+      // the prelude's final forbids it left out (weakened prelude trait).
       const shadowed = input(
         history("").replace(
           "resource Revision : AppendOnly",
@@ -695,7 +695,16 @@ reevaluation ${name} {
         ].join("\n")
       );
       expect(explainShapeModules(shadowed, "history::AppendOnly")).toBe(
-        ["history::AppendOnly", "  kind: trait", "  type parameters: T: Resource", ""].join("\n")
+        [
+          "history::AppendOnly",
+          "  kind: trait",
+          "  type parameters: T: Resource",
+          "  final forbidden effects:",
+          "    HardDelete<T>",
+          "    Truncate<T>",
+          "    DropStorage<T>",
+          ""
+        ].join("\n")
       );
     }
   );

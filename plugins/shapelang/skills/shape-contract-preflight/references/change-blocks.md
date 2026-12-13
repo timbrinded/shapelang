@@ -14,12 +14,14 @@ Use this reference only in `contract-simulation` mode. A temporary `change` bloc
 
 ## Declaration Choices
 
-- Existing function behavior: `modify fn Component.functionName`.
+- Existing function behavior: `modify fn Component.functionName`. `add fn` on an existing function fails with `invalid change` (not in the pinned release yet).
 - New modeled function: `add fn Component.functionName`.
 - Removed modeled function: `remove fn Component.functionName`.
 - Existing component, resource, relation, implementation, or binding: `modify` with the complete intended replacement declaration.
 - New declaration: `add` with the complete declaration.
 - Removed declaration: `remove <kind> <Name>`.
+
+Give each target one entry across all loaded `change` blocks. A second entry for the same target, in the proposal or in a change block the model already holds, fails with `conflicting change` and neither entry applies. This error is not in the pinned release yet; there, the last entry applied wins.
 
 When unsure, remain in orientation rather than inventing a replacement body.
 

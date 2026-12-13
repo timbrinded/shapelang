@@ -68,7 +68,7 @@ component RevisionLog {
 Each declaration is a claim:
 
 - `module history` names the namespace the declarations belong to.
-- `resource Revision : AppendOnly` declares a resource, the data the claims protect, and attaches the `AppendOnly` trait to it. The resource need not exist as a runtime type. `AppendOnly` comes from Shape's built-in prelude, which defines it with three final forbids on the resource: `HardDelete`, `Truncate`, and `DropStorage`. Do not redeclare it, because a `trait AppendOnly` in the same module silently replaces the prelude trait.
+- `resource Revision : AppendOnly` declares a resource, the data the claims protect, and attaches the `AppendOnly` trait to it. The resource need not exist as a runtime type. `AppendOnly` comes from Shape's built-in prelude, which defines it with three final forbids on the resource: `HardDelete`, `Truncate`, and `DropStorage`. Do not redeclare it: a `trait AppendOnly` in the same module replaces the prelude trait, and, once the pinned release has the check, fails with `weakened prelude trait` unless it restates all three forbids.
 - `component RevisionLog` is the part of the system that owns the resource. `owns Revision` records that ownership for reviewers; the checker only checks that the resource exists, and ownership does not affect grants.
 - `grants Append<Revision>` permits the component's functions to emit that effect. An effect is an operation name, optionally targeted at a resource in angle brackets; names are free identifiers that the checker matches literally against grants and final forbids. A function that emits a targeted effect its component does not grant fails with `missing grant`, so grant only what the component needs.
 - `fn appendRevision` summarises a source function; it is not an implementation. `effects complete { ... }` claims that the listed effects are all the function has.
@@ -189,7 +189,7 @@ When a function exists but its effects are not yet known, say so with `effects u
     effects unknown
 ```
 
-Prefer this to an empty `effects complete {}`, which claims the function has no effects. Strict `shp check` rejects unknown effects in authored modules, so an unresolved summary fails the check. (A function is exempt only when its module is named `shape.generated.ast` or starts with `shape.generated.ast.`, and its file is under `shape/generated/ast/`, which is where `shp ast` writes its drafts; see [Generate Drafts from Source](/shapelang/guides/ast-drafts/).) Strict `shp check` exits 1 with:
+Prefer this to an empty `effects complete {}`, which claims the function has no effects. Strict `shp check` rejects unknown effects in authored modules, so an unresolved summary fails the check. (A function is exempt only when its file is under `shape/generated/ast/`, whatever its module name; that is where `shp ast` writes its drafts. The pinned release also requires the module to be `shape.generated.ast` or a child; see [Generate Drafts from Source](/shapelang/guides/ast-drafts/).) Strict `shp check` exits 1 with:
 
 ```text
 error: unknown effects

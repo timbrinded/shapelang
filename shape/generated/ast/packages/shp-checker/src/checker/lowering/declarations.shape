@@ -33,7 +33,7 @@ resource DeclarationsModuleLowerCandidateEffectAstAnchor : GeneratedAstAnchor {
 
 resource DeclarationsModuleLowerComponentAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/declarations.ts#lowerComponent")
-  fingerprint ast.semantic_subtree_v1("sha256:5d20408dd6edc4db2d0b36f5bb55421a01eb1d65fc69286aaf4c34e39a1b1350")
+  fingerprint ast.semantic_subtree_v1("sha256:db68b3b55bf470441330b9d3e40053eb37f453c072ff5494b1b2d9bd91b29989")
 }
 
 resource DeclarationsModuleLowerDescriptionAstAnchor : GeneratedAstAnchor {
@@ -133,7 +133,7 @@ resource DeclarationsModuleLowerTermAstAnchor : GeneratedAstAnchor {
 
 resource DeclarationsModuleLowerTraitAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/declarations.ts#lowerTrait")
-  fingerprint ast.semantic_subtree_v1("sha256:4178b2f392f16aba45ee6be266e0e7de9ffcbf90961d4cdbd1eb0a22172fda2c")
+  fingerprint ast.semantic_subtree_v1("sha256:7714985f0a586ff9a3ad153a14150ac05e4f6336b1e1b91c110035e11681fab6")
 }
 
 resource DeclarationsModulePushInvalidCandidateEffectAstAnchor : GeneratedAstAnchor {
@@ -144,6 +144,11 @@ resource DeclarationsModulePushInvalidCandidateEffectAstAnchor : GeneratedAstAnc
 resource DeclarationsModuleRequireContextTargetKindAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/lowering/declarations.ts#requireContextTargetKind")
   fingerprint ast.semantic_subtree_v1("sha256:72e19dfa98c154bbb34b3c8ec1cb342ecdd3a4fd4636ee919ef4a7e0627aa5b8")
+}
+
+resource DeclarationsModuleRestoreDroppedPreludeForbidsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/lowering/declarations.ts#restoreDroppedPreludeForbids")
+  fingerprint ast.semantic_subtree_v1("sha256:15f95db988aa49a4c2a8dd5cd5e5c0e243430d6b0b8205e2efb162f6ded8eb8d")
 }
 
 component DeclarationsModule : GeneratedCandidate {
@@ -231,6 +236,9 @@ component DeclarationsModule : GeneratedCandidate {
   fn requireContextTargetKind
     source ts("packages/shp-checker/src/checker/lowering/declarations.ts#requireContextTargetKind")
     effects unknown
+  fn restoreDroppedPreludeForbids
+    source ts("packages/shp-checker/src/checker/lowering/declarations.ts#restoreDroppedPreludeForbids")
+    effects unknown
 }
 
 relation DeclarationsModuleAttestationIdentityGeneratedFromDeclarationsModuleAttestationIdentityAstAnchor {
@@ -277,7 +285,7 @@ relation DeclarationsModuleLowerComponentGeneratedFromDeclarationsModuleLowerCom
   kind generated_from
   connects DeclarationsModule -> DeclarationsModuleLowerComponentAstAnchor
   roles { DeclarationsModule as generated, DeclarationsModuleLowerComponentAstAnchor as syntax }
-  expects DeclarationsModuleLowerComponentAstAnchor fingerprint ast.semantic_subtree_v1("sha256:5d20408dd6edc4db2d0b36f5bb55421a01eb1d65fc69286aaf4c34e39a1b1350")
+  expects DeclarationsModuleLowerComponentAstAnchor fingerprint ast.semantic_subtree_v1("sha256:db68b3b55bf470441330b9d3e40053eb37f453c072ff5494b1b2d9bd91b29989")
   summary "fn DeclarationsModule.lowerComponent generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/declarations.ts#lowerComponent."
 }
 
@@ -437,7 +445,7 @@ relation DeclarationsModuleLowerTraitGeneratedFromDeclarationsModuleLowerTraitAs
   kind generated_from
   connects DeclarationsModule -> DeclarationsModuleLowerTraitAstAnchor
   roles { DeclarationsModule as generated, DeclarationsModuleLowerTraitAstAnchor as syntax }
-  expects DeclarationsModuleLowerTraitAstAnchor fingerprint ast.semantic_subtree_v1("sha256:4178b2f392f16aba45ee6be266e0e7de9ffcbf90961d4cdbd1eb0a22172fda2c")
+  expects DeclarationsModuleLowerTraitAstAnchor fingerprint ast.semantic_subtree_v1("sha256:7714985f0a586ff9a3ad153a14150ac05e4f6336b1e1b91c110035e11681fab6")
   summary "fn DeclarationsModule.lowerTrait generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/declarations.ts#lowerTrait."
 }
 
@@ -455,6 +463,14 @@ relation DeclarationsModuleRequireContextTargetKindGeneratedFromDeclarationsModu
   roles { DeclarationsModule as generated, DeclarationsModuleRequireContextTargetKindAstAnchor as syntax }
   expects DeclarationsModuleRequireContextTargetKindAstAnchor fingerprint ast.semantic_subtree_v1("sha256:72e19dfa98c154bbb34b3c8ec1cb342ecdd3a4fd4636ee919ef4a7e0627aa5b8")
   summary "fn DeclarationsModule.requireContextTargetKind generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/declarations.ts#requireContextTargetKind."
+}
+
+relation DeclarationsModuleRestoreDroppedPreludeForbidsGeneratedFromDeclarationsModuleRestoreDroppedPreludeForbidsAstAnchor {
+  kind generated_from
+  connects DeclarationsModule -> DeclarationsModuleRestoreDroppedPreludeForbidsAstAnchor
+  roles { DeclarationsModule as generated, DeclarationsModuleRestoreDroppedPreludeForbidsAstAnchor as syntax }
+  expects DeclarationsModuleRestoreDroppedPreludeForbidsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:15f95db988aa49a4c2a8dd5cd5e5c0e243430d6b0b8205e2efb162f6ded8eb8d")
+  summary "fn DeclarationsModule.restoreDroppedPreludeForbids generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/declarations.ts#restoreDroppedPreludeForbids."
 }
 
 implementation DeclarationsModuleImpl {

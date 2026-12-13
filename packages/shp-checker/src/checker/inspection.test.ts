@@ -186,6 +186,22 @@ resource SyntaxAnchor
     ]);
   });
 
+  test("a file under shape/generated/ast is generated whatever its module name", () => {
+    const renamed = parseModule(
+      `module atlas.notes
+
+resource NoteAnchor
+`,
+      "shape/generated/ast/notes.shape"
+    );
+
+    const inspection = inspectShapeModules([renamed], { shapeVersion: "0.7.0" });
+
+    expect(inspection.documents.map(({ file, origin }) => ({ file, origin }))).toEqual([
+      { file: "shape/generated/ast/notes.shape", origin: "generated_ast" }
+    ]);
+  });
+
   test("derives declaration origin from file provenance in a multi-file module", () => {
     const authored = parseModule(
       `module shape.generated.ast.shared

@@ -1,0 +1,65 @@
+module shape.generated.ast.packages.shp_checker.src.behavioural.declaration_integrity_test
+
+trait GeneratedAstAnchor {
+}
+
+trait GeneratedCandidate {
+}
+
+resource DeclarationIntegrityTestModuleCheckAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/behavioural/declaration-integrity.test.ts#check")
+  fingerprint ast.semantic_subtree_v1("sha256:32b2828dfdf724aa7ba883352ddf305381dc0c028c68998bd0fa991188073b87")
+}
+
+resource DeclarationIntegrityTestModuleEffectsOfAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/behavioural/declaration-integrity.test.ts#effectsOf")
+  fingerprint ast.semantic_subtree_v1("sha256:cb1220e653b23fca4f2e4e7b2684fdfa940b3924d8be741330015bd8cfeb0ac3")
+}
+
+resource DeclarationIntegrityTestModuleInputsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/behavioural/declaration-integrity.test.ts#inputs")
+  fingerprint ast.semantic_subtree_v1("sha256:8e53b0c8f7211297b19822e08c588ef0cb4a7def595b3df636130f213a10db04")
+}
+
+component DeclarationIntegrityTestModule : GeneratedCandidate {
+  fn check
+    source ts("packages/shp-checker/src/behavioural/declaration-integrity.test.ts#check")
+    effects unknown
+  fn effectsOf
+    source ts("packages/shp-checker/src/behavioural/declaration-integrity.test.ts#effectsOf")
+    effects unknown
+  fn inputs
+    source ts("packages/shp-checker/src/behavioural/declaration-integrity.test.ts#inputs")
+    effects unknown
+}
+
+relation DeclarationIntegrityTestModuleCheckGeneratedFromDeclarationIntegrityTestModuleCheckAstAnchor {
+  kind generated_from
+  connects DeclarationIntegrityTestModule -> DeclarationIntegrityTestModuleCheckAstAnchor
+  roles { DeclarationIntegrityTestModule as generated, DeclarationIntegrityTestModuleCheckAstAnchor as syntax }
+  expects DeclarationIntegrityTestModuleCheckAstAnchor fingerprint ast.semantic_subtree_v1("sha256:32b2828dfdf724aa7ba883352ddf305381dc0c028c68998bd0fa991188073b87")
+  summary "fn DeclarationIntegrityTestModule.check generated from typescript function_declaration at packages/shp-checker/src/behavioural/declaration-integrity.test.ts#check."
+}
+
+relation DeclarationIntegrityTestModuleEffectsOfGeneratedFromDeclarationIntegrityTestModuleEffectsOfAstAnchor {
+  kind generated_from
+  connects DeclarationIntegrityTestModule -> DeclarationIntegrityTestModuleEffectsOfAstAnchor
+  roles { DeclarationIntegrityTestModule as generated, DeclarationIntegrityTestModuleEffectsOfAstAnchor as syntax }
+  expects DeclarationIntegrityTestModuleEffectsOfAstAnchor fingerprint ast.semantic_subtree_v1("sha256:cb1220e653b23fca4f2e4e7b2684fdfa940b3924d8be741330015bd8cfeb0ac3")
+  summary "fn DeclarationIntegrityTestModule.effectsOf generated from typescript function_declaration at packages/shp-checker/src/behavioural/declaration-integrity.test.ts#effectsOf."
+}
+
+relation DeclarationIntegrityTestModuleInputsGeneratedFromDeclarationIntegrityTestModuleInputsAstAnchor {
+  kind generated_from
+  connects DeclarationIntegrityTestModule -> DeclarationIntegrityTestModuleInputsAstAnchor
+  roles { DeclarationIntegrityTestModule as generated, DeclarationIntegrityTestModuleInputsAstAnchor as syntax }
+  expects DeclarationIntegrityTestModuleInputsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:8e53b0c8f7211297b19822e08c588ef0cb4a7def595b3df636130f213a10db04")
+  summary "fn DeclarationIntegrityTestModule.inputs generated from typescript function_declaration at packages/shp-checker/src/behavioural/declaration-integrity.test.ts#inputs."
+}
+
+implementation DeclarationIntegrityTestModuleImpl {
+  paths {
+    "packages/shp-checker/src/behavioural/declaration-integrity.test.ts"
+  }
+  conforms_to DeclarationIntegrityTestModule
+}

@@ -3,7 +3,7 @@ title: Diagnostics
 description: Every diagnostic that shp prints, with its kind code, the command that emits it, real output, cause, and fix.
 ---
 
-This page lists every diagnostic the checker emits: one parse diagnostic and 31 semantic ones. Each entry is headed by the exact first line that `shp` prints, so pasting that line into page search finds its entry. Where the title varies, the heading uses a placeholder such as `<kind>`, and the entry lists every printed value.
+This page lists every diagnostic the checker emits: one parse diagnostic and 35 semantic ones. Each entry is headed by the exact first line that `shp` prints, so pasting that line into page search finds its entry. Where the title varies, the heading uses a placeholder such as `<kind>`, and the entry lists every printed value.
 
 In the index, `check` stands for every command that runs the semantic checks: `shp check`, `shp coverage`, and the language server (`shp lsp`). `shp obligations` also lists five of them without failing: `missing required context`, `missing required description`, `guarded shape changed`, `invalid reevaluation`, and `stale design memory`.
 
@@ -14,7 +14,10 @@ In the index, `check` stands for every command that runs the semantic checks: `s
 | [`error: ambiguous <kind>`](#error-ambiguous-kind) | `ambiguous_name` | `check` | [Parse and names](#parse-and-names) |
 | [`error: duplicate <kind>`](#error-duplicate-kind) | `duplicate_declaration` | `check` | [Parse and names](#parse-and-names) |
 | [`error: invalid implementation`](#error-invalid-implementation) | `invalid_implementation` | `check` | [Parse and names](#parse-and-names) |
+| [`error: invalid change`](#error-invalid-change) | `invalid_change` | `check` | [Parse and names](#parse-and-names) |
+| [`error: conflicting change`](#error-conflicting-change) | `conflicting_change` | `check` | [Parse and names](#parse-and-names) |
 | [`error: forbidden effect`](#error-forbidden-effect) | `final_forbidden_effect` | `check` | [Effects and grants](#effects-and-grants) |
+| [`error: weakened prelude trait`](#error-weakened-prelude-trait) | `weakened_prelude_trait` | `check` | [Effects and grants](#effects-and-grants) |
 | [`error: missing grant`](#error-missing-grant) | `missing_grant` | `check` | [Effects and grants](#effects-and-grants) |
 | [`error: unknown effects`](#error-unknown-effects) | `unknown_effects` | `check`; a warning under `--allow-unknown-effects` | [Effects and grants](#effects-and-grants) |
 | [`error: unsafe effects missing policy metadata`](#error-unsafe-effects-missing-policy-metadata) | `unsafe_effects` | `check` | [Effects and grants](#effects-and-grants) |
@@ -27,6 +30,7 @@ In the index, `check` stands for every command that runs the semantic checks: `s
 | [`error: stale fingerprint expectation`](#error-stale-fingerprint-expectation) | `fingerprint_mismatch` | `check` | [Fingerprints and AST candidates](#fingerprints-and-ast-candidates) |
 | [`error: stale candidate effect pin`](#error-stale-candidate-effect-pin) | `candidate_pin_fingerprint_mismatch` | `check` | [Fingerprints and AST candidates](#fingerprints-and-ast-candidates) |
 | [`error: invalid candidate effect`](#error-invalid-candidate-effect) | `invalid_candidate_effect` | `check` | [Fingerprints and AST candidates](#fingerprints-and-ast-candidates) |
+| [`error: invalid generated declaration`](#error-invalid-generated-declaration) | `invalid_generated_declaration` | `check` | [Fingerprints and AST candidates](#fingerprints-and-ast-candidates) |
 | [`error: governed source changed without current Shape update`](#error-governed-source-changed-without-current-shape-update) | `missing_shape_update` | `shp check --changed-files`, `shp coverage` | [Change sets](#change-sets) |
 | [`error: bound docs change missing`](#error-bound-docs-change-missing) | `missing_bound_docs_change` | `shp check --changed-files` | [Change sets](#change-sets) |
 | [`warning: stale attestation`](#warning-stale-attestation) | `stale_attestation` | `check` with `--base-ref` or `--base-model` | [Change sets](#change-sets) |
@@ -210,7 +214,19 @@ caused by:
   - history.shape: component RevisionLog
 ```
 
-**Cause.** One module declares the same name twice for one kind. `<kind>` is `resource`, `trait`, `component`, `relation`, `candidate_effect`, `binding`, `rationale`, `memory`, or `reevaluation`. The first declaration, in file order and then declaration order, is kept and the later one is ignored, so diagnostics that only the later one would cause do not appear. Equal names in different modules are not duplicates, and a trait with a prelude trait's name shadows the prelude trait instead. Duplicate `implementation`, `rule`, and `attest` declarations are not reported, and a second `fn` with the same name in one component silently replaces the first.
+**Cause.** One module declares the same name twice for one kind, or one component declares two functions with the same name. `<kind>` is `resource`, `trait`, `component`, `relation`, `candidate_effect`, `binding`, `rationale`, `memory`, `reevaluation`, or `fn`. The first declaration, in file order and then declaration order, is kept and the later one is ignored, so diagnostics that only the later one would cause do not appear. For a function the name is `Component.fn`:
+
+```text
+error: duplicate fn
+
+fn RevisionLog.purgeOldRevisions is declared more than once.
+
+caused by:
+  - history.shape: fn RevisionLog.purgeOldRevisions (kept)
+  - history.shape: fn RevisionLog.purgeOldRevisions (not applied)
+```
+
+Equal names in different modules are not duplicates, and a trait with a prelude trait's name shadows the prelude trait instead (see [`weakened prelude trait`](#error-weakened-prelude-trait)). Duplicate `implementation`, `rule`, and `attest` declarations are not reported. The `fn` form is not in the pinned release yet; there, a second `fn` with the same name replaces the first without a diagnostic.
 
 **Fix.** Remove or rename one declaration.
 
@@ -231,6 +247,48 @@ caused by:
 
 **Fix.** Replace the value with `shape_update`, or remove the `on_change` member if the paths should be mapped to a component without a coverage obligation.
 
+### `error: invalid change`
+
+Kind `invalid_change` · emitted by `check`
+
+```text
+error: invalid change
+
+An entry of change MergeInPlace is not applied: add fn Editor.mergeAutosaves names an existing function; use modify fn so its guards apply.
+
+caused by:
+  - editor.shape: change MergeInPlace add fn Editor.mergeAutosaves
+```
+
+**Cause.** A `change` entry that the checker refuses to apply, so the model keeps the declaration the entry targets. There are two reasons:
+
+- `add fn` names a function the component already declares. Only `modify fn` triggers the function's guards, so `add fn` could otherwise rewrite a guarded function without a reevaluation.
+- `remove trait` or `modify trait` names a prelude trait, such as `AppendOnly`. Prelude traits apply to every module, so a change in one module could otherwise drop a final forbid everywhere. The reason reads `it cannot remove the prelude trait AppendOnly, because prelude traits apply to every module`.
+
+This error is not in the pinned release yet.
+
+**Fix.** Use `modify fn` to change an existing function, and expect its guards to ask for a reevaluation. A prelude trait cannot be removed or changed; if a resource should lose it, edit that resource, which `--check-loosening` reports.
+
+### `error: conflicting change`
+
+Kind `conflicting_change` · emitted by `check`
+
+```text
+error: conflicting change
+
+More than one change entry names fn RevisionLog.purgeOldRevisions, so the result would depend on file and entry order.
+None of these entries is applied.
+Keep one entry per target: merge the entries into one, or fold an older change into the declaration.
+
+caused by:
+  - a.shape: change PurgeExpired modify fn RevisionLog.purgeOldRevisions
+  - b.shape: change PurgeReadsOnly modify fn RevisionLog.purgeOldRevisions
+```
+
+**Cause.** Two or more `change` entries, in one block or in different blocks and files, add, modify, or remove the same target: a function, or a resource, trait, component, relation, implementation, binding, or rule. A component entry rewrites every function of the component, so it also conflicts with an `add fn`, `modify fn`, or `remove fn` entry on one of those functions; the error then names the component. Applied in turn, the last one would win, so renaming a file or running `shp fmt`, which sorts entries, could change the result. None of the entries is applied, and the target keeps its declared form. `attest` entries never conflict. The `caused by` lines are sorted, so the output does not depend on the order of the files. This error is not in the pinned release yet.
+
+**Fix.** Keep one entry per target. Merge the entries into one, such as a single `modify fn` in place of `remove fn` and `add fn`, or fold an older change into the declaration itself.
+
 ## Effects and grants
 
 How effects, traits, and grants interact is explained in [Effect Model](/shapelang/concepts/effect-model/).
@@ -244,6 +302,25 @@ The annotated output under [Reading a diagnostic](#reading-a-diagnostic) is this
 **Cause.** A function's effect entry targets a resource, and a trait of that resource, or a `rule` that matches it, declares `forbid final` for that effect. This check runs before the grant check, so a matching `grants` does not help, and no `missing grant` is reported for the entry. For a rule-derived forbid, the trait line names the rule's first `when` trait. An effect without a `<Resource>` target is never checked.
 
 **Fix.** Change the code so it no longer performs the forbidden effect, then remove the effect from the model; or move the behaviour to a resource without the trait. The `Decision` line, when present, says why the forbid exists. Removing the trait or editing the forbidding trait or rule reverses that decision: ask its owner first. Nothing waives a final forbid: grants, rationale, memory, reevaluations, attestations, and imports cannot.
+
+### `error: weakened prelude trait`
+
+Kind `weakened_prelude_trait` · emitted by `check`
+
+```text
+error: weakened prelude trait
+
+trait AppendOnly takes the name of the prelude trait AppendOnly but leaves out its final forbids HardDelete<T>, Truncate<T>, DropStorage<T>.
+A trait with a prelude name may add final forbids but never drop one, so the left-out forbids still apply.
+Rename the trait, or restate the forbids.
+
+caused by:
+  - history.shape: trait AppendOnly
+```
+
+**Cause.** A trait declared with the name of a prelude trait that has final forbids, today only `AppendOnly`, does not restate each of them as `forbid final Effect<T>` on a type parameter. A trait declared in a module replaces the prelude trait in that module, and one in a file with no `module` line replaces it everywhere, so an empty `trait AppendOnly` would otherwise let `HardDelete<Revision>` pass. The trait keeps every forbid it left out, so the [`forbidden effect`](#error-forbidden-effect) that the prelude trait raises is still reported next to this error. This error is not in the pinned release yet.
+
+**Fix.** Remove the local trait, or give it a name of its own. To keep the name, restate `forbid final HardDelete<T>`, `forbid final Truncate<T>`, and `forbid final DropStorage<T>`; it may add more.
 
 ### `error: missing grant`
 
@@ -277,7 +354,7 @@ caused by:
   - history.shape: fn RevisionLog.appendRevision
 ```
 
-**Cause.** A function in an authored module declares `effects unknown`. Strict checking always rejects it; no declaration in the model allows it. Functions in generated AST modules are exempt entirely: the module name must be `shape.generated.ast` or start with `shape.generated.ast.`, and the file must be under `shape/generated/ast/`.
+**Cause.** A function in an authored module declares `effects unknown`. Strict checking always rejects it; no declaration in the model allows it. Functions in generated AST modules are exempt entirely: a module is generated when its file is under `shape/generated/ast/`, whatever its module name. The pinned release also requires the module to be `shape.generated.ast` or a child.
 
 **Fix.** Replace the placeholder with a reviewed `effects complete { … }` summary. While drafting, [`--allow-unknown-effects`](/shapelang/reference/cli/#draft-validation) turns the error into a warning. The exemption is described in [Generate Drafts from Source](/shapelang/guides/ast-drafts/).
 
@@ -515,6 +592,24 @@ caused by:
 
 **Fix.** Supply each member once, or regenerate the draft.
 
+### `error: invalid generated declaration`
+
+Kind `invalid_generated_declaration` · emitted by `check`
+
+```text
+error: invalid generated declaration
+
+Generated AST module shape.generated.ast.src.feed.recommender declares change GeneratedCleanup, which only an authored Shape file may declare. It is not applied.
+Move it to an authored file under shape/, outside shape/generated/ast.
+
+caused by:
+  - shape/generated/ast/src/feed/recommender.shape: change GeneratedCleanup
+```
+
+**Cause.** A module in a file under `shape/generated/ast/` declares something the generator never writes. Every file there counts as generated, whatever its `module` line says, because reviewers and the CI review jobs skip that directory by path. Such a module may declare resources, components, relations, effect candidates, implementations without `on_change`, and traits with no members whose name is not a prelude trait's. Any `change`, `rule`, `memory`, `rationale`, `binding`, `attest`, `reevaluation`, `role`, or `policy`, a trait with members, a trait named after a prelude trait, or an implementation with `on_change` is reported and left out of the model. A decision or an edit to one there would otherwise change the verdict without being read. This error, and treating every file there as generated whatever its `module` line, are not in the pinned release yet.
+
+**Fix.** Move the declaration to an authored `.shape` file, where review reads it, or delete the file and regenerate the drafts with `shp ast source --out-dir`.
+
 ## Change sets
 
 These diagnostics compare the model with a change. The first two need a changed-file list, `stale attestation` needs a base model, and `missing cited path` needs the repository's file list. What counts as a current update, attestation, or bound change is defined in [Keep the Model Current](/shapelang/guides/keep-model-current/).
@@ -538,7 +633,7 @@ caused by:
 
 **Cause.** A changed path that does not end in `.shape` matches a `paths` glob of an `implementation` with `on_change require shape_update`, and nothing current covers it. `Matched path:` is the first matching glob. The path counts as covered only when either exists:
 
-- a function `source`, or an effect `evidence`, naming exactly that path, ignoring any `#anchor` and `:line` or `:line-line` suffix, in a `.shape` file that is itself in the changed-file list and whose module is not generated AST; or
+- a function `source`, or an effect `evidence`, naming exactly that path, ignoring any `#anchor` and `:line` or `:line-line` suffix, in a `.shape` file that is itself in the changed-file list and not under `shape/generated/ast/` (the pinned release excludes only files there whose module is also `shape.generated.ast` or a child); or
 - a current `attest no_shape_change` whose `source` names exactly that path and whose `reason` is not empty. With a base model (`--base-ref` or `--base-model`), current means its kind, path, and reason are new relative to the base; without one, it means its `.shape` file is in the changed-file list.
 
 **Fix.** Update the claim for that path in a `.shape` file included in the change, or, when the architecture did not change, add a narrow `attest no_shape_change` for it written for this change.

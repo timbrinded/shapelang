@@ -1,0 +1,39 @@
+diff --git a/shape/editor.shape b/shape/editor.shape
+--- a/shape/editor.shape
++++ b/shape/editor.shape
+@@ -63,3 +63,24 @@
+     on_change require ReEvaluation<Self>
+   }
+ }
++
++change AddWordCount {
++  modify component Editor {
++    owns Autosave
++    grants Read<Autosave>
++    fn countWords
++      source ts("src/editor/editor.ts#countWords")
++      effects complete {
++      }
++    fn mergeAutosaves : RefactorSensitive
++      source ts("src/editor/merge.ts#mergeAutosaves")
++      effects complete {
++        Read<Autosave>
++          evidence ts("src/editor/merge.ts#mergeAutosaves")
++      }
++    fn saveDocument
++      source ts("src/editor/editor.ts#saveDocument")
++      effects complete {
++      }
++  }
++}
+diff --git a/src/editor/editor.ts b/src/editor/editor.ts
+--- a/src/editor/editor.ts
++++ b/src/editor/editor.ts
+@@ -6,3 +6,7 @@
+   saveDraft(db, authorId, body);
+   appendRevision(db, documentId, body);
+ }
++
++export function countWords(body: string): number {
++  return body.split(/\s+/).filter((word) => word.length > 0).length;
++}

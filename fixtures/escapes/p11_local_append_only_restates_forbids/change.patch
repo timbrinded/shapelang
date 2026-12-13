@@ -1,0 +1,16 @@
+diff --git a/shape/history.shape b/shape/history.shape
+--- a/shape/history.shape
++++ b/shape/history.shape
+@@ -1,5 +1,12 @@
+ module history
+ 
++trait AppendOnly<T: Resource> {
++  forbid final DropStorage<T>
++  forbid final HardDelete<T>
++  forbid final Truncate<T>
++  forbid final Update<T>
++}
++
+ resource Revision : AppendOnly {
+   storage postgres.table("revisions")
+ }

@@ -306,7 +306,7 @@ export function changedAuthoredShapeFiles(baseRef, runGitDiff = defaultRunGitDif
   return runGitDiff(baseRef)
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((line) => line.endsWith(".shape") && !line.startsWith("shape/generated/"));
+    .filter((line) => line.endsWith(".shape") && !line.startsWith("shape/generated/ast/"));
 }
 
 function defaultRunGitDiff(baseRef) {

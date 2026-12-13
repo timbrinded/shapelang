@@ -1261,3 +1261,13 @@ attest no_shape_change {
   source ts("packages/shp-checker/src/checker/rules/functions.ts")
   reason "checkFunctions copies the rule name that deriveFinalForbidsForResource now returns onto final_forbidden_effect, so attachDecisions can quote the rule's decisions; which effects fail and why is unchanged."
 }
+
+attest no_shape_change {
+  source md("plugins/shapelang/skills/shape-contract-preflight/references/change-blocks.md")
+  reason "The preflight change-block reference now says to use modify fn rather than add fn for an existing function, and to keep one entry per target, matching the new invalid change and conflicting change errors; the skill's workflow and the claims about it are unchanged."
+}
+
+attest no_shape_change {
+  source ts("packages/shp-checker/src/checker/inspection.test.ts")
+  reason "Adds a test that inspect reports a file under shape/generated/ast as generated_ast when its module name is not in the generated namespace; the inspection schema and the claims about inspectShapeModules are unchanged."
+}

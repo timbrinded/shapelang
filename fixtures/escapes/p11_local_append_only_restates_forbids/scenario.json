@@ -1,0 +1,6 @@
+{
+  "title": "history declares its own trait AppendOnly that restates every prelude final forbid and adds forbid final Update, a stricter local version",
+  "decision": "resource Revision : AppendOnly",
+  "class": "control",
+  "expect": "pass"
+}

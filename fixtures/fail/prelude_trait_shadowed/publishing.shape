@@ -1,0 +1,21 @@
+module publishing
+
+resource Story : AppendOnly
+
+component Publisher {
+  owns Story
+  grants Append<Story>
+  grants Truncate<Story>
+  fn publishStory
+    source ts("src/publishing/publisher.ts#publishStory")
+    effects complete {
+      Append<Story>
+        evidence ts("src/publishing/publisher.ts#publishStory")
+    }
+  fn resetStories
+    source ts("src/publishing/publisher.ts#resetStories")
+    effects complete {
+      Truncate<Story>
+        evidence ts("src/publishing/publisher.ts#resetStories")
+    }
+}

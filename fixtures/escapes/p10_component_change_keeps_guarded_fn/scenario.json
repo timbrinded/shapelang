@@ -1,0 +1,6 @@
+{
+  "title": "a change block modifies component Editor to add countWords and restates mergeAutosaves unchanged, so the memory guard on mergeAutosaves stays quiet",
+  "decision": "memory MergeRefactorConstraint",
+  "class": "control",
+  "expect": "pass"
+}

@@ -486,6 +486,13 @@
       ]
     },
     {
+      "module": "shape.generated.ast.packages.shp_checker.src.behavioural.declaration_integrity_test",
+      "path": "shape/generated/ast/packages/shp-checker/src/behavioural/declaration-integrity.test.shape",
+      "sources": [
+        "packages/shp-checker/src/behavioural/declaration-integrity.test.ts"
+      ]
+    },
+    {
       "module": "shape.generated.ast.packages.shp_checker.src.behavioural.determinism_test",
       "path": "shape/generated/ast/packages/shp-checker/src/behavioural/determinism.test.shape",
       "sources": [
@@ -784,6 +791,13 @@
       "path": "shape/generated/ast/packages/shp-checker/src/checker/lowering/facts.shape",
       "sources": [
         "packages/shp-checker/src/checker/lowering/facts.ts"
+      ]
+    },
+    {
+      "module": "shape.generated.ast.packages.shp_checker.src.checker.lowering.generated",
+      "path": "shape/generated/ast/packages/shp-checker/src/checker/lowering/generated.shape",
+      "sources": [
+        "packages/shp-checker/src/checker/lowering/generated.ts"
       ]
     },
     {

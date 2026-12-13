@@ -89,7 +89,7 @@ A change can make a failing check pass by editing the rules instead of the code:
 
 The check splits the model in two. The rule layer says what is allowed: `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, and `policy` declarations, and the trait lists on resources, components, and functions. Everything else describes the code and is taken as the change wrote it: resources, components, grants, functions, effects, relations, `change` and `reevaluation` declarations, and attestations.
 
-For each rule-layer declaration that the change removed or edited, and each trait it removed from a list, the checker puts back the base version on its own and checks again. An error that appears only with the base version restored was silenced by that edit, and the check fails with `error: rule loosening`, which quotes the silenced error. When errors come back only with several edits restored together, one more diagnostic names them all. Added declarations and traits are never restored, since they can only tighten the model, and an edit that silences nothing, such as deleting a rule that the change does not depend on, is not reported. Each restored edit costs one more check, and a change with no rule-layer edits costs nothing.
+For each rule-layer declaration that the change removed or edited, and each trait it removed from a list, the checker puts back the base version on its own and checks again. An error that appears only with the base version restored was silenced by that edit, and the check fails with `error: rule loosening`, which quotes the silenced error. When errors come back only with several edits restored together, one more diagnostic names them all. Added declarations and traits are never restored. Most only tighten the model, but not all: an added `change` entry, or a trait that takes the name of a prelude trait, can loosen it, and this check does not catch that. Lowering does reject a trait with a prelude name that drops one of the prelude's final forbids ([`weakened prelude trait`](/shapelang/reference/diagnostics/#error-weakened-prelude-trait), not in the pinned release yet). An edit that silences nothing, such as deleting a rule that the change does not depend on, is not reported. Each restored edit costs one more check, and a change with no rule-layer edits costs nothing.
 
 A resource that the change renamed keeps its base traits for this comparison when the rename can be told from ownership: exactly one component that owned it at the base owns exactly one new resource instead. So renaming `Revision : AppendOnly` to `Ledger` and dropping the trait is reported as removing `AppendOnly` from `Revision (renamed Ledger)`.
 
@@ -218,7 +218,7 @@ component RevisionLog {
 }
 ```
 
-`shp fmt` also sorts the entries of a `change` block by their text. When several entries touch one target, this can change the checked result, so give each target at most one entry.
+`shp fmt` also sorts the entries of a `change` block by their text. Two entries for one target, or a component entry and an entry for one of that component's functions, fail with `conflicting change` whatever their order, so sorting never changes the checked result. That error is not in the pinned release yet; there, give each target at most one entry.
 
 A file that already matches is not rewritten. On success the command prints `Shape format complete.` or, with `--check`, `Shape format check passed.` to stdout. Under `--check`, each differing file is reported as `FILE: not formatted` on stderr. A file that fails to parse is reported as `FILE: MESSAGE` on stderr and left untouched while the other files are still processed. Either failure exits `1`. An unreadable file exits `2`.
 
@@ -580,8 +580,8 @@ shp ast json [--module NAME] [--include-ast-layer] [--raw-out PATH] ast.json
 | `--module NAME` | both | Module name for the generated Shape draft. Defaults to `generated.ast`. With `--out-dir` it is a base, defaulting to `shape.generated.ast`, and each file's module appends its source path segments (for example `shape.generated.ast.src.history.log`). |
 | `--include-ast-layer` | both | Include raw AST resources and `ast_child` relations in stdout. |
 | `--raw-out PATH` | both | Write the raw AST trace to a sidecar Shape file (module `NAME.raw`) while stdout keeps the semantic draft. |
-| `--out-dir DIR` | `source` | Write one generated semantic Shape file per source under `DIR`, plus `DIR/manifest.json`. |
-| `--check` | `source` | With `--out-dir`, fail when generated files are not up to date. Writes nothing. |
+| `--out-dir DIR` | `source` | Write one generated semantic Shape file per source under `DIR`, plus `DIR/manifest.json`. Removes stale generated files, including unlisted `.shape` files that declare a generated module (not in the pinned release yet). |
+| `--check` | `source` | With `--out-dir`, fail when generated files are not up to date, or when a `.shape` file under `DIR` that the run would not write declares a generated module (`shape.generated.ast` or a child; not in the pinned release yet). Writes nothing. |
 | `--allow-parse-errors` | `source` | Emit a draft even when Tree-sitter reports syntax errors. |
 
 Constraints, each of which exits `2`:

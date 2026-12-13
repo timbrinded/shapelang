@@ -18,7 +18,7 @@ resource IncrementalModuleCloneCheckResultAstAnchor : GeneratedAstAnchor {
 
 resource IncrementalModuleCollectModuleInputsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/incremental.ts#collectModuleInputs")
-  fingerprint ast.semantic_subtree_v1("sha256:28dfacffbba022eb170a999592c8177e731dd420bddebd0f6fb48bf21f45eb1d")
+  fingerprint ast.semantic_subtree_v1("sha256:7e7be03f6d07b53354e0bb055d2fdd461e210e87f5b705175c906c229c68de4f")
 }
 
 resource IncrementalModuleCollectParseDiagnosticsAstAnchor : GeneratedAstAnchor {
@@ -33,7 +33,7 @@ resource IncrementalModuleInvalidationCausesAstAnchor : GeneratedAstAnchor {
 
 resource IncrementalModuleModuleOriginsChangedAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/incremental.ts#moduleOriginsChanged")
-  fingerprint ast.semantic_subtree_v1("sha256:ce027c0012a08f13cad22a66b01a0eae391106d06f1d61ef4642e3135f5e1263")
+  fingerprint ast.semantic_subtree_v1("sha256:99de07655478009dcefced92b8fa69fa3c0a96a4bfa5cfe47b6e7076a05375ff")
 }
 
 resource IncrementalModuleNormalizeDocumentsAstAnchor : GeneratedAstAnchor {
@@ -101,7 +101,7 @@ relation IncrementalModuleCollectModuleInputsGeneratedFromIncrementalModuleColle
   kind generated_from
   connects IncrementalModule -> IncrementalModuleCollectModuleInputsAstAnchor
   roles { IncrementalModule as generated, IncrementalModuleCollectModuleInputsAstAnchor as syntax }
-  expects IncrementalModuleCollectModuleInputsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:28dfacffbba022eb170a999592c8177e731dd420bddebd0f6fb48bf21f45eb1d")
+  expects IncrementalModuleCollectModuleInputsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:7e7be03f6d07b53354e0bb055d2fdd461e210e87f5b705175c906c229c68de4f")
   summary "fn IncrementalModule.collectModuleInputs generated from typescript function_declaration at packages/shp-checker/src/checker/incremental.ts#collectModuleInputs."
 }
 
@@ -125,7 +125,7 @@ relation IncrementalModuleModuleOriginsChangedGeneratedFromIncrementalModuleModu
   kind generated_from
   connects IncrementalModule -> IncrementalModuleModuleOriginsChangedAstAnchor
   roles { IncrementalModule as generated, IncrementalModuleModuleOriginsChangedAstAnchor as syntax }
-  expects IncrementalModuleModuleOriginsChangedAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ce027c0012a08f13cad22a66b01a0eae391106d06f1d61ef4642e3135f5e1263")
+  expects IncrementalModuleModuleOriginsChangedAstAnchor fingerprint ast.semantic_subtree_v1("sha256:99de07655478009dcefced92b8fa69fa3c0a96a4bfa5cfe47b6e7076a05375ff")
   summary "fn IncrementalModule.moduleOriginsChanged generated from typescript function_declaration at packages/shp-checker/src/checker/incremental.ts#moduleOriginsChanged."
 }
 

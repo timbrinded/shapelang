@@ -551,6 +551,7 @@ describe("Shape workflow", () => {
         [
           "shape/checker.shape",
           "shape/generated/ast/packages/foo.shape",
+          "shape/generated/notes/cleanup.shape",
           "packages/shp-checker/src/checker.ts",
           "fixtures/pass/append_only_append/audit.shape"
         ].join("\\n")
@@ -558,9 +559,12 @@ describe("Shape workflow", () => {
       console.log(JSON.stringify(files));
     `);
 
+    // The checker treats only shape/generated/ast as generated, so a file
+    // elsewhere under shape/generated is authored and the guard reviews it.
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual([
       "shape/checker.shape",
+      "shape/generated/notes/cleanup.shape",
       "fixtures/pass/append_only_append/audit.shape"
     ]);
   });

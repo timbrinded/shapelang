@@ -1,0 +1,49 @@
+module shape.generated.ast.packages.shp_checker.src.checker.lowering.generated
+
+trait GeneratedAstAnchor {
+}
+
+trait GeneratedCandidate {
+}
+
+resource GeneratedModuleApplicableDeclarationsAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/lowering/generated.ts#applicableDeclarations")
+  fingerprint ast.semantic_subtree_v1("sha256:ba9742b104104506bcc45aae4938e70245fa8c559dabed2f41369c80b8dbacec")
+}
+
+resource GeneratedModuleDisallowedGeneratedDeclarationAstAnchor : GeneratedAstAnchor {
+  storage ast.anchor("packages/shp-checker/src/checker/lowering/generated.ts#disallowedGeneratedDeclaration")
+  fingerprint ast.semantic_subtree_v1("sha256:135175eecddaba2d6d13c5b695989b0ef522e84dcf47d4d815ec20e0acd0d6cc")
+}
+
+component GeneratedModule : GeneratedCandidate {
+  fn applicableDeclarations
+    source ts("packages/shp-checker/src/checker/lowering/generated.ts#applicableDeclarations")
+    effects unknown
+  fn disallowedGeneratedDeclaration
+    source ts("packages/shp-checker/src/checker/lowering/generated.ts#disallowedGeneratedDeclaration")
+    effects unknown
+}
+
+relation GeneratedModuleApplicableDeclarationsGeneratedFromGeneratedModuleApplicableDeclarationsAstAnchor {
+  kind generated_from
+  connects GeneratedModule -> GeneratedModuleApplicableDeclarationsAstAnchor
+  roles { GeneratedModule as generated, GeneratedModuleApplicableDeclarationsAstAnchor as syntax }
+  expects GeneratedModuleApplicableDeclarationsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ba9742b104104506bcc45aae4938e70245fa8c559dabed2f41369c80b8dbacec")
+  summary "fn GeneratedModule.applicableDeclarations generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/generated.ts#applicableDeclarations."
+}
+
+relation GeneratedModuleDisallowedGeneratedDeclarationGeneratedFromGeneratedModuleDisallowedGeneratedDeclarationAstAnchor {
+  kind generated_from
+  connects GeneratedModule -> GeneratedModuleDisallowedGeneratedDeclarationAstAnchor
+  roles { GeneratedModule as generated, GeneratedModuleDisallowedGeneratedDeclarationAstAnchor as syntax }
+  expects GeneratedModuleDisallowedGeneratedDeclarationAstAnchor fingerprint ast.semantic_subtree_v1("sha256:135175eecddaba2d6d13c5b695989b0ef522e84dcf47d4d815ec20e0acd0d6cc")
+  summary "fn GeneratedModule.disallowedGeneratedDeclaration generated from typescript function_declaration at packages/shp-checker/src/checker/lowering/generated.ts#disallowedGeneratedDeclaration."
+}
+
+implementation GeneratedModuleImpl {
+  paths {
+    "packages/shp-checker/src/checker/lowering/generated.ts"
+  }
+  conforms_to GeneratedModule
+}

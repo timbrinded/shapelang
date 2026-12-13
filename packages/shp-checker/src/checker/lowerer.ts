@@ -1,10 +1,12 @@
 // Lowering orchestrator: the deterministic two-pass pipeline that turns parsed
 // modules into the effective Model. Declarations from every module are indexed
 // before any lowering. Pass 1 then lowers regular declarations, and pass 2
-// applies change declarations. Finally, shape-update paths are rebuilt and
+// applies change declarations, leaving out entries that share a target with
+// another entry. A generated AST module contributes only the declarations
+// lowering/generated.ts allows. Finally, shape-update paths are rebuilt and
 // derived facts emitted. Domain-specific lowerers live in checker/lowering/*;
 // this module drives them, and they never import it.
-import type { ShapeModule } from "../language/generated/ast.ts";
+import type { Declaration, ShapeModule } from "../language/generated/ast.ts";
 import {
   isAttestationDecl,
   isBindingDecl,
@@ -45,7 +47,8 @@ import {
   lowerReevaluation,
   lowerRole
 } from "./lowering/context.ts";
-import { lowerChange } from "./lowering/changes.ts";
+import { findConflictingChangeEntries, lowerChange } from "./lowering/changes.ts";
+import { applicableDeclarations } from "./lowering/generated.ts";
 
 export function lowerShapeModules(modules: ShapeModule[] | CheckModuleInput[]): Model {
   const inputs = normalizeModuleInputs(modules);
@@ -76,21 +79,21 @@ export function lowerShapeModules(modules: ShapeModule[] | CheckModuleInput[]): 
     diagnostics: []
   };
 
-  const contexts = new Map<CheckModuleInput, LoweringContext>();
+  const lowered: { context: LoweringContext; declarations: Declaration[] }[] = [];
   for (const input of inputs) {
     const context = moduleContext(input);
-    contexts.set(input, context);
     model.modules.set(context.name, context);
     const text = attestationFreeText(input.module);
     if (input.filePath !== undefined && text !== undefined) {
       model.attestationFreeTexts.set(input.filePath, text);
     }
-    indexModuleDeclarations(input.module, context, model);
+    const declarations = applicableDeclarations(input.module.declarations, context, model);
+    lowered.push({ context, declarations });
+    indexModuleDeclarations(declarations, context, model);
   }
 
-  for (const input of inputs) {
-    const context = contexts.get(input) ?? moduleContext(input);
-    for (const declaration of input.module.declarations) {
+  for (const { context, declarations } of lowered) {
+    for (const declaration of declarations) {
       if (isResourceDecl(declaration)) {
         lowerResource(declaration, context, model);
       } else if (isTraitDecl(declaration)) {
@@ -123,13 +126,12 @@ export function lowerShapeModules(modules: ShapeModule[] | CheckModuleInput[]): 
     }
   }
 
-  for (const input of inputs) {
-    const context = contexts.get(input) ?? moduleContext(input);
-    for (const declaration of input.module.declarations) {
-      if (isChangeDecl(declaration)) {
-        lowerChange(declaration, context, model);
-      }
-    }
+  const changes = lowered.flatMap(({ context, declarations }) =>
+    declarations.filter(isChangeDecl).map((change) => ({ change, context }))
+  );
+  const conflictingEntries = findConflictingChangeEntries(changes, model);
+  for (const { change, context } of changes) {
+    lowerChange(change, context, model, conflictingEntries);
   }
 
   rebuildShapeUpdatePaths(model);

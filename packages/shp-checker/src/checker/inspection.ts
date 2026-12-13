@@ -198,7 +198,7 @@ export function inspectShapeModules(
       input.origin ??
       (input.filePath === undefined
         ? "authored"
-        : moduleOriginForShapeFile(input.module, input.filePath, options.repoRoot ?? process.cwd()))
+        : moduleOriginForShapeFile(input.filePath, options.repoRoot ?? process.cwd()))
   }));
   const model = lowerShapeModules(normalizedModules);
   const context = inspectionContext(model, normalizedModules);

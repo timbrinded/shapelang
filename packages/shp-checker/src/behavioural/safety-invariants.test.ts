@@ -33,8 +33,9 @@ import {
 } from "./harness.ts";
 
 // The trait + resource that derives the final forbid. This mirrors
-// fixtures/fail/append_only_hard_delete/audit.shape: AppendOnly forbids
-// `final HardDelete`, AuditEvent carries AppendOnly. The forbidden effect is
+// fixtures/fail/append_only_hard_delete/audit.shape: AppendOnly restates the
+// prelude's final forbids, as a trait with a prelude name must, and AuditEvent
+// carries AppendOnly. The forbidden effect is
 // HardDelete; an ALLOWED effect on the same trait is Read.
 const FORBIDDEN_EFFECT = "HardDelete";
 const ALLOWED_EFFECT = "Read";
@@ -46,7 +47,9 @@ const forbidPreamble = `module safety_forbid
 trait ${TRAIT}<T: Resource> {
   allow Append<T>
   allow ${ALLOWED_EFFECT}<T>
+  forbid final DropStorage<T>
   forbid final ${FORBIDDEN_EFFECT}<T>
+  forbid final Truncate<T>
 }
 
 resource ${TARGET} : ${TRAIT}
