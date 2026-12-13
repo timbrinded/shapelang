@@ -122,7 +122,7 @@ component ShapeChecker {
     }
   fn checkShapeModules : ProtectedCheckOrder
     source ts("packages/shp-checker/src/checker/api.ts#checkShapeModules")
-    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown and stale attestations are non-fatal warnings. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result."
+    description "Runs the complete semantic and binding pipeline; only draft-requested effects unknown and stale attestations are non-fatal warnings. With checkLoosening and a base model, it then runs checkRuleLoosening against the finished result and quotes, on each error a loosening silenced, the decisions as the lowered base model records them."
     effects complete {
       Append<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/api.ts")
@@ -141,9 +141,12 @@ component ShapeChecker {
     }
   fn explainShapeModules
     source ts("packages/shp-checker/src/checker/query.ts#explainShapeModules")
+    description "Explains resources, functions, components, relations, rationales, memories, rules, reevaluations, and traits, looking up rules, reevaluations, and traits only when no other kind matches and treating a trait name a module shadows as ambiguous; decisions print their why, summary, evidence, and reevaluations newest first with invalid ones marked, guard sections quote each guard's summary, and a protects shape label that names no trait is marked as label only."
     effects complete {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/query.ts")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/decisions.ts#decisionsForTarget")
       Read<FactSet>
         evidence ts("packages/shp-checker/src/checker/query.ts")
       Read<PreludeMetadata>
@@ -151,7 +154,7 @@ component ShapeChecker {
     }
   fn inspectShapeModules : RefactorSensitive
     source ts("packages/shp-checker/src/checker/inspection.ts#inspectShapeModules")
-    description "Projects the canonically lowered effective model into a versioned, codepoint-sorted JSON data transfer object with qualified identities, authored or generated-AST origin, and no clock-derived fields."
+    description "Projects the canonically lowered effective model, rationales and reevaluations included, into a versioned, codepoint-sorted JSON data transfer object with qualified identities, authored or generated-AST origin, and no clock-derived fields."
     effects complete {
       Append<MachineReadableShapeModel>
         evidence ts("packages/shp-checker/src/checker/inspection.ts#inspectShapeModules")
@@ -183,12 +186,16 @@ component ShapeDiagnostics {
     }
   fn formatDiagnostics : RefactorSensitive
     source ts("packages/shp-checker/src/checker/diagnostics.ts#formatDiagnostics")
-    description "Formats deterministic causal diagnostics, including collision-aware per-hop forbidden path witnesses and rule loosening reports that quote each silenced diagnostic, indented, between the edit and the fix."
+    description "Formats deterministic causal diagnostics, including collision-aware per-hop forbidden path witnesses, one Decision line quoting the summary and owner of each decision behind a rule, final forbid, or guard, a code-first fix for guarded changes, rule loosening reports that quote each silenced diagnostic, indented, between the edit and the fix, and one closing line, naming the decision errors present by title, whenever an error comes from a decision."
     effects complete {
       Append<DiagnosticText>
         evidence ts("packages/shp-checker/src/checker/diagnostics.ts")
+      Append<DiagnosticText>
+        evidence ts("packages/shp-checker/src/checker/display.ts#formatDecisionLine")
       Read<SemanticDiagnostics>
         evidence ts("packages/shp-checker/src/checker/diagnostics.ts")
+      Read<SemanticDiagnostics>
+        evidence ts("packages/shp-checker/src/checker/model.ts#DecisionText")
     }
 }
 
@@ -348,6 +355,15 @@ component ShapeRuleEngine {
   grants Read<PreludeMetadata>
   grants Read<RepositoryFileList>
   grants Update<ShapeHypergraph>
+  fn attachDecisions
+    source ts("packages/shp-checker/src/checker/decisions.ts#attachDecisions")
+    description "After the semantic checks run, adds to each guarded change, rule violation, and final forbidden effect the why, summary, and owner of the rationale or memory behind it: the guard itself, the contexts that apply to the rule, or the contexts that apply to the resource and, for a final forbid a rule declares, to that rule."
+    effects complete {
+      Append<SemanticDiagnostics>
+        evidence ts("packages/shp-checker/src/checker/rules.ts#runSemanticChecks")
+      Read<EffectiveModel>
+        evidence ts("packages/shp-checker/src/checker/decisions.ts#decisionsForTarget")
+    }
   fn checkCitedPaths
     source ts("packages/shp-checker/src/checker/rules/paths.ts#checkCitedPaths")
     description "When given the repository file list, reports each source, evidence, and observed path cited by functions (generated AST functions included), candidate effects, rationale, memory, or reevaluation that is not in it; attestation sources are exempt so a deletion can be attested."
@@ -470,7 +486,7 @@ component ShapeRuleEngine {
     }
   fn deriveFinalForbidsForResource : RefactorSensitive
     source ts("packages/shp-checker/src/checker/derivations.ts#deriveFinalForbidsForResource")
-    description "Derives final forbids from the effective model and returns them without reading lowered facts or appending diagnostics."
+    description "Derives final forbids from the effective model and returns them, each naming the rule that declares it when a rule does, without reading lowered facts or appending diagnostics."
     effects complete {
       Read<EffectiveModel>
         evidence ts("packages/shp-checker/src/checker/derivations.ts")
@@ -678,6 +694,24 @@ rule checker_contract_providers {
 
 rule no_runtime_dependency_cycles {
   forbid hypercycle over calls
+}
+
+rationale CheckerComponentsCallOneWay : DesignRationale<rule no_runtime_dependency_cycles> {
+  applies_to rule no_runtime_dependency_cycles
+  why LayeredDependencies
+  summary "Shape components call each other in one direction, so each can be tested and changed with only the components below it in view."
+  who {
+    owner ShapeMaintainers
+  }
+}
+
+rationale CheckerOutputsHaveOneProducer : DesignRationale<rule checker_contract_providers> {
+  applies_to rule checker_contract_providers
+  why SingleProducer
+  summary "Each checker output has one producer: the lowerer builds the effective model and facts, the rule engine produces semantic diagnostics, the diagnostics component renders them, and the checker exports conformance and the machine-readable model, so the CLI, the editor, and tests share one semantics."
+  who {
+    owner ShapeMaintainers
+  }
 }
 
 memory AtomicChangePlanning : RefactorConstraint<fn ShapeModelLowerer.lowerChange> {
@@ -1047,6 +1081,16 @@ reevaluation CheckerPhaseOrderRechecked {
   evidence test("packages/shp-checker/src/checker.test.ts")
 }
 
+reevaluation ContextTargetReportedOnceChecked {
+  satisfies memory ReevaluationPolicyContract
+  outcome Confirmed
+  summary "The edit in rules/context.ts only stops checkContextTarget from reporting the same missing target twice when applies_to repeats the declared target. checkReevaluations, its structural fields, and its opt-in approver and role checks are unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/checker.test.ts")
+  evidence ts("packages/shp-checker/src/checker/rules/context.ts")
+}
+
 reevaluation CoverageAttestationsComparedWithBase {
   satisfies memory CoverageCurrentUpdateContract
   outcome Confirmed
@@ -1063,6 +1107,17 @@ reevaluation CoverageCurrentAttestationsRechecked {
   reviewer ShapeMaintainers
   decided_on "2026-05-21"
   evidence test("packages/shp-checker/src/checker.test.ts")
+}
+
+reevaluation DecisionTextInDiagnosticsChecked {
+  satisfies memory DiagnosticContract
+  outcome Confirmed
+  summary "Decision lines are added after the claim chain for forbids and after the protected-by line for guards, always before Required and caused by, so the causal path still reads in order; each quotes a decision's name, why, owner, and JSON-quoted summary, sorted by kind and name. The guarded-change fix now leads with keeping the code. The closing line is printed once after all diagnostics and names the decision errors present by title, so it never covers a coverage, grant, or effect-list error in the same output. Output stays deterministic and reviewer-readable."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence md("docs-site/src/content/docs/reference/diagnostics.md")
+  evidence test("packages/shp-checker/src/behavioural/decision-text.test.ts")
+  evidence ts("packages/shp-checker/src/checker/diagnostics.ts")
 }
 
 reevaluation DiagnosticOutputRechecked {
@@ -1094,6 +1149,16 @@ reevaluation FinalForbidRuleConditionsRechecked {
   evidence md("docs-site/src/content/docs/reference/language-syntax.md")
   evidence test("packages/shp-checker/src/checker.rule-validation.test.ts")
   evidence test("packages/shp-checker/src/checker.test.ts")
+}
+
+reevaluation FinalForbidRuleNameChecked {
+  satisfies memory FinalForbidPrecedence
+  outcome Confirmed
+  summary "deriveFinalForbidsForResource now also returns the name of the rule that declares a forbid, so the diagnostic can quote the rule's decisions. Which forbids are derived, their concrete targets, their precedence over grants, and the fact that no rationale or memory waives them are unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/decision-text.test.ts")
+  evidence ts("packages/shp-checker/src/checker/derivations.ts")
 }
 
 reevaluation ForbiddenPathCheckOrderRechecked {
@@ -1186,6 +1251,16 @@ reevaluation HypercycleTraversalRechecked {
   evidence test("packages/shp-checker/src/checker.test.ts")
 }
 
+reevaluation InspectionDecisionArraysChecked {
+  satisfies memory InspectionSchemaContract
+  outcome Confirmed
+  summary "inspect adds rationales and reevaluations arrays built with the same module-qualified identities, origin, and codepoint ordering as memories, and no clock-derived field. The arrays are additive, so schemaVersion stays 1 and consumers that check the version keep working."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-cli/src/cli-contract.test.ts")
+  evidence ts("packages/shp-checker/src/checker/inspection.ts")
+}
+
 reevaluation LooseningCountsGuardedSources {
   satisfies memory RuleLayerSplit
   outcome Confirmed
@@ -1193,6 +1268,26 @@ reevaluation LooseningCountsGuardedSources {
   reviewer ShapeMaintainers
   decided_on "2026-09-28"
   evidence test("packages/shp-checker/src/behavioural/guarded-sources.test.ts")
+}
+
+reevaluation LooseningIgnoresQuotedDecisionText {
+  satisfies memory RuleLayerSplit
+  outcome Confirmed
+  summary "loosening.ts only leaves the quoted decision text out of the key it compares diagnostics by, so a violation the head still reports is not counted as silenced because a summary was rewritten. Which declarations form the rule layer, and what is restored from the base, is unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/decision-text.test.ts")
+  evidence ts("packages/shp-checker/src/checker/loosening.ts")
+}
+
+reevaluation LooseningQuotesBaseDecisionsChecked {
+  satisfies memory CheckPipelineOrder
+  outcome Confirmed
+  summary "checkShapeModules still lowers and checks the head first and runs the loosening check after it. The only change is that it lowers the base model once more, after both, to quote the base decisions on each silenced error; no rule reads that text, so the phase order and every pass or fail result are unchanged."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/decision-text.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts")
 }
 
 reevaluation LoweringFunctionRegistryRechecked {
@@ -1242,4 +1337,14 @@ reevaluation RuleLooseningDiagnosticOutputChecked {
   decided_on "2026-09-28"
   evidence md("docs-site/src/content/docs/reference/diagnostics.md")
   evidence test("packages/shp-checker/src/behavioural/rule-loosening.test.ts")
+}
+
+reevaluation SharedPipelineUnchangedByBaseQuotes {
+  satisfies memory SharedCheckPipelineOrder
+  outcome Confirmed
+  summary "checkLoweredShapeModel is unchanged: model diagnostics, semantic rules, binding checks, canonical sorting, and optional facts keep their order. The edit to api.ts only adds quoteBaseDecisions, which checkShapeModules calls after the loosening check."
+  reviewer ShapeMaintainers
+  decided_on "2026-12-10"
+  evidence test("packages/shp-checker/src/behavioural/decision-text.test.ts")
+  evidence ts("packages/shp-checker/src/checker/api.ts")
 }

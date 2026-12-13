@@ -187,8 +187,15 @@ function aboutDeletedFile(diagnostic: SemanticDiagnostic, present: ReadonlySet<s
 }
 
 /** Identity of a diagnostic apart from where its declarations were written. */
+// The quoted decision text is left out: a violation that the head model also
+// reports is not silenced just because the change rewrote the decision's summary.
 function diagnosticKey(diagnostic: SemanticDiagnostic): string {
-  return JSON.stringify({ ...diagnostic, filePath: undefined, causedBy: undefined });
+  return JSON.stringify({
+    ...diagnostic,
+    filePath: undefined,
+    causedBy: undefined,
+    decisions: undefined
+  });
 }
 
 function findRuleEdits(

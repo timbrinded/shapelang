@@ -6,6 +6,8 @@ import {
   type CheckModuleInput
 } from "@shape/shp-checker";
 import { describe, expect, test } from "bun:test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 // CLI contract matrix and CLI/library semantic parity (behavioural area #60).
@@ -334,4 +336,106 @@ describe("shp check --check-loosening / library parity over fixtures/loosening",
       }
     );
   }
+});
+
+describe("shp inspect decisions", () => {
+  const feed = (reasons: string) => `module feed
+
+resource PrivateDraft
+
+component Feed {
+  fn buildFeed
+    effects complete {
+    }
+}
+
+rule no_feed_to_drafts {
+  forbid path Feed -> PrivateDraft over calls or provides
+}
+${reasons}`;
+
+  const reasons = `
+rationale DraftsStayPrivate : PrivacyDecision<rule no_feed_to_drafts> {
+  applies_to rule no_feed_to_drafts
+  why Privacy
+  summary "Readers must never see another author's unpublished drafts."
+  who {
+    owner FeedTeam
+  }
+}
+
+reevaluation DraftsStayPrivateRechecked {
+  satisfies rationale DraftsStayPrivate
+  outcome Confirmed
+  summary "The feed still reads only published stories."
+  reviewer FeedTeam
+  decided_on "2026-09-28"
+  evidence test("src/feed/feed.test.ts")
+}
+`;
+
+  async function inspect(source: string): Promise<Record<string, unknown>> {
+    const directory = await mkdtemp(join(tmpdir(), "shp-inspect-decisions-"));
+    try {
+      await writeFile(join(directory, "feed.shape"), source);
+      const result = await runCli(["inspect", "--json", "feed.shape"], cliPath, directory);
+      expect(result.exitCode).toBe(0);
+      const parsed: unknown = JSON.parse(result.stdout);
+      if (typeof parsed !== "object" || parsed === null) {
+        throw new Error(`inspect printed ${result.stdout}`);
+      }
+      return Object.fromEntries(Object.entries(parsed));
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }
+
+  test(
+    "[locked-intended] inspect --json lists rationales and reevaluations with their text, " +
+      "keeping schemaVersion 1 — anchor: docs-site/src/content/docs/reference/cli.md shp inspect",
+    async () => {
+      const inspection = await inspect(feed(reasons));
+      expect(inspection.schemaVersion).toBe(1);
+      expect(inspection.rationales).toEqual([
+        {
+          id: "feed::DraftsStayPrivate",
+          name: "DraftsStayPrivate",
+          module: "feed",
+          file: "feed.shape",
+          origin: "authored",
+          contextType: "PrivacyDecision",
+          target: { kind: "rule", id: "feed::no_feed_to_drafts" },
+          appliesTo: { kind: "rule", id: "feed::no_feed_to_drafts" },
+          why: "Privacy",
+          summary: "Readers must never see another author's unpublished drafts.",
+          owner: "FeedTeam",
+          protects: [],
+          guards: [],
+          forbiddenTransforms: [],
+          evidence: []
+        }
+      ]);
+      expect(inspection.reevaluations).toEqual([
+        {
+          id: "feed::DraftsStayPrivateRechecked",
+          name: "DraftsStayPrivateRechecked",
+          module: "feed",
+          file: "feed.shape",
+          origin: "authored",
+          satisfies: { kind: "rationale", id: "feed::DraftsStayPrivate" },
+          outcome: "Confirmed",
+          summary: "The feed still reads only published stories.",
+          reviewer: "FeedTeam",
+          decidedOn: "2026-09-28",
+          evidence: [{ language: "test", path: "src/feed/feed.test.ts" }]
+        }
+      ]);
+      expect(inspection.stats).toMatchObject({ rationales: 1, reevaluations: 1 });
+
+      // Control: the same model without them exports empty arrays.
+      const bare = await inspect(feed(""));
+      expect(bare.rationales).toEqual([]);
+      expect(bare.reevaluations).toEqual([]);
+    }
+  );
 });

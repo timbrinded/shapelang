@@ -33,7 +33,7 @@ resource LooseningModuleDeclarationKeyAstAnchor : GeneratedAstAnchor {
 
 resource LooseningModuleDiagnosticKeyAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/loosening.ts#diagnosticKey")
-  fingerprint ast.semantic_subtree_v1("sha256:75ea0b94cd69ccda0b4f8877316cc803d7ee9c969ea0cb94f2474c87b45ed807")
+  fingerprint ast.semantic_subtree_v1("sha256:991964a7cc550f266d340c71e2a58114a6cd74f49d19b9d9723944b1957eeed2")
 }
 
 resource LooseningModuleDisplayPathAstAnchor : GeneratedAstAnchor {
@@ -277,7 +277,7 @@ relation LooseningModuleDiagnosticKeyGeneratedFromLooseningModuleDiagnosticKeyAs
   kind generated_from
   connects LooseningModule -> LooseningModuleDiagnosticKeyAstAnchor
   roles { LooseningModule as generated, LooseningModuleDiagnosticKeyAstAnchor as syntax }
-  expects LooseningModuleDiagnosticKeyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:75ea0b94cd69ccda0b4f8877316cc803d7ee9c969ea0cb94f2474c87b45ed807")
+  expects LooseningModuleDiagnosticKeyAstAnchor fingerprint ast.semantic_subtree_v1("sha256:991964a7cc550f266d340c71e2a58114a6cd74f49d19b9d9723944b1957eeed2")
   summary "fn LooseningModule.diagnosticKey generated from typescript function_declaration at packages/shp-checker/src/checker/loosening.ts#diagnosticKey."
 }
 

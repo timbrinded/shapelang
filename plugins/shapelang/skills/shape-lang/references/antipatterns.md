@@ -58,7 +58,7 @@ Detect: `modify fn` or `remove fn` touches a target protected by `guards on_chan
 
 Why wrong: guarded targets require explicit review evidence before change.
 
-Smallest fix: add a valid `reevaluation` satisfying the memory/rationale, or preserve the protected shape.
+Smallest fix: preserve the protected shape. If the change keeps the guarded decision, add a `reevaluation` written for this change whose summary says how. If it drops the decision, stop and ask the context's owner; do not edit or remove the memory or rationale.
 
 ### Forbidden transform applied without reevaluation
 
@@ -66,7 +66,7 @@ Detect: a `change` declares `modify fn X.y transform <Label>` while a memory/rat
 
 Why wrong: a named transform was explicitly gated for review.
 
-Smallest fix: add a `reevaluation` satisfying the guard, or do not declare that transform.
+Smallest fix: do not apply that transform. If the change keeps the guarded decision, add a `reevaluation` written for this change whose summary says how. If it drops the decision, stop and ask the context's owner. Do not remove the `forbid transform` guard.
 
 ### Sensitive memory reevaluated without an approver
 
@@ -74,7 +74,7 @@ Detect: a `policy` with `require approver` exists, a memory is `sensitive`, and 
 
 Why wrong: sensitive design memory under an approver policy needs a second, approving identity.
 
-Smallest fix: add an `approver` to the reevaluation; if roles are declared, use a declared `role`.
+Smallest fix: ask the approving identity to review the change, and name them as `approver` only after they approve; if roles are declared, use a declared `role`. Never name an approver who did not review the change, and do not remove `sensitive` or the policy.
 
 ### Unknown reviewer or approver role
 

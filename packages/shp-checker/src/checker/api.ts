@@ -20,6 +20,7 @@ import { compareCodepointStrings } from "../shape-strings.ts";
 import { compareShapeDiagnostics } from "./diagnostics.ts";
 import { lowerShapeModules, normalizeModuleInputs } from "./lowerer.ts";
 import { checkRuleLoosening } from "./loosening.ts";
+import { attachDecisions } from "./decisions.ts";
 import { requireIsoCalendarDate } from "./iso-date.ts";
 import { checkBindings, runSemanticChecks } from "./rules.ts";
 import { attestationKey } from "./rules/coverage.ts";
@@ -42,9 +43,10 @@ export function checkShapeModules(
     throw new Error("CheckOptions.checkLoosening requires CheckOptions.baseModules");
   }
   const composedOptions = { ...normalizedOptions, includeFacts: false };
+  const baseInputs = normalizeModuleInputs(options.baseModules);
   const loosening = checkRuleLoosening({
     head: inputs,
-    base: normalizeModuleInputs(options.baseModules),
+    base: baseInputs,
     headDiagnostics: result.diagnostics.filter(isSemantic),
     check: (composed) =>
       checkLoweredShapeModel(lowerShapeModules(composed), composedOptions).diagnostics.filter(
@@ -56,7 +58,7 @@ export function checkShapeModules(
   if (loosening.length === 0) {
     return result;
   }
-  const diagnostics = [...result.diagnostics, ...loosening];
+  const diagnostics = [...result.diagnostics, ...quoteBaseDecisions(loosening, baseInputs)];
   const ok = diagnostics.every(isWarning);
   return {
     ...result,
@@ -64,6 +66,27 @@ export function checkShapeModules(
     exitCode: ok ? 0 : 1,
     diagnostics: diagnostics.toSorted(compareShapeDiagnostics)
   };
+}
+
+/**
+ * A loosening report quotes the decisions as the base recorded them. The
+ * silenced errors come from the head model with one edit restored, so their
+ * Decision lines would otherwise show a summary the same change rewrote, or
+ * none when it deleted the rationale too.
+ */
+function quoteBaseDecisions(
+  loosening: SemanticDiagnostic[],
+  baseInputs: CheckModuleInput[]
+): SemanticDiagnostic[] {
+  const baseModel = lowerShapeModules(baseInputs);
+  return loosening.map((diagnostic) =>
+    diagnostic.kind === "rule_loosening"
+      ? {
+          ...diagnostic,
+          silenced: diagnostic.silenced.map((silenced) => attachDecisions(baseModel, silenced))
+        }
+      : diagnostic
+  );
 }
 
 function isSemantic(diagnostic: ShapeDiagnostic): diagnostic is SemanticDiagnostic {

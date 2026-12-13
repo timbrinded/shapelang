@@ -177,3 +177,13 @@ rule ExperimentalSemanticKernelIsolation {
   forbid path ShapeEditorServices -> ExperimentalSemanticKernel over calls
   forbid path ShpCli -> ExperimentalSemanticKernel over calls
 }
+
+rationale SemanticKernelStaysExperimental : DesignRationale<rule ExperimentalSemanticKernelIsolation> {
+  applies_to rule ExperimentalSemanticKernelIsolation
+  why PrototypeIsolation
+  summary "The semantic kernel is an isolated prototype: the checker, editor services, and CLI never call it, so released shp behaviour does not depend on experimental code."
+  who {
+    owner ShapeMaintainers
+  }
+  evidence md("experiments/semantic-kernel/README.md")
+}

@@ -95,6 +95,8 @@ A resource that the change renamed keeps its base traits for this comparison whe
 
 Only errors that mean a rule rejected the model count. Name and validation errors, such as `unknown <kind>` when a restored rule names a component the change renamed, are not reported, so a rule edited alongside a rename is not compared. `stale design memory` is not counted either, because moving `review_by` forward after a review is how it is cleared. With `--check-cited-paths`, a coverage or binding error about a changed file that is no longer in the repository is not counted, so narrowing `paths` to follow a moved directory passes.
 
+A rewritten `summary` or `why` is not a loosening by itself: a silenced error is compared without its `Decision` line, so an edit that changes only the quoted text silences nothing.
+
 The check cannot tell whether someone asked for a loosening; review decides that. It does not look inside `change` declarations, so a `change` that modifies or removes a rule is not restored, and it cannot see a model that describes the code wrongly. If a base `.shape` file cannot be parsed, the CLI prints a warning and skips the check.
 
 ### Cited paths
@@ -233,7 +235,15 @@ shp explain SYMBOL [files...]
 
 Prints the derived facts and incident relations for one symbol.
 
-`SYMBOL` is a resource, component, relation, rationale, or memory name, or a function written `Component.fn`. It may be module-qualified (`editor::Editor`). An unmatched symbol prints `No shape facts found for SYMBOL.` A name that matches more than one declaration prints `Ambiguous shape symbol SYMBOL.` and its candidates. Both cases exit `0`.
+`SYMBOL` is a resource, component, relation, rule, trait, rationale, memory, or reevaluation name, or a function written `Component.fn`. It may be module-qualified (`editor::Editor`). An unmatched symbol prints `No shape facts found for SYMBOL.` A name that matches more than one declaration prints `Ambiguous shape symbol SYMBOL.` and its candidates. Rules, reevaluations, and traits are looked up only when no resource, component, relation, function, rationale, or memory matches, so a rationale named after its rule explains the rationale. A bare trait name that is both a prelude trait and a trait a module declares is ambiguous, because the module's trait replaces the prelude one inside that module. Both cases exit `0`.
+
+What each kind prints:
+
+- A function, component, or resource: its traits, required context, the rationale and memory that target it, the contexts that guard it with each one's summary under `memory guards:`, its effects, and its relations.
+- A `rationale` or `memory`: its type, target, `status`, `confidence`, owner, `review_by`, `why`, `summary`, `protects` entries, guards, `evidence`, `observed`, and the reevaluations that satisfy it, newest first. A reevaluation that fails validation, and so satisfies no guard, is marked `(invalid: REASONS)`. A `protects` entry `shape NAME` that the checker cannot match against a change ([Narrowing a guard with protects](/shapelang/concepts/design-memory/#narrowing-a-guard-with-protects)) is marked `(label only; guard fires on any change)`, or `(label only; not checked)` when the context has no reevaluation guard.
+- A `rule`: its members in Shape syntax, then a `Decision` line for each rationale or memory that targets the rule.
+- A `reevaluation`: what it satisfies, its `outcome`, `reviewer`, `approver`, `decided_on`, `summary`, and `evidence`, then `invalid:` and the reasons when it fails validation.
+- A `trait` declared in the model, or a built-in shape trait such as `AppendOnly` or `RefactorSensitive`: its type parameters, its final and ordinary forbidden effects, and the context it requires.
 
 ```text
 $ shp explain Revision
@@ -249,6 +259,33 @@ Revision
 
   relations:
     coordinated_call RevisionWritePath: Editor (component) -> RevisionLog (component) -> Revision (resource)  // Editor writes revisions only through RevisionLog.
+```
+
+A rule with a recorded reason, from [Give a rule its reason](/shapelang/concepts/design-memory/#give-a-rule-its-reason):
+
+```text
+$ shp explain no_feed_to_drafts
+feed::no_feed_to_drafts
+  kind: rule
+  members:
+    forbid path Feed -> PrivateDraft over calls or provides
+
+  Decision (rationale DraftsStayPrivate, why DraftsArePrivate, owner EditorTeam): "Unpublished drafts belong to their writer, so the public feed must never reach them."
+```
+
+A reevaluation:
+
+```text
+$ shp explain MergeRechecked
+editor::MergeRechecked
+  kind: reevaluation
+  satisfies: memory MergeRefactorConstraint
+  outcome: Confirmed
+  reviewer: EditorTeam
+  decided_on: 2026-06-02
+  summary: "Refactor keeps the sort the sync library needs."
+  evidence:
+    test("editor/out-of-order-autosaves.test.ts")
 ```
 
 ## shp graph
@@ -359,6 +396,8 @@ The command parses the model with the official parser, applies the same lowering
   "bindings": [],
   "rules": [],
   "memories": [],
+  "rationales": [],
+  "reevaluations": [],
   "stats": {}
 }
 ```
@@ -366,6 +405,7 @@ The command parses the model with the official parser, applies the same lowering
 - Declaration records carry a module-qualified `id`, the local `name`, `module`, `file`, and an `origin` of `authored` or `generated_ast`.
 - File paths are reported relative to the working directory, so the same checkout, inspected from the same directory, produces the same bytes on any machine.
 - Function records carry `effectsComplete` and resolved effect targets. Relation records carry ordered `endpoints` plus `from` and `to` fields for compatibility.
+- `memories` and `rationales` carry each context's `contextType`, `target`, `appliesTo`, `summary`, owner, `protects`, guards, and evidence; a rationale also carries `why`. `reevaluations` carry `satisfies` (the kind and `id` of the context), `outcome`, `summary`, `reviewer`, `approver`, `decidedOn`, and `evidence`. `stats` counts all three.
 - Order-insensitive arrays use Unicode codepoint order, and the export contains no timestamp.
 
 `inspect` accepts any model that parses and does not run the semantic checks. Run `shp check` first when the consumer needs an accepted model. Consumers must reject a `schemaVersion` they do not support rather than guess at a changed schema.
@@ -396,7 +436,7 @@ The server advertises:
 
 **Workspace discovery.** At initialization the server takes its roots from the file-backed workspace folders. When there are none, it uses `rootUri`, and failing that, its own working directory. Changes to workspace folders after initialization are not tracked. On every validation the server rescans `shape/**/*.shape` under each root. A validation runs after initialization, whenever a document opens, changes, or closes, and on each watched-file notification. When the client supports dynamic registration of watched files, the server registers a watcher for `**/shape/**/*.shape`.
 
-**Open documents.** The text of an open document replaces its copy on disk. Open `.shape` documents outside the discovered tree join the model too. The whole set is checked as one Shape model, so imported modules resolve across files. The checks match strict `shp check` without a changed-file list: coverage, bindings, and freshness do not run, and `effects unknown` in an authored module is an error. One difference: the server does not apply the generated-AST exemption, so it reports `effects unknown` in `shape/generated/ast/` files that `shp check` accepts (see [Helper APIs](/shapelang/inside-shape/formatter-editor-authoring/#editor-helpers)). Every diagnostic is published with error severity. A semantic diagnostic carries its full `shp check` text and is placed at the first character of the file it names, or of the first document when it names none; a parse error is placed at its reported position. When any document fails to parse, only parse errors are published. A document whose problems disappear, or that closes, receives an empty diagnostic set.
+**Open documents.** The text of an open document replaces its copy on disk. Open `.shape` documents outside the discovered tree join the model too. The whole set is checked as one Shape model, so imported modules resolve across files. The checks match strict `shp check` without a changed-file list: coverage, bindings, and freshness do not run, and `effects unknown` in an authored module is an error. One difference: the server does not apply the generated-AST exemption, so it reports `effects unknown` in `shape/generated/ast/` files that `shp check` accepts (see [Helper APIs](/shapelang/inside-shape/formatter-editor-authoring/#editor-helpers)). Every diagnostic is published with error severity. A semantic diagnostic carries its full `shp check` text, including the closing line when it is one of the [decision errors](/shapelang/reference/diagnostics/#reading-a-diagnostic), and is placed at the first character of the file it names, or of the first document when it names none; a parse error is placed at its reported position. When any document fails to parse, only parse errors are published. A document whose problems disappear, or that closes, receives an empty diagnostic set.
 
 **Hover and definition.** The server looks in the current document first. A declaration in another document is used only when exactly one other workspace document declares the name; with more than one match, the server returns nothing rather than pick a file.
 
@@ -410,7 +450,7 @@ shp memory [files...]
 
 Lists every `rationale` and `memory` entry, grouped by the target it applies to.
 
-Each entry shows its type and, when declared, `status`, `confidence`, `protects`, `owner`, and `review_by`. A model with neither kind prints `No active memory guards.`
+Each entry shows its type and, when declared, `status`, `confidence`, `protects`, `owner`, `review_by`, `why`, and `summary`. A `protects` entry `shape NAME` that the checker cannot match against a change ([Narrowing a guard with protects](/shapelang/concepts/design-memory/#narrowing-a-guard-with-protects)) is marked `(label only; guard fires on any change)`, because it does not narrow the guard, or `(label only; not checked)` when the context has no reevaluation guard. A model with neither kind prints `No active memory guards.`
 
 ```text
 $ shp memory
@@ -423,6 +463,7 @@ fn Editor.mergeAutosaves
   confidence: High
   owner: EditorTeam
   review_by: 2026-01-01
+  summary: "The sync library sends autosaves out of order, so keep the sort."
 ```
 
 ## shp obligations

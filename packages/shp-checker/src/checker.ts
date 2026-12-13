@@ -33,6 +33,7 @@ export type {
   CheckModuleOrigin,
   CheckOptions,
   CheckResult,
+  DecisionText,
   Fact,
   SemanticDiagnostic,
   ShapeDiagnostic

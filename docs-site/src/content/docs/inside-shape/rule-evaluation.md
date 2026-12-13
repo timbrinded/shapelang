@@ -3,7 +3,7 @@ title: Rule Evaluation
 description: The ordered SEMANTIC_CHECKS registry and binding enforcement, how checks interact, how graph witnesses are chosen, how to add a rule, and why rules are direct TypeScript checks.
 ---
 
-Rule evaluation runs after lowering. `runSemanticChecks` in `packages/shp-checker/src/checker/rules.ts` calls each entry of `SEMANTIC_CHECKS` in order, and `checkLoweredShapeModel` then runs `checkBindings` unless `enforceBindings` is `false`. Every check is a TypeScript function that reads the typed indexes of the lowered `Model` and returns `SemanticDiagnostic[]`. No check stops a later one, and no rule module reads `model.facts`. [Checker Pipeline](/shapelang/inside-shape/checker-pipeline/) covers the phases around this one and how the combined result is sorted. Checker module paths below are relative to `packages/shp-checker/src/checker/`; other paths are relative to the repository root.
+Rule evaluation runs after lowering. `runSemanticChecks` in `packages/shp-checker/src/checker/rules.ts` calls each entry of `SEMANTIC_CHECKS` in order, and `checkLoweredShapeModel` then runs `checkBindings` unless `enforceBindings` is `false`. Every check is a TypeScript function that reads the typed indexes of the lowered `Model` and returns `SemanticDiagnostic[]`. No check stops a later one, and no rule module reads `model.facts`. After the checks, `attachDecisions` in `decisions.ts` adds to each forbid and guard diagnostic the `rationale` and `memory` text behind it (summary, `why`, and owner), which `formatDiagnostics` prints as `Decision` lines. The checks themselves never read that text, so editing a summary cannot change which diagnostics a model produces. [Checker Pipeline](/shapelang/inside-shape/checker-pipeline/) covers the phases around this one and how the combined result is sorted. Checker module paths below are relative to `packages/shp-checker/src/checker/`; other paths are relative to the repository root.
 
 ## Inputs
 
@@ -61,7 +61,7 @@ These behaviours span more than one check, or a check and the result assembly. T
   - An invalid or unresolved condition contributes no forbids.
   - A generic target such as `HardDelete<T>` binds to the matching resource. A concrete target such as `HardDelete<history::Revision>` stays that exact resource after module and import resolution.
   - Plain `forbid` members in a rule derive nothing.
-  - A `final_forbidden_effect` from a rule names the first `when` trait as its trait.
+  - A `final_forbidden_effect` from a rule names the first `when` trait as its trait, and carries the rule's name so its `Decision` lines quote the contexts on the rule as well as those on the resource.
 
 ## Graph witnesses
 

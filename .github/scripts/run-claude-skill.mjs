@@ -266,7 +266,8 @@ export function buildReviewPrompt(env = process.env) {
     "Use the prompt file's review policy and output contract.",
     "Return the final review as a single JSON object matching the configured JSON schema.",
     "Do not include prose, Markdown, or code fences outside that object.",
-    "Do not modify tracked repository files."
+    "Do not modify tracked repository files.",
+    looseningReasons(env)
   ].join("\n");
 }
 
@@ -749,6 +750,7 @@ const READ_ONLY_TOOLS = [
   "Bash(git log *)",
   "Bash(git show *)",
   "Bash(git ls-files *)",
+  "Bash(bun shp --version)",
   "Bash(bun shp check *)",
   "Bash(bun shp obligations *)",
   "Bash(bun shp memory *)",

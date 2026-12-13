@@ -26,7 +26,11 @@ export type SemanticDiagnostic =
       effect: string;
       target: string;
       trait: string;
+      /** The rule that declares the final forbid, when a rule rather than a trait does. */
+      rule?: string;
       evidence?: string;
+      /** The recorded decisions behind the rule or resource, filled in after the checks run. */
+      decisions?: DecisionText[];
       filePath?: string;
       causedBy: string[];
     }
@@ -114,6 +118,8 @@ export type SemanticDiagnostic =
       rule: string;
       vertices: string[];
       hyperedges: { name: string; kind: string }[];
+      /** The recorded decisions behind the rule or resource, filled in after the checks run. */
+      decisions?: DecisionText[];
       filePath?: string;
       causedBy: string[];
     }
@@ -124,6 +130,8 @@ export type SemanticDiagnostic =
       target: string;
       kinds: string[];
       steps: { from: string; to: string; relation: string; kind: string }[];
+      /** The recorded decisions behind the rule or resource, filled in after the checks run. */
+      decisions?: DecisionText[];
       filePath?: string;
       causedBy: string[];
     }
@@ -134,6 +142,8 @@ export type SemanticDiagnostic =
       target: string;
       hyperedge: string;
       allowedComponent?: string;
+      /** The recorded decisions behind the rule or resource, filled in after the checks run. */
+      decisions?: DecisionText[];
       filePath?: string;
       causedBy: string[];
     }
@@ -216,6 +226,8 @@ export type SemanticDiagnostic =
       changedProperty?: string;
       changeKind?: "property" | "transform";
       missingReevaluation: string;
+      /** The guarding rationale or memory, filled in after the checks run. */
+      decisions?: DecisionText[];
       filePath?: string;
       causedBy: string[];
     }
@@ -227,6 +239,8 @@ export type SemanticDiagnostic =
       target: string;
       changedFile: string;
       missingReevaluation: string;
+      /** The guarding rationale or memory, filled in after the checks run. */
+      decisions?: DecisionText[];
       filePath?: string;
       causedBy: string[];
     }
@@ -293,6 +307,19 @@ export type SemanticDiagnostic =
       filePath?: string;
       causedBy: string[];
     };
+
+/**
+ * What a recorded decision says and who owns it, as a diagnostic quotes it: the
+ * rationale or memory's name, its `why` (rationales only), its owner, and its
+ * summary.
+ */
+export type DecisionText = {
+  kind: ContextKind;
+  name: string;
+  why?: string;
+  owner?: string;
+  summary?: string;
+};
 
 export type ShapeDiagnostic = ParseDiagnostic | SemanticDiagnostic;
 

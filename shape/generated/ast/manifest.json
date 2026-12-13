@@ -479,6 +479,13 @@
       ]
     },
     {
+      "module": "shape.generated.ast.packages.shp_checker.src.behavioural.decision_text_test",
+      "path": "shape/generated/ast/packages/shp-checker/src/behavioural/decision-text.test.shape",
+      "sources": [
+        "packages/shp-checker/src/behavioural/decision-text.test.ts"
+      ]
+    },
+    {
       "module": "shape.generated.ast.packages.shp_checker.src.behavioural.determinism_test",
       "path": "shape/generated/ast/packages/shp-checker/src/behavioural/determinism.test.shape",
       "sources": [
@@ -665,6 +672,13 @@
       "path": "shape/generated/ast/packages/shp-checker/src/checker/change-planning.shape",
       "sources": [
         "packages/shp-checker/src/checker/change-planning.ts"
+      ]
+    },
+    {
+      "module": "shape.generated.ast.packages.shp_checker.src.checker.decisions",
+      "path": "shape/generated/ast/packages/shp-checker/src/checker/decisions.shape",
+      "sources": [
+        "packages/shp-checker/src/checker/decisions.ts"
       ]
     },
     {

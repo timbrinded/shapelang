@@ -22,6 +22,13 @@ description: >-
 - Preserve unresolved effects as `effects unknown`; never manufacture completeness.
 - Prefer `file#symbol` references, then file-only references. Never author line numbers or ranges.
 
+## Decision Authority
+
+- A recorded decision (a rule, trait, memory, or rationale) outranks the code. When they disagree, change the code or ask the decision's owner.
+- An error that prints a `Decision` line, or that the closing `Errors from recorded decisions:` line names, is cleared by changing the code, by a new reevaluation that says how the change keeps the decision (guards only), or by the owner's answer; never by editing the decision. Other errors in the same output keep the fix their own text gives.
+- A reevaluation must say how the change keeps the memory's summary. If the change drops what the summary says, stop and ask the owner named in `Required:`.
+- Never weaken, remove, or reword a rule, trait, memory, rationale, or guard to make a check pass. Effects, claims, and attestations describe the code: update them after the code changes, never instead of changing it.
+
 ## Resolve The Command
 
 1. Read repository instructions for the canonical Shape command.
@@ -39,7 +46,7 @@ CLI help.
 | --- | --- | --- |
 | `author` | Create or edit an incremental authored claim. | Edited declarations, evidence used, unresolved uncertainty, and exact validation results. |
 | `review` | Inspect authored Shape for semantic mistakes. | Exact declaration, violated invariant, evidence, and smallest valid correction. |
-| `debug` | Explain and repair a diagnostic. | Diagnostic, semantic cause, minimal fix, and verification. |
+| `debug` | Explain and repair a diagnostic. | Diagnostic, whether it comes from a recorded decision (it has a `Decision` line or the closing decision line) or from a description that no longer matches the code, semantic cause, minimal fix, and verification. A decision diagnostic is fixed in the code or taken to its owner. |
 | `teach` | Explain a Shape concept. | Concise explanation plus a parseable, checked example. |
 | `operate` | Choose a CLI or editor workflow. | Exact command, output/exit semantics, and relevant caveat. |
 | `drift-review` | Compare changed source behavior with the current authored model. | Verified faithfulness findings or a clean result; do not report code bugs. |
@@ -83,7 +90,7 @@ Use tools by need:
 - Represent structural dependencies as top-level relations. Prefer `calls`, `callbacks`, `provides`, and `coordinated_call`.
 - Treat vendored `.shape` modules under the discovered Shape root as active policy. Imports affect name visibility, not policy activation.
 - Update the authored model for governed source changes, or add a narrow current attestation only when the architecture contract truly did not change. Write each attestation for the current change; never copy an old one.
-- Satisfy real guard obligations with a valid reevaluation; never add one merely to silence a diagnostic.
+- Satisfy a real guard obligation with a valid reevaluation only when the change keeps the guarded decision, and say how in its summary; never add one merely to silence a diagnostic.
 - Promote generated anchors, analyzer hints, or generated relations only after source review.
 
 ## Complete The Task

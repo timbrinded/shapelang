@@ -19,6 +19,15 @@ fields. Do not print a prose explanation.
    - `bun shp analyze` only as advisory evidence, never as the finding itself
 6. Decide whether changed behavior is faithfully represented by current
    `shape/**/*.shape` changes or by a narrow current attestation.
+7. Check the recorded decisions. For each rule, memory, or rationale that
+   applies to a changed symbol, read its summary with `bun shp explain <symbol>`
+   and, when the change edited it, the base version with `git show` at the base
+   named in the Scope line. Decide whether the changed code still keeps the
+   base decision. A recorded decision outranks the code: when the code
+   breaks it, the code is what is wrong, even if the change also edited the
+   model to match. The exception is a decision change that the pull request's
+   Rule loosening section, quoted at the end of the task, names with the
+   owner's reason: the owner changed that decision, so do not report it.
 
 ## Report drift
 
@@ -30,6 +39,15 @@ guards/rationales, and runtime architecture defaults.
 
 Also report Shape changes that claim behavior unsupported by the changed source
 diff. Do not count unchanged Shape files as a current Shape update.
+
+Classify every finding:
+
+- `decision_violation`: the changed code breaks a recorded decision. The
+  `suggested_fix` is a code change that keeps the decision, or a question to
+  the decision's owner. Never suggest editing the rule, memory, rationale,
+  trait, or effect list to match the code.
+- `stale_description`: the model describes the code wrongly and no recorded
+  decision is at stake. The `suggested_fix` updates the description.
 
 Do not report formatting-only changes, comments, local renames, docs-only
 changes, tests-only changes, or behavior already faithfully represented by a
@@ -52,6 +70,7 @@ response:
   "findings": [
     {
       "severity": "warning | error",
+      "class": "decision_violation | stale_description",
       "target": "path/to/changed/source-or-shape-file",
       "shape_source": "shape/file.shape | missing-durable-shape",
       "issue": "short label",

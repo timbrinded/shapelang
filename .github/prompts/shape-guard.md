@@ -9,9 +9,12 @@ Review the authored Shape contract diff for advisory loosening risk.
 
 - Changed files are listed in `changed.txt`.
 - Run the shp CLI through bun. Always run
-  `bun shp check --changed-files changed.txt`; use focused `explain` and
-  `graph show` as needed, and use `memory` or `obligations` only when guarded
-  context is relevant.
+  `bun shp check --changed-files changed.txt`. The scope line names the base
+  to compare; with that base, also run
+  `bun shp check --changed-files changed.txt --base-ref <base> --check-loosening`
+  and treat each `rule loosening` it reports as a candidate finding. Use
+  focused `explain` and `graph show` as needed, and use `memory` or
+  `obligations` only when guarded context is relevant.
 - The last scope line quotes the visible `## Rule loosening` section of the
   pull request body. The Rule Loosening job requires a line there for every
   loosening, and the maintainer reads it before merging. Treat it as decision

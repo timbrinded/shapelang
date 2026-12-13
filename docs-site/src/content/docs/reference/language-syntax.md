@@ -546,7 +546,7 @@ rationale AutosaveInline : InlineRationale<fn Editor.mergeAutosaves> {
 | --- | --- | --- |
 | `protects { … }` | Comma-separated: `description`, `shape Trait`, or any `label [Value]` | Which entries are detectable, and how that narrows when the guard fires, is in [Design Memory](/shapelang/concepts/design-memory/). |
 | `guards { … }` | One action per line: `on_change require ReEvaluation<Self>` or `forbid transform Label` | `ReEvaluation<Self>` and `ReEvaluation` are the only requirements that act; any other parses and is inert. `forbid transform Label` fires only on a `modify fn` that declares `transform Label`. |
-| `who { … }` | At most one `owner Identifier` | Shown by `shp memory`. |
+| `who { … }` | At most one `owner Identifier` | Shown by `shp memory` and `shp explain`, and named on the `Decision` line of a diagnostic about the target. |
 | `when { … }` | At most one `review_by "YYYY-MM-DD"` | Enforced only under [freshness](/shapelang/reference/cli/#freshness). |
 
 A block may be empty. `shp fmt` writes context members in this order: `applies_to`; then `why` (rationale) or `status`, `confidence`, and `sensitive` (memory); then `summary`, `who`, `when`, `protects`, `guards`, `observed` (memory only), and `evidence`. It sorts the entries within a block and merges repeated blocks of the same kind. When a guard fires, and what satisfies it, is explained in [Design Memory](/shapelang/concepts/design-memory/).

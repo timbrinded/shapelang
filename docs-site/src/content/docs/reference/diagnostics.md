@@ -46,7 +46,7 @@ In the index, `check` stands for every command that runs the semantic checks: `s
 
 Diagnostics judge the declared Shape model. They describe claims in `.shape` files, not the application source that `source` and `evidence` name, which the checker never opens.
 
-Every semantic diagnostic has the same layout. This model grants `HardDelete<Revision>` and still fails, because a final forbid on the resource's trait wins over any grant:
+Every semantic diagnostic has the same layout. This model grants `HardDelete<Revision>` and still fails, because a final forbid on the resource's trait wins over any grant. A rationale records why revisions are kept:
 
 ```shape
 module history
@@ -72,6 +72,14 @@ component RevisionLog {
         evidence ts("src/history/purge.ts#purgeOldRevisions")
     }
 }
+
+rationale RevisionsAreKept : HistoryRationale<resource Revision> {
+  why RestoreAnyDraft
+  summary "Writers can restore any earlier draft, so no revision is ever deleted."
+  who {
+    owner EditorTeam
+  }
+}
 ```
 
 `shp check history.shape` prints this to stderr and exits `1`:
@@ -83,17 +91,22 @@ RevisionLog.purgeOldRevisions emits HardDelete<Revision>.
 Revision has trait AppendOnly.
 AppendOnly forbids final HardDelete<Revision>.
 evidence: ts("src/history/purge.ts#purgeOldRevisions")
+Decision (rationale RevisionsAreKept, why RestoreAnyDraft, owner EditorTeam): "Writers can restore any earlier draft, so no revision is ever deleted."
 
 caused by:
   - history.shape: effect RevisionLog.purgeOldRevisions emits HardDelete<Revision>
   - history.shape: resource Revision : AppendOnly
   - standard prelude: trait AppendOnly forbids final HardDelete<T>
+
+Errors from recorded decisions: forbidden effect. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 1. **Title.** The first line is the severity, `error:` or `warning:`, followed by a title that names the kind of claim that failed.
 2. **Body.** The lines after the blank line state the chain of claims in the model's own terms: the function emits the effect, the resource has the trait, and the trait forbids that effect finally. Some bodies end with a `Required:` line or block that names what would satisfy the check.
 3. **`evidence:`** Only `forbidden effect` prints this line, and only when the failing effect entry declares an `evidence` reference. The reference is copied verbatim.
-4. **`caused by:`** The declarations that produced the diagnostic, one per line, as `FILE: DECLARATION`. `FILE` is the path as it was passed to `shp` or discovered, or `standard prelude` for a built-in declaration such as the prelude `AppendOnly`. Declaration labels omit module qualifiers. Every semantic diagnostic ends with this block; parse errors do not have one.
+4. **`Decision`** One line for each recorded decision behind the failing claim: the `rationale` or `memory` that applies to the resource (for `forbidden effect`, plus the rule when a rule declares the final forbid) or to the rule (for `forbidden path`, `forbidden hypercycle`, and `forbidden provides`), and the guarding context for `guarded shape changed` and `guarded source changed`. The line names the context, its `why` and its owner when they are set, and quotes its `summary`; a context without a summary prints `has no summary.` instead. A claim with no recorded decision prints no `Decision` line. [Give a rule its reason](/shapelang/concepts/design-memory/#give-a-rule-its-reason) shows how to attach one.
+5. **`caused by:`** The declarations that produced the diagnostic, one per line, as `FILE: DECLARATION`. `FILE` is the path as it was passed to `shp` or discovered, or `standard prelude` for a built-in declaration such as the prelude `AppendOnly`. Declaration labels omit module qualifiers. Every semantic diagnostic ends with this block; parse errors do not have one.
+6. **Closing line.** When the output contains at least one error that protects a recorded decision (`forbidden effect`, `forbidden path`, `forbidden hypercycle`, `forbidden provides`, `guarded shape changed`, `guarded source changed`, or `rule loosening`), one line after all the diagnostics names those errors by title. It says they are cleared by changing the code or by asking the decision's owner, and not by weakening or removing the rule, trait, memory, rationale or guard behind them. It is printed once, however many such errors there are. It does not cover the other errors in the same output: a `governed source changed without current Shape update`, `missing grant` or `unknown effects` error is still fixed as its own page section says, which can mean adding an attestation, a grant or effect entries. A `missing grant` alone prints no closing line.
 
 The graph rules use the same layout with a different body: the rule, one line per relation in the witness, and a `witness:` line with the vertex path. Each rule clause reports one shortest witness, so fixing it can reveal the next; see [Relations and Graph Rules](/shapelang/concepts/relations/).
 
@@ -119,7 +132,7 @@ error: parse error
 history.shape:10:5: Expecting token of type '}' but found `effects`.
 ```
 
-**Cause.** The parser rejected the file, here because a function declares a second `effects` block. The location is `FILE:LINE:COLUMN:`, or `FILE:` alone when no position is known. A file that cannot be read produces the same title with the read error, for example `missing.shape: ENOENT: no such file or directory, open 'missing.shape'`. One diagnostic is printed per problem, and no semantic check runs.
+**Cause.** The parser rejected the file, here because a function declares a second `effects` block. The location is `FILE:LINE:COLUMN:`, or `FILE:` alone when no position is known. When the file ends before a declaration is complete, the location is the column just after the last token and the message ends `but reached the end of the file.`, for example `history.shape:6:16: Expecting token of type '}' but reached the end of the file.` A file that cannot be read produces the same title with the read error, for example `missing.shape: ENOENT: no such file or directory, open 'missing.shape'`. One diagnostic is printed per problem, and no semantic check runs.
 
 Three other tools report the same parser problem in their own form:
 
@@ -230,7 +243,7 @@ The annotated output under [Reading a diagnostic](#reading-a-diagnostic) is this
 
 **Cause.** A function's effect entry targets a resource, and a trait of that resource, or a `rule` that matches it, declares `forbid final` for that effect. This check runs before the grant check, so a matching `grants` does not help, and no `missing grant` is reported for the entry. For a rule-derived forbid, the trait line names the rule's first `when` trait. An effect without a `<Resource>` target is never checked.
 
-**Fix.** Remove the effect, move the behaviour to a resource without the trait, or change the resource's traits or the forbidding trait or rule. Nothing waives a final forbid: grants, rationale, memory, reevaluations, attestations, and imports cannot.
+**Fix.** Change the code so it no longer performs the forbidden effect, then remove the effect from the model; or move the behaviour to a resource without the trait. The `Decision` line, when present, says why the forbid exists. Removing the trait or editing the forbidding trait or rule reverses that decision: ask its owner first. Nothing waives a final forbid: grants, rationale, memory, reevaluations, attestations, and imports cannot.
 
 ### `error: missing grant`
 
@@ -368,11 +381,13 @@ caused by:
   - feed.shape: rule no_feed_to_drafts forbids path Feed -> PrivateDraft over calls or provides
   - feed.shape: relation FeedCallsRecommender
   - feed.shape: relation RecommenderProvidesDrafts
+
+Errors from recorded decisions: forbidden path. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 **Cause.** A `forbid path SOURCE -> TARGET over KIND …` clause found a directed path from `SOURCE` to `TARGET` whose every step uses a listed kind. Each step line reads `KIND RELATION: FROM -> TO`. The clause reports its one fewest-step witness. Relations with an unresolved or ambiguous endpoint, and `provides` relations with invalid endpoint kinds, contribute no steps.
 
-**Fix.** Remove or redirect a relation on the witness, narrow the rule's kind list, or revise the rule.
+**Fix.** Change the code so the dependency on the witness goes away, then remove or redirect that relation in the model. Narrowing the rule's kind list or revising the rule reverses the decision the rule records, which the `Decision` line names when the rule has one: ask its owner first.
 
 ### `error: forbidden hypercycle`
 
@@ -390,11 +405,13 @@ caused by:
   - editor.shape: rule no_runtime_cycle forbids hypercycle over calls or callbacks
   - editor.shape: relation EditorCallsLog
   - editor.shape: relation LogCallsEditor
+
+Errors from recorded decisions: forbidden hypercycle. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 **Cause.** A `forbid hypercycle` clause found a directed cycle among relations of the listed kinds, or of every kind when `over` is omitted. The relation lines follow the witness walk, which starts at the codepoint-smallest vertex, and the `witness:` line ends where it began. Each clause reports its one shortest cycle. Custom kinds contribute no steps, so `over` with only custom kinds is accepted but never matches.
 
-**Fix.** Remove or redirect one relation in the cycle, or narrow the rule's kind list.
+**Fix.** Change the code to break the cycle, then remove or redirect that relation in the model. Narrowing the rule's kind list reverses the decision the rule records: ask its owner first.
 
 ### `error: forbidden provides`
 
@@ -409,11 +426,13 @@ rule publisher_only_story_endpoint forbids provides StoryEndpoint except Publish
 caused by:
   - publishing.shape: relation PreviewProvidesStories
   - publishing.shape: rule publisher_only_story_endpoint forbids provides StoryEndpoint
+
+Errors from recorded decisions: forbidden provides. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 **Cause.** A `forbid provides RESOURCE except COMPONENT` clause found a `provides` relation that supplies `RESOURCE` from a provider other than `COMPONENT`. `except` is optional; without it, every provider is rejected and the second line reads, for example, `rule no_story_endpoint forbids provides StoryEndpoint.` One diagnostic is emitted per offending relation.
 
-**Fix.** Move the `provides` relation onto the allowed component, or change the rule.
+**Fix.** Move the code that supplies the resource onto the allowed component, then move the `provides` relation with it. Changing the rule reverses the decision it records: ask its owner first.
 
 ## Fingerprints and AST candidates
 
@@ -510,7 +529,7 @@ error: governed source changed without current Shape update
 Changed file: src/history/purge.ts
 Governed by: history::RevisionLogImpl
 Matched path: src/history/**/*.ts
-Required: update a current .shape file with matching source/evidence, or add a no_shape_change attestation.
+Required: if the architecture changed, update the Shape claims that cite this file in a changed .shape file; if it did not, add a no_shape_change attestation naming this file with a reason written for this change.
 
 caused by:
   - shape/history.shape: implementation RevisionLogImpl
@@ -601,16 +620,18 @@ With the base version restored, the check fails:
     - shape/history.shape: resource Revision : AppendOnly
     - standard prelude: trait AppendOnly forbids final HardDelete<T>
 
-Restore the base version, or have the people who own this architecture approve the loosening.
+Restore the base version and change the code. If the owner asked for this loosening, record their reason as your CI requires.
 
 caused by:
   - base shape/history.shape: resource Revision : AppendOnly
   - shape/history.shape: resource Revision
+
+Errors from recorded decisions: rule loosening. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 **Cause.** The change removed or edited a declaration in the rule layer (a `trait`, `rule`, `memory`, `rationale`, `implementation`, `binding`, `role`, or `policy`), or removed a trait from a resource, component, or function. With that edit put back to its base version, the check reports the quoted error, so the edit is what lets the model pass. Here a nightly job deletes old revisions, and the change removed `AppendOnly` from `Revision` so that the final forbid no longer applies. The first line says what the change did: `removes`, `edits`, or `removes trait`. The quoted error is the one the edit silenced, and `caused by` names the declaration at the base and in the change. [Rule loosening](/shapelang/reference/cli/#rule-loosening) describes how edits are found and which errors count.
 
-**Fix.** If nobody asked for the behaviour the rule forbids, restore the base version and change the code instead. If a person did ask for it, the loosening is a design decision: have the people who own the architecture approve it, then run the check without `--check-loosening` for that change. How they approve is a CI policy; [Run Shape in CI](/shapelang/guides/ci/) shows one.
+**Fix.** Restore the base version and change the code instead. The quoted error carries a `Decision` line for each rationale or memory the base model records behind it, quoted as the base wrote it, so a summary rewritten or deleted in the same change does not hide what the edit would undo. If the decision's owner asked for the behaviour, the loosening is their design decision: record their reason as your CI requires, then run the check without `--check-loosening` for that change. [Run Shape in CI](/shapelang/guides/ci/) shows one such policy.
 
 ## Design memory
 
@@ -670,7 +691,7 @@ caused by:
   - editor.shape: memory MergeRefactorConstraint
 ```
 
-**Cause.** The target in a `rationale` or `memory` type, or its `applies_to` target, does not exist. A target is `fn`, `component`, `resource`, `implementation`, `rule`, or `relation`. A `change` block that removes the target also produces this diagnostic for every context still attached to it.
+**Cause.** The target in a `rationale` or `memory` type, or its `applies_to` target, does not exist. When both name the same missing target, the diagnostic is printed once. A target is `fn`, `component`, `resource`, `implementation`, `rule`, or `relation`. A `change` block that removes the target also produces this diagnostic for every context still attached to it.
 
 **Fix.** Correct the target, declare it, or remove the context.
 
@@ -717,24 +738,28 @@ Kind `guarded_shape_changed` · emitted by `check`
 error: guarded shape changed
 
 fn Editor.mergeAutosaves is protected by memory MergeRefactorConstraint.
+Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
 This change modifies the guarded target.
 
 Required:
-  add reevaluation satisfying memory MergeRefactorConstraint
-  or preserve the protected shape.
+  keep the protected shape;
+  if the change keeps the decision, add a reevaluation satisfying memory MergeRefactorConstraint, written for this change, whose summary says how;
+  if it drops the decision, stop and ask EditorTeam.
 
 caused by:
   - editor.shape: change RefactorMerge modify fn Editor.mergeAutosaves
   - editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
+
+Errors from recorded decisions: guarded shape changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
-**Cause.** A `modify` or `remove` entry in a `change` block targets a function, component, resource, or relation that a `rationale` or `memory` guards, and no valid `reevaluation` satisfies that context. Editing a declaration in place produces no change event and never triggers this diagnostic. The second line says which guard fired:
+**Cause.** A `modify` or `remove` entry in a `change` block targets a function, component, resource, or relation that a `rationale` or `memory` guards, and no valid `reevaluation` satisfies that context. Editing a declaration in place produces no change event and never triggers this diagnostic. The `Decision` line quotes the guarding context, and the line after it says which guard fired:
 
 - `This change modifies the guarded target.` for `on_change require ReEvaluation<Self>` when the context has no `protects` entries or any entry is not detectable;
 - `This change removes shape trait X from the guarded target.` or `This change removes description from the guarded target.` when every `protects` entry is detectable and the change removes one;
 - `This change applies the L transform to the guarded target.` for `forbid transform L` when a `modify fn` declares `transform L`.
 
-**Fix.** Add a valid `reevaluation` that satisfies the named context, or keep the protected shape. An attestation never satisfies a guard.
+**Fix.** Read the `Decision` line first. Keep the protected shape if you can. If the change keeps the decision, add a valid `reevaluation` written for this change whose summary says how. If it drops the decision, stop and ask the owner named in the `Required:` block. An attestation never satisfies a guard.
 
 ### `error: guarded source changed`
 
@@ -744,19 +769,23 @@ Kind `guarded_source_changed` · emitted by `shp check --changed-files` and `shp
 error: guarded source changed
 
 src/editor/merge.ts changed. It is the source of fn Editor.mergeAutosaves, which is protected by memory MergeRefactorConstraint.
+Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
 
 Required:
-  add reevaluation satisfying memory MergeRefactorConstraint in this change
-  or leave src/editor/merge.ts unchanged.
+  keep this behaviour, or leave src/editor/merge.ts unchanged;
+  if the change keeps the decision, add a reevaluation satisfying memory MergeRefactorConstraint, written for this change, whose summary says how;
+  if it drops the decision, stop and ask EditorTeam.
 
 caused by:
   - shape/editor.shape: fn Editor.mergeAutosaves
   - shape/editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
+
+Errors from recorded decisions: guarded source changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 **Cause.** A changed file is the `source` of a function that a `rationale` or `memory` guards with `on_change require ReEvaluation`, and no valid reevaluation of that context was written for this change: new relative to the base model when there is one, or declared in a changed `.shape` file when there is not. `caused by` names the function and the guard clause. [When the guarded code changes](/shapelang/concepts/design-memory/#when-the-guarded-code-changes) lists the guards that do not fire this way.
 
-**Fix.** Review the change against the context's summary, then add a `reevaluation` that satisfies it and records the review, with its evidence. A reevaluation carried over from an earlier change does not count, so write a new one rather than editing the model around the guard. If the edit was not meant to touch the guarded function, move it out of that file or undo it.
+**Fix.** Review the change against the summary on the `Decision` line. If the code no longer does what it says, change the code back. If the change keeps the decision, add a `reevaluation` that satisfies the context and says how, with its evidence. If the change drops the decision, stop and ask the owner. A reevaluation carried over from an earlier change does not count, so write a new one rather than editing the model around the guard. If the edit was not meant to touch the guarded function, move it out of that file or undo it.
 
 ### `error: invalid reevaluation`
 

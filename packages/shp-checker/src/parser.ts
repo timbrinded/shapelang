@@ -74,14 +74,31 @@ function lexerDiagnostic(error: unknown, filePath: string): ParseDiagnostic {
   };
 }
 
+// Chevrotain reports an error at the end of input against its EOF token, which
+// has no position (NaN). Such an error is placed just after the last real token
+// and says the file ended, instead of quoting the empty EOF image.
 function parserDiagnostic(error: unknown, filePath: string): ParseDiagnostic {
   const token = recordProperty(error, "token");
+  const line = numberProperty(token, "startLine");
+  if (line !== undefined) {
+    return {
+      kind: "parse",
+      filePath,
+      message: messageProperty(error),
+      line,
+      column: numberProperty(token, "startColumn")
+    };
+  }
+  const previous = recordProperty(error, "previousToken");
+  const endColumn = numberProperty(previous, "endColumn");
   return {
     kind: "parse",
     filePath,
-    message: messageProperty(error),
-    line: numberProperty(token, "startLine"),
-    column: numberProperty(token, "startColumn")
+    message: messageProperty(error)
+      .replace(/ but found ``\.?$/, " but reached the end of the file.")
+      .replace(/\nbut found: ''$/, "\nbut reached the end of the file."),
+    line: numberProperty(previous, "endLine"),
+    column: endColumn === undefined ? undefined : endColumn + 1
   };
 }
 
@@ -100,9 +117,12 @@ function stringProperty(value: unknown, key: string): string | undefined {
   return typeof propertyValue === "string" ? propertyValue : undefined;
 }
 
+/** A finite number property; NaN and infinite positions count as absent. */
 function numberProperty(value: unknown, key: string): number | undefined {
   const propertyValue = isRecord(value) ? value[key] : undefined;
-  return typeof propertyValue === "number" ? propertyValue : undefined;
+  return typeof propertyValue === "number" && Number.isFinite(propertyValue)
+    ? propertyValue
+    : undefined;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

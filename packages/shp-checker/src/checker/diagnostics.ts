@@ -3,10 +3,45 @@
 // module depends on the model (diagnostic shapes) and the shared model-display
 // helpers (checker/display.ts); nothing here lowers declarations or evaluates
 // rules, so lowering and query code never import from diagnostics.
-import type { CheckResult, SemanticDiagnostic, ShapeDiagnostic } from "./model.ts";
+import type { CheckResult, DecisionText, SemanticDiagnostic, ShapeDiagnostic } from "./model.ts";
 import type { ParseDiagnostic } from "../parser.ts";
 import { compareCodepointStrings } from "../shape-strings.ts";
-import { displaySymbol, formatTarget, formatTerm } from "./display.ts";
+import { displaySymbol, formatDecisionLine, formatTarget, formatTerm } from "./display.ts";
+
+/**
+ * Errors that a recorded decision raises, by kind, with the title each prints:
+ * a rule, a final forbid, or a guard rejects the change, or the change loosened
+ * one of them. Missing grants are not included, because adding a grant is the
+ * right fix when the component should have it.
+ */
+const DECISION_DIAGNOSTIC_TITLES: ReadonlyMap<ShapeDiagnostic["kind"], string> = new Map([
+  ["final_forbidden_effect", "forbidden effect"],
+  ["forbidden_hypercycle", "forbidden hypercycle"],
+  ["forbidden_path", "forbidden path"],
+  ["forbidden_provides", "forbidden provides"],
+  ["guarded_shape_changed", "guarded shape changed"],
+  ["guarded_source_changed", "guarded source changed"],
+  ["rule_loosening", "rule loosening"]
+]);
+
+/**
+ * The line printed once after the diagnostics when any of them comes from a
+ * decision. It names those errors by title, so the other errors in the same
+ * output (a coverage or effect-list error, say) keep the fix their own
+ * Required line gives. Adding a reevaluation, a grant, an attestation, or
+ * matching effects is not weakening a decision, so it is not forbidden here.
+ */
+function formatDecisionClosingLine(diagnostics: readonly ShapeDiagnostic[]): string | undefined {
+  const titles = [
+    ...new Set(
+      diagnostics.flatMap((diagnostic) => DECISION_DIAGNOSTIC_TITLES.get(diagnostic.kind) ?? [])
+    )
+  ];
+  if (titles.length === 0) {
+    return undefined;
+  }
+  return `Errors from recorded decisions: ${titles.join(", ")}. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.`;
+}
 
 export function formatDiagnostics(result: CheckResult): string {
   if (result.diagnostics.length === 0) {
@@ -14,7 +49,11 @@ export function formatDiagnostics(result: CheckResult): string {
   }
 
   const diagnostics = result.diagnostics.map(formatDiagnostic).join("\n\n");
-  return result.ok ? `${diagnostics}\n\nShape check passed with warnings.\n` : `${diagnostics}\n`;
+  if (result.ok) {
+    return `${diagnostics}\n\nShape check passed with warnings.\n`;
+  }
+  const closingLine = formatDecisionClosingLine(result.diagnostics);
+  return closingLine === undefined ? `${diagnostics}\n` : `${diagnostics}\n\n${closingLine}\n`;
 }
 
 // Canonical diagnostic order: by kind, then by rendered text. Checker output
@@ -112,6 +151,7 @@ function formatFinalForbiddenDiagnostic(
     `${displaySymbol(diagnostic.component)}.${diagnostic.functionName} emits ${formatTerm(diagnostic.effect, diagnostic.target)}.`,
     `${displaySymbol(diagnostic.target)} has trait ${displaySymbol(diagnostic.trait)}.`,
     `${displaySymbol(diagnostic.trait)} forbids final ${formatTerm(diagnostic.effect, diagnostic.target)}.${evidence}`,
+    ...formatDecisionLines(diagnostic.decisions),
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }
@@ -205,7 +245,7 @@ function formatMissingShapeUpdateDiagnostic(
     `Changed file: ${diagnostic.changedFile}`,
     `Governed by: ${diagnostic.implementation}`,
     `Matched path: ${diagnostic.glob}`,
-    "Required: update a current .shape file with matching source/evidence, or add a no_shape_change attestation.",
+    "Required: if the architecture changed, update the Shape claims that cite this file in a changed .shape file; if it did not, add a no_shape_change attestation naming this file with a reason written for this change.",
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }
@@ -235,6 +275,7 @@ function formatForbiddenHypercycleDiagnostic(
     `rule ${displaySymbol(diagnostic.rule)} rejects this hypercycle:`,
     ...diagnostic.hyperedges.map((edge) => `  ${edge.kind} ${displaySymbol(edge.name)}`),
     `witness: ${diagnostic.vertices.map(displaySymbol).join(" -> ")}`,
+    ...formatDecisionLines(diagnostic.decisions),
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }
@@ -259,6 +300,7 @@ function formatForbiddenPathDiagnostic(
     `witness: ${[diagnostic.source, ...diagnostic.steps.map((step) => step.to)]
       .map(displayVertex)
       .join(" -> ")}`,
+    ...formatDecisionLines(diagnostic.decisions),
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }
@@ -288,6 +330,7 @@ function formatForbiddenProvidesDiagnostic(
     "",
     `${displaySymbol(diagnostic.provider)} provides ${displaySymbol(diagnostic.target)} via relation ${displaySymbol(diagnostic.hyperedge)}.`,
     `rule ${displaySymbol(diagnostic.rule)} forbids provides ${displaySymbol(diagnostic.target)}${allowed}.`,
+    ...formatDecisionLines(diagnostic.decisions),
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }
@@ -412,11 +455,10 @@ function formatGuardedShapeChangedDiagnostic(
     "error: guarded shape changed",
     "",
     `${diagnostic.targetKind} ${displaySymbol(diagnostic.target)} is protected by ${diagnostic.guardKind} ${displaySymbol(diagnostic.guard)}.`,
+    ...formatDecisionLines(diagnostic.decisions),
     guardedShapeChangeSummary(diagnostic),
     "",
-    "Required:",
-    `  add ${diagnostic.missingReevaluation}`,
-    "  or preserve the protected shape.",
+    ...formatGuardRequired("keep the protected shape", diagnostic),
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }
@@ -428,12 +470,39 @@ function formatGuardedSourceChangedDiagnostic(
     "error: guarded source changed",
     "",
     `${diagnostic.changedFile} changed. It is the source of ${diagnostic.targetKind} ${displaySymbol(diagnostic.target)}, which is protected by ${diagnostic.guardKind} ${displaySymbol(diagnostic.guard)}.`,
+    ...formatDecisionLines(diagnostic.decisions),
     "",
-    "Required:",
-    `  add ${diagnostic.missingReevaluation} in this change`,
-    `  or leave ${diagnostic.changedFile} unchanged.`,
+    ...formatGuardRequired(
+      `keep this behaviour, or leave ${diagnostic.changedFile} unchanged`,
+      diagnostic
+    ),
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
+}
+
+/**
+ * The fix for a guarded change, code first: keep what the decision protects; a
+ * reevaluation only records a change that still keeps the decision; dropping
+ * the decision is the owner's call.
+ */
+function formatGuardRequired(
+  keep: string,
+  diagnostic: Extract<
+    SemanticDiagnostic,
+    { kind: "guarded_shape_changed" | "guarded_source_changed" }
+  >
+): string[] {
+  const owner = diagnostic.decisions?.[0]?.owner ?? "the decision's owner";
+  return [
+    "Required:",
+    `  ${keep};`,
+    `  if the change keeps the decision, add a ${diagnostic.missingReevaluation}, written for this change, whose summary says how;`,
+    `  if it drops the decision, stop and ask ${owner}.`
+  ];
+}
+
+function formatDecisionLines(decisions: readonly DecisionText[] | undefined): string[] {
+  return (decisions ?? []).map(formatDecisionLine);
 }
 
 function formatInvalidReevaluationDiagnostic(
@@ -519,7 +588,7 @@ function formatRuleLooseningDiagnostic(
     "",
     silenced,
     "",
-    "Restore the base version, or have the people who own this architecture approve the loosening.",
+    "Restore the base version and change the code. If the owner asked for this loosening, record their reason as your CI requires.",
     formatCausedBy(diagnostic.causedBy)
   ].join("\n");
 }

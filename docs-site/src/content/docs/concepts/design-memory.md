@@ -79,7 +79,7 @@ A context satisfies a trait's requirement only when its context type name, its k
 
 `applies_to` names the target again and must name the same one as the context type. When it names a different target, `shp check` reports `context target mismatch`, and the obligation stays unmet, so `missing required context` is reported as well. When `applies_to` is omitted, the checker uses the context type's target.
 
-The remaining members are recorded for reviewers. The checker stores `status`, `confidence`, `why`, and `owner` as identifiers and `summary` as text, and `shp memory` and `shp explain` display several of them, but the checker never interprets their values. The `who { owner ... }` and `when { review_by ... }` blocks each hold one value. [Language Syntax](/shapelang/reference/language-syntax/) lists every member each declaration accepts, and [Diagnostics](/shapelang/reference/diagnostics/#design-memory) gives the printed form, cause, and fix of every design-memory diagnostic this page names.
+The remaining members are recorded for reviewers. The checker stores `status`, `confidence`, `why`, and `owner` as identifiers and `summary` as text, `shp memory` and `shp explain` display several of them, and a diagnostic about the context's target quotes its `why`, owner, and `summary` on a `Decision` line, but the checker never interprets their values. The `who { owner ... }` and `when { review_by ... }` blocks each hold one value. [Language Syntax](/shapelang/reference/language-syntax/) lists every member each declaration accepts, and [Diagnostics](/shapelang/reference/diagnostics/#design-memory) gives the printed form, cause, and fix of every design-memory diagnostic this page names.
 
 ### Rationale and memory
 
@@ -265,7 +265,9 @@ A `guards` block holds two kinds of action:
 - `on_change require ReEvaluation<Self>` (or `ReEvaluation`) fires on any `modify` or `remove` of the target. A `protects` block can narrow it to the removal of named properties (see [Narrowing a guard with protects](#narrowing-a-guard-with-protects)). Any other requirement name after `require` parses and has no effect.
 - `forbid transform LABEL` fires on a `modify fn` that declares that transform label (see [Forbidding named transforms](#forbidding-named-transforms)).
 
-`shp explain` on a target lists the contexts that guard it, which shows what a planned change must satisfy. `shp memory` does not print guard clauses.
+`shp explain` on a target lists the contexts that guard it, each with its summary, which shows what a planned change must satisfy. `shp memory` does not print guard clauses.
+
+When a guard fires, the diagnostic quotes the guarding context on a `Decision` line and lists three ways forward, in order: keep the protected shape; if the change keeps the decision, add a reevaluation that says how; if it drops the decision, stop and ask the context's owner. A reevaluation records a review of the decision. It is not a way to clear a change that contradicts the summary.
 
 ### How `change` entries are applied
 
@@ -322,15 +324,19 @@ change RefactorMerge {
 error: guarded shape changed
 
 fn Editor.mergeAutosaves is protected by memory MergeRefactorConstraint.
+Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
 This change modifies the guarded target.
 
 Required:
-  add reevaluation satisfying memory MergeRefactorConstraint
-  or preserve the protected shape.
+  keep the protected shape;
+  if the change keeps the decision, add a reevaluation satisfying memory MergeRefactorConstraint, written for this change, whose summary says how;
+  if it drops the decision, stop and ask EditorTeam.
 
 caused by:
   - shape/editor.shape: change RefactorMerge modify fn Editor.mergeAutosaves
   - shape/editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
+
+Errors from recorded decisions: guarded shape changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 `shp obligations` reports the same work:
@@ -427,14 +433,18 @@ memory MergeRefactorConstraint : RefactorConstraint<fn Editor.mergeAutosaves> {
 error: guarded source changed
 
 src/editor/merge.ts changed. It is the source of fn Editor.mergeAutosaves, which is protected by memory MergeRefactorConstraint.
+Decision (memory MergeRefactorConstraint, owner EditorTeam): "The sync library sends autosaves out of order, so keep the sort."
 
 Required:
-  add reevaluation satisfying memory MergeRefactorConstraint in this change
-  or leave src/editor/merge.ts unchanged.
+  keep this behaviour, or leave src/editor/merge.ts unchanged;
+  if the change keeps the decision, add a reevaluation satisfying memory MergeRefactorConstraint, written for this change, whose summary says how;
+  if it drops the decision, stop and ask EditorTeam.
 
 caused by:
   - shape/editor.shape: fn Editor.mergeAutosaves
   - shape/editor.shape: memory MergeRefactorConstraint guards on_change require ReEvaluation<Self>
+
+Errors from recorded decisions: guarded source changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 A valid reevaluation clears it only when it was written for this change. With a base model (`--base-ref` or `--base-model`), that means no reevaluation in the base has the same `satisfies`, name, `outcome`, `summary`, `reviewer`, `approver`, `decided_on`, and `evidence`. Without a base, it means the reevaluation is declared in a `.shape` file in the changed-file list. A reevaluation carried over from an earlier change does not count here, although it still satisfies the guard for `change` declarations.
@@ -530,15 +540,19 @@ The `modify fn` omits `PreserveInline`, which counts as removing it, so `shp che
 error: guarded shape changed
 
 fn Editor.mergeAutosaves is protected by rationale MergeInline.
+Decision (rationale MergeInline, why CognitiveLocality, owner EditorTeam): "Merge steps stay inline so reviewers can read the conflict rules in one place."
 This change removes shape trait PreserveInline from the guarded target.
 
 Required:
-  add reevaluation satisfying rationale MergeInline
-  or preserve the protected shape.
+  keep the protected shape;
+  if the change keeps the decision, add a reevaluation satisfying rationale MergeInline, written for this change, whose summary says how;
+  if it drops the decision, stop and ask EditorTeam.
 
 caused by:
   - shape/editor.shape: change RefactorMerge modify fn Editor.mergeAutosaves
   - shape/editor.shape: rationale MergeInline guards on_change require ReEvaluation<Self>
+
+Errors from recorded decisions: guarded shape changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 A `modify fn` that keeps `PreserveInline` in its trait list does not trigger this guard, whatever else it changes.
@@ -582,15 +596,19 @@ change RefactorMerge {
 error: guarded shape changed
 
 fn Editor.mergeAutosaves is protected by rationale MergeInline.
+Decision (rationale MergeInline, why CognitiveLocality, owner EditorTeam): "Merge steps stay inline so reviewers can read the conflict rules in one place."
 This change applies the ExtractHelper transform to the guarded target.
 
 Required:
-  add reevaluation satisfying rationale MergeInline
-  or preserve the protected shape.
+  keep the protected shape;
+  if the change keeps the decision, add a reevaluation satisfying rationale MergeInline, written for this change, whose summary says how;
+  if it drops the decision, stop and ask EditorTeam.
 
 caused by:
   - shape/editor.shape: change RefactorMerge modify fn Editor.mergeAutosaves
   - shape/editor.shape: rationale MergeInline guards forbid transform ExtractHelper
+
+Errors from recorded decisions: guarded shape changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 Labels such as `ExtractHelper` have no built-in meaning. The guard fires only when a `modify fn` for the guarded function declares exactly that label. A change that declares a different label, or none, does not trigger it, and the checker does not detect an extraction that the change does not declare. Only `modify fn` entries carry `transform`, so transform guards apply only to functions. A reevaluation that satisfies `MergeInline` clears the guard.
@@ -632,18 +650,82 @@ change RerouteLogCalls {
 error: guarded shape changed
 
 relation EditorCallsLog is protected by memory EditorLogCoupling.
+Decision (memory EditorLogCoupling, owner EditorTeam): "Rerouting Editor log calls has dropped revisions before."
 This change modifies the guarded target.
 
 Required:
-  add reevaluation satisfying memory EditorLogCoupling
-  or preserve the protected shape.
+  keep the protected shape;
+  if the change keeps the decision, add a reevaluation satisfying memory EditorLogCoupling, written for this change, whose summary says how;
+  if it drops the decision, stop and ask EditorTeam.
 
 caused by:
   - shape/editor.shape: change RerouteLogCalls modify relation EditorCallsLog
   - shape/editor.shape: memory EditorLogCoupling guards on_change require ReEvaluation<Self>
+
+Errors from recorded decisions: guarded shape changed. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
 ```
 
 `shp explain EditorCallsLog` lists `memory editor::EditorLogCoupling` under `memory guards:`. [Relations and Graph Rules](/shapelang/concepts/relations/) covers relation kinds.
+
+## Give a rule its reason
+
+A `rule` states what the architecture forbids but not why. A `rationale` or `memory` can target the rule, and every diagnostic the rule produces then quotes it on a `Decision` line, so whoever meets the error reads the reason before deciding what to change. This model forbids the public feed from reaching private drafts:
+
+```shape
+module feed
+
+resource PrivateDraft
+
+component Feed {
+}
+
+component Recommender {
+}
+
+relation FeedCallsRecommender {
+  kind calls
+  connects Feed -> Recommender
+}
+
+relation RecommenderProvidesDrafts {
+  kind provides
+  connects Recommender -> PrivateDraft
+}
+
+rule no_feed_to_drafts {
+  forbid path Feed -> PrivateDraft over calls or provides
+}
+
+rationale DraftsStayPrivate : DesignRationale<rule no_feed_to_drafts> {
+  applies_to rule no_feed_to_drafts
+  why DraftsArePrivate
+  summary "Unpublished drafts belong to their writer, so the public feed must never reach them."
+  who {
+    owner EditorTeam
+  }
+}
+```
+
+`shp check feed.shape` exits 1:
+
+```text
+error: forbidden path
+
+rule no_feed_to_drafts rejects this dependency path:
+  calls FeedCallsRecommender: Feed -> Recommender
+  provides RecommenderProvidesDrafts: Recommender -> PrivateDraft
+witness: Feed -> Recommender -> PrivateDraft
+Decision (rationale DraftsStayPrivate, why DraftsArePrivate, owner EditorTeam): "Unpublished drafts belong to their writer, so the public feed must never reach them."
+
+caused by:
+  - feed.shape: rule no_feed_to_drafts forbids path Feed -> PrivateDraft over calls or provides
+  - feed.shape: relation FeedCallsRecommender
+  - feed.shape: relation RecommenderProvidesDrafts
+
+Errors from recorded decisions: forbidden path. Change the code so each decision holds, or ask the decision's owner. Do not weaken or remove a rule, trait, memory, rationale or guard to clear them.
+```
+
+A context on a `resource` does the same for `forbidden effect`: the final forbids of the resource's traits quote it. A context on a rule satisfies no required context and needs no guard; the rule itself already fails the check. Write the summary for the person who meets the error: what would break, and for whom.
 
 ## Review freshness
 
@@ -712,7 +794,7 @@ missing context:
   fn editor::Editor.mergeAutosaves requires RefactorConstraint<fn Editor.mergeAutosaves>
 ```
 
-`shp memory` lists every `memory` and `rationale` grouped by target, with its type, `status`, `confidence`, `protects` entries, owner, and `review_by`. It does not print guard clauses. For the model in [Rationale and memory](#rationale-and-memory):
+`shp memory` lists every `memory` and `rationale` grouped by target, with its type, `status`, `confidence`, `protects` entries, owner, `review_by`, `why`, and `summary`. It does not print guard clauses. For the model in [Rationale and memory](#rationale-and-memory):
 
 ```text
 Memory Guards
@@ -723,11 +805,20 @@ fn Editor.mergeAutosaves
   status: Explained
   confidence: High
   owner: EditorTeam
+  summary: "The sync library sends autosaves out of order, so keep the sort."
 
 fn Editor.mergeAutosaves
   rationale MergeInline
   type: InlineRationale
   owner: EditorTeam
+  why: CognitiveLocality
+  summary: "Merge steps stay inline so reviewers can read the conflict rules in one place."
+```
+
+A `protects` entry `shape NAME` that the checker cannot detect is marked, because it does not narrow the guard (see [Narrowing a guard with protects](#narrowing-a-guard-with-protects)). With `protects { shape Persistent }` on `MergeRefactorConstraint`, its entry reads as follows; on a context with no reevaluation guard it reads `(label only; not checked)` instead:
+
+```text
+  protects: shape Persistent (label only; guard fires on any change)
 ```
 
 `shp explain SYMBOL` shows one declaration. For a function, component, or resource it lists the shape traits (under `classifiers:` on a component and `traits:` on a resource), the required context, and, once a guard exists, the contexts that guard it under `memory guards:`. Under `satisfied by:` it lists every rationale or memory that targets the declaration, whether or not its type and kind match; `shp check` and `shp obligations` decide whether the obligation is met. For the same model:
@@ -750,3 +841,32 @@ editor::Editor.mergeAutosaves
   effects:
     Read<Autosave>
 ```
+
+When contexts guard the function, `memory guards:` quotes each one's summary. With an `on_change` guard on both contexts:
+
+```text
+  memory guards:
+    memory editor::MergeRefactorConstraint
+      "The sync library sends autosaves out of order, so keep the sort."
+    rationale editor::MergeInline
+      "Merge steps stay inline so reviewers can read the conflict rules in one place."
+```
+
+`shp explain` on a `rationale` or `memory` prints its members, its guards, and the reevaluations that satisfy it, newest first. With the reevaluation `MergeRechecked` from [A guarded change](#a-guarded-change), `shp explain MergeRefactorConstraint` prints:
+
+```text
+editor::MergeRefactorConstraint
+  kind: memory
+  type: RefactorConstraint
+  target: fn Editor.mergeAutosaves
+  status: Explained
+  confidence: High
+  owner: EditorTeam
+  summary: "The sync library sends autosaves out of order, so keep the sort."
+  guards:
+    on_change require ReEvaluation<Self>
+  reevaluations:
+    2026-06-02 Confirmed by EditorTeam (MergeRechecked): "Refactor keeps the sort the sync library needs."
+```
+
+A reevaluation, a rule, and a trait can be explained by name too; [CLI Reference](/shapelang/reference/cli/#shp-explain) shows each form.

@@ -23,17 +23,17 @@ resource DerivationsModuleContextSatisfiesRequirementAstAnchor : GeneratedAstAnc
 
 resource DerivationsModuleDedupeForbidsAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/derivations.ts#dedupeForbids")
-  fingerprint ast.semantic_subtree_v1("sha256:3c8287087c7741ba05c885b858cd526939ef4801ef0e0bb1b26ad8406800f4ea")
+  fingerprint ast.semantic_subtree_v1("sha256:4a15f9baa483524d8617fe208118ba4e57ce66d626eb89aabf9c5a8043c1d9de")
 }
 
 resource DerivationsModuleDeriveFinalForbidsForResourceAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/derivations.ts#deriveFinalForbidsForResource")
-  fingerprint ast.semantic_subtree_v1("sha256:ed8b553c2817b9c67f365e1f393fa509baac420b2f1c31642addab326ece1171")
+  fingerprint ast.semantic_subtree_v1("sha256:b40d6be97b51245450d47685e7022ec1e599f2a743fb34a8ab9767c7bae22b7a")
 }
 
 resource DerivationsModuleFindFinalForbiddenAstAnchor : GeneratedAstAnchor {
   storage ast.anchor("packages/shp-checker/src/checker/derivations.ts#findFinalForbidden")
-  fingerprint ast.semantic_subtree_v1("sha256:990a1f9239306db6379daaca0549d4fc2e9545c49cc981c36b8cfc726a8cb939")
+  fingerprint ast.semantic_subtree_v1("sha256:6cb9ff1204c0d626277e555625672f72cdad5c257c4b6339fcfb195ebae1b755")
 }
 
 resource DerivationsModuleHasGuardActionAstAnchor : GeneratedAstAnchor {
@@ -189,7 +189,7 @@ relation DerivationsModuleDedupeForbidsGeneratedFromDerivationsModuleDedupeForbi
   kind generated_from
   connects DerivationsModule -> DerivationsModuleDedupeForbidsAstAnchor
   roles { DerivationsModule as generated, DerivationsModuleDedupeForbidsAstAnchor as syntax }
-  expects DerivationsModuleDedupeForbidsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:3c8287087c7741ba05c885b858cd526939ef4801ef0e0bb1b26ad8406800f4ea")
+  expects DerivationsModuleDedupeForbidsAstAnchor fingerprint ast.semantic_subtree_v1("sha256:4a15f9baa483524d8617fe208118ba4e57ce66d626eb89aabf9c5a8043c1d9de")
   summary "fn DerivationsModule.dedupeForbids generated from typescript function_declaration at packages/shp-checker/src/checker/derivations.ts#dedupeForbids."
 }
 
@@ -197,7 +197,7 @@ relation DerivationsModuleDeriveFinalForbidsForResourceGeneratedFromDerivationsM
   kind generated_from
   connects DerivationsModule -> DerivationsModuleDeriveFinalForbidsForResourceAstAnchor
   roles { DerivationsModule as generated, DerivationsModuleDeriveFinalForbidsForResourceAstAnchor as syntax }
-  expects DerivationsModuleDeriveFinalForbidsForResourceAstAnchor fingerprint ast.semantic_subtree_v1("sha256:ed8b553c2817b9c67f365e1f393fa509baac420b2f1c31642addab326ece1171")
+  expects DerivationsModuleDeriveFinalForbidsForResourceAstAnchor fingerprint ast.semantic_subtree_v1("sha256:b40d6be97b51245450d47685e7022ec1e599f2a743fb34a8ab9767c7bae22b7a")
   summary "fn DerivationsModule.deriveFinalForbidsForResource generated from typescript function_declaration at packages/shp-checker/src/checker/derivations.ts#deriveFinalForbidsForResource."
 }
 
@@ -205,7 +205,7 @@ relation DerivationsModuleFindFinalForbiddenGeneratedFromDerivationsModuleFindFi
   kind generated_from
   connects DerivationsModule -> DerivationsModuleFindFinalForbiddenAstAnchor
   roles { DerivationsModule as generated, DerivationsModuleFindFinalForbiddenAstAnchor as syntax }
-  expects DerivationsModuleFindFinalForbiddenAstAnchor fingerprint ast.semantic_subtree_v1("sha256:990a1f9239306db6379daaca0549d4fc2e9545c49cc981c36b8cfc726a8cb939")
+  expects DerivationsModuleFindFinalForbiddenAstAnchor fingerprint ast.semantic_subtree_v1("sha256:6cb9ff1204c0d626277e555625672f72cdad5c257c4b6339fcfb195ebae1b755")
   summary "fn DerivationsModule.findFinalForbidden generated from typescript function_declaration at packages/shp-checker/src/checker/derivations.ts#findFinalForbidden."
 }
 

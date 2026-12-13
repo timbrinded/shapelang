@@ -174,4 +174,44 @@ describe("Shape parser", () => {
       expect(parsed.diagnostics[0]?.message).toContain("Expecting");
     }
   });
+
+  test("places an error at the end of the file just after the last token", () => {
+    // Chevrotain reports end of input against an EOF token whose position is NaN.
+    const parsed = parseShapeModule(
+      "module history\n\ncomponent RevisionLog {\n  owns Revision\n",
+      "history.shape"
+    );
+
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) {
+      expect(parsed.diagnostics).toEqual([
+        {
+          kind: "parse",
+          filePath: "history.shape",
+          message: "Expecting token of type '}' but reached the end of the file.",
+          line: 4,
+          column: 16
+        }
+      ]);
+    }
+    // A choice between several token sequences at the end of the file ends the
+    // same way, instead of quoting the empty end-of-file token.
+    const choice = parseShapeModule(
+      "module feed\n\nrelation FeedCallsRecommender {\n  kind",
+      "feed.shape"
+    );
+    expect(choice.ok).toBe(false);
+    if (!choice.ok) {
+      expect(choice.diagnostics[0]?.message).toEndWith("\nbut reached the end of the file.");
+      expect(choice.diagnostics[0]?.message).not.toContain("but found");
+      expect([choice.diagnostics[0]?.line, choice.diagnostics[0]?.column]).toEqual([4, 7]);
+    }
+    // Control: an error mid-file keeps the offending token's own position.
+    const midFile = parseShapeModule("module history\nresource Revision {\n  owns\n}\n");
+    expect(midFile.ok).toBe(false);
+    if (!midFile.ok) {
+      expect(midFile.diagnostics[0]?.line).toBe(3);
+      expect(midFile.diagnostics[0]?.message).not.toContain("end of the file");
+    }
+  });
 });

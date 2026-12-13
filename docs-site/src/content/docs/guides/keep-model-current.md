@@ -222,7 +222,7 @@ error: governed source changed without current Shape update
 Changed file: src/history/export.ts
 Governed by: history::RevisionLogImpl
 Matched path: src/history/**/*.ts
-Required: update a current .shape file with matching source/evidence, or add a no_shape_change attestation.
+Required: if the architecture changed, update the Shape claims that cite this file in a changed .shape file; if it did not, add a no_shape_change attestation naming this file with a reason written for this change.
 
 caused by:
   - shape/history.shape: implementation RevisionLogImpl

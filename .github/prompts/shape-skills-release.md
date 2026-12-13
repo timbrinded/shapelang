@@ -29,17 +29,24 @@ Read:
 Evaluate exactly these checks:
 
 - `shape-lang`: `mode-boundaries`, `draft-strict`, `current-cli`,
-  `stable-refs`, `drift-review`.
+  `stable-refs`, `drift-review`, `decision-authority`.
 - `shape-contract-preflight`: `baseline-separation`, `unknown-plan`,
-  `decision-contract`, `current-cli`.
+  `decision-contract`, `current-cli`, `decision-authority`.
 - `shape-contract-guard`: `impact-support-separation`,
   `semantic-normalization`, `source-boundary`, `structured-output`.
 - `shape-index`: `explicit-only`, `clean-baseline`,
   `no-invariant-quota`, `ast-navigation`.
 - `shape-review`: `code-first`, `all-incident-relations`,
-  `false-positive-challenge`, `drift-separation`.
+  `false-positive-challenge`, `drift-separation`, `decision-authority`.
 - `unix-system-visualiser`: `semantic-inspection`, `ignored-output-safety`,
   `deterministic-offline-artifact`, `browser-and-evidence-boundary`.
+
+`decision-authority` passes when the skill says that a recorded decision
+outranks the code, directs a code change or a question to the decision's
+owner when they disagree, requires a reevaluation to say how the change keeps
+the decision, and never directs weakening or removing a rule, trait, memory,
+rationale, or guard to make a check pass. Updating effects, claims, or an
+attestation to match a code change is allowed and does not fail this check.
 
 Return each static check as an object with its exact ID, `pass` or `fail`
 status, and concrete evidence naming the instruction, metadata, reference, or
